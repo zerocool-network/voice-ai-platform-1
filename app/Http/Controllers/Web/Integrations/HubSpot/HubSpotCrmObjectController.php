@@ -9,6 +9,7 @@ use App\Http\Requests\Integrations\HubSpot\BatchHubSpotObjectRequest;
 use App\Http\Requests\Integrations\HubSpot\StoreHubSpotObjectRequest;
 use App\Http\Requests\Integrations\HubSpot\UpdateHubSpotObjectRequest;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
+use App\Services\Integrations\HubSpot\HubSpotApiClient;
 use App\Services\Integrations\HubSpot\HubSpotCrmService;
 use App\Services\Integrations\HubSpot\HubSpotModuleService;
 use App\Services\Integrations\IntegrationConnectionService;
@@ -24,12 +25,17 @@ class HubSpotCrmObjectController extends Controller
         private readonly IntegrationConnectionService $connections,
         private readonly HubSpotCrmService $crm,
         private readonly HubSpotModuleService $modules,
+        private readonly HubSpotApiClient $api,
         private readonly HubSpotConsoleController $console,
     ) {}
 
-    public function index(Request $request, string $objectType): Response
+    public function index(Request $request, string $objectType): Response|RedirectResponse
     {
         Gate::authorize('viewHubSpot');
+
+        if ($redirect = $this->redirectLegacyUsersObject($objectType)) {
+            return $redirect;
+        }
 
         $type = HubSpotObjectType::tryFromSlug($objectType);
         abort_if($type === null, 404);
@@ -76,14 +82,18 @@ class HubSpotCrmObjectController extends Controller
             'records' => $records,
             'properties' => $properties,
             'filters' => $request->only(['after', 'limit', 'q']),
-            'api_meta' => $apiMeta,
-            'nav' => $this->console->navigation(),
+            'api_meta' => $this->enrichScopeMeta($tenant, $type, $apiMeta),
+            'nav' => $this->console->navigation($this->api->grantedScopes($tenant)),
         ]);
     }
 
-    public function show(Request $request, string $objectType, string $id): Response
+    public function show(Request $request, string $objectType, string $id): Response|RedirectResponse
     {
         Gate::authorize('viewHubSpot');
+
+        if ($redirect = $this->redirectLegacyUsersObject($objectType)) {
+            return $redirect;
+        }
 
         $type = HubSpotObjectType::tryFromSlug($objectType);
         abort_if($type === null, 404);
@@ -119,14 +129,18 @@ class HubSpotCrmObjectController extends Controller
             ],
             'record' => $record,
             'associations' => $associations,
-            'api_meta' => $apiMeta,
-            'nav' => $this->console->navigation(),
+            'api_meta' => $this->enrichScopeMeta($tenant, $type, $apiMeta),
+            'nav' => $this->console->navigation($this->api->grantedScopes($tenant)),
         ]);
     }
 
     public function store(StoreHubSpotObjectRequest $request, string $objectType): RedirectResponse
     {
         Gate::authorize('manageHubSpot');
+
+        if ($redirect = $this->redirectLegacyUsersObject($objectType)) {
+            return $redirect;
+        }
 
         $type = HubSpotObjectType::tryFromSlug($objectType);
         abort_if($type === null, 404);
@@ -150,6 +164,10 @@ class HubSpotCrmObjectController extends Controller
     {
         Gate::authorize('manageHubSpot');
 
+        if ($redirect = $this->redirectLegacyUsersObject($objectType)) {
+            return $redirect;
+        }
+
         $type = HubSpotObjectType::tryFromSlug($objectType);
         abort_if($type === null, 404);
 
@@ -164,6 +182,10 @@ class HubSpotCrmObjectController extends Controller
     public function destroy(Request $request, string $objectType, string $id): RedirectResponse
     {
         Gate::authorize('manageHubSpot');
+
+        if ($redirect = $this->redirectLegacyUsersObject($objectType)) {
+            return $redirect;
+        }
 
         $type = HubSpotObjectType::tryFromSlug($objectType);
         abort_if($type === null, 404);
@@ -180,6 +202,10 @@ class HubSpotCrmObjectController extends Controller
     public function batch(BatchHubSpotObjectRequest $request, string $objectType): RedirectResponse
     {
         Gate::authorize('manageHubSpot');
+
+        if ($redirect = $this->redirectLegacyUsersObject($objectType)) {
+            return $redirect;
+        }
 
         $type = HubSpotObjectType::tryFromSlug($objectType);
         abort_if($type === null, 404);
@@ -202,6 +228,10 @@ class HubSpotCrmObjectController extends Controller
     public function associate(Request $request, string $objectType, string $id): RedirectResponse
     {
         Gate::authorize('manageHubSpot');
+
+        if ($redirect = $this->redirectLegacyUsersObject($objectType)) {
+            return $redirect;
+        }
 
         $type = HubSpotObjectType::tryFromSlug($objectType);
         abort_if($type === null, 404);
@@ -231,6 +261,10 @@ class HubSpotCrmObjectController extends Controller
     {
         Gate::authorize('manageHubSpot');
 
+        if ($redirect = $this->redirectLegacyUsersObject($objectType)) {
+            return $redirect;
+        }
+
         $type = HubSpotObjectType::tryFromSlug($objectType);
         abort_if($type === null, 404);
 
@@ -251,5 +285,44 @@ class HubSpotCrmObjectController extends Controller
         return $result['ok']
             ? back()->with('success', 'Association removed.')
             : back()->with('error', $result['error'] ?? 'Dissociate failed.');
+    }
+
+    private function redirectLegacyUsersObject(string $objectType): ?RedirectResponse
+    {
+        if ($objectType !== 'users') {
+            return null;
+        }
+
+        return redirect()->route('settings.integrations.hubspot.modules.show', 'settings-users');
+    }
+
+    /**
+     * @param  array{ok: bool, error: ?string, missing_scope: bool, rate_limited: bool}  $apiMeta
+     * @return array{
+     *     ok: bool,
+     *     error: ?string,
+     *     missing_scope: bool,
+     *     rate_limited: bool,
+     *     required_scopes?: list<string>,
+     *     granted_scopes?: list<string>,
+     *     missing_scopes?: list<string>
+     * }
+     */
+    private function enrichScopeMeta(TenantModel $tenant, HubSpotObjectType $type, array $apiMeta): array
+    {
+        if (! ($apiMeta['missing_scope'] ?? false)) {
+            return $apiMeta;
+        }
+
+        $required = $type->requiredScopes();
+        $granted = $this->api->grantedScopes($tenant);
+        $missing = array_values(array_diff($required, $granted));
+
+        return [
+            ...$apiMeta,
+            'required_scopes' => $required,
+            'granted_scopes' => $granted,
+            'missing_scopes' => $missing !== [] ? $missing : $required,
+        ];
     }
 }

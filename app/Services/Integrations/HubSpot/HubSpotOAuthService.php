@@ -29,14 +29,19 @@ class HubSpotOAuthService
             'created_at' => now()->timestamp,
         ]));
 
-        $query = http_build_query([
+        $params = [
             'client_id' => config('hubspot.client_id'),
             'redirect_uri' => config('hubspot.redirect_uri'),
             'scope' => implode(' ', config('hubspot.scopes', [])),
             'state' => $state,
-        ]);
+        ];
 
-        return config('hubspot.authorize_url').'?'.$query;
+        $optionalScopes = array_values(array_filter(config('hubspot.optional_scopes', []), 'is_string'));
+        if ($optionalScopes !== []) {
+            $params['optional_scope'] = implode(' ', $optionalScopes);
+        }
+
+        return config('hubspot.authorize_url').'?'.http_build_query($params);
     }
 
     /** @return array{ok: bool, error: ?string} */
@@ -81,7 +86,7 @@ class HubSpotOAuthService
                 'expires_at' => now()->addSeconds((int) ($tokenData['expires_in'] ?? 21600))->timestamp,
             ],
             'portal_id' => $portalId,
-            'scopes' => explode(' ', (string) ($tokenData['scope'] ?? '')),
+            'scopes' => $this->resolveScopes($accessToken, is_array($tokenData) ? $tokenData : []),
             'auth_source' => 'oauth',
             'status' => IntegrationStatus::Connected->value,
             'connected_at' => now()->toIso8601String(),
@@ -142,7 +147,13 @@ class HubSpotOAuthService
         }
 
         if ($refreshToken === null) {
-            return $accessToken;
+            // CLI / PAT tokens cannot refresh via HubSpot OAuth client.
+            $this->connections->put($tenant, IntegrationProvider::HubSpot, [
+                'status' => IntegrationStatus::Error->value,
+                'last_error' => 'HubSpot authorization expired. Reconnect.',
+            ]);
+
+            return null;
         }
 
         $tokenResponse = Http::asForm()->post(config('hubspot.token_url'), [
@@ -162,16 +173,63 @@ class HubSpotOAuthService
         }
 
         $tokenData = $tokenResponse->json();
+        $newAccessToken = $tokenData['access_token'] ?? null;
+        if (! is_string($newAccessToken) || $newAccessToken === '') {
+            $this->connections->put($tenant, IntegrationProvider::HubSpot, [
+                'status' => IntegrationStatus::Error->value,
+                'last_error' => 'Token refresh failed',
+            ]);
+
+            return null;
+        }
+
         $this->connections->put($tenant, IntegrationProvider::HubSpot, [
             'oauth' => [
-                'access_token' => $tokenData['access_token'],
+                'access_token' => $newAccessToken,
                 'refresh_token' => $tokenData['refresh_token'] ?? $refreshToken,
                 'expires_at' => now()->addSeconds((int) ($tokenData['expires_in'] ?? 21600))->timestamp,
             ],
+            'scopes' => $this->resolveScopes($newAccessToken, is_array($tokenData) ? $tokenData : []),
             'status' => IntegrationStatus::Connected->value,
             'last_error' => null,
         ]);
 
-        return $tokenData['access_token'];
+        return $newAccessToken;
+    }
+
+    /**
+     * @param  array<string, mixed>  $tokenData
+     * @return list<string>
+     */
+    private function resolveScopes(string $accessToken, array $tokenData): array
+    {
+        $fromToken = $this->normalizeScopes($tokenData['scope'] ?? null);
+        if ($fromToken !== []) {
+            return $fromToken;
+        }
+
+        $info = Http::get('https://api.hubapi.com/oauth/v1/access-tokens/'.$accessToken);
+        if ($info->successful()) {
+            return $this->normalizeScopes($info->json('scopes'));
+        }
+
+        return [];
+    }
+
+    /** @return list<string> */
+    private function normalizeScopes(mixed $scopes): array
+    {
+        if (is_string($scopes)) {
+            $scopes = explode(' ', $scopes);
+        }
+
+        if (! is_array($scopes)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map(static fn (mixed $scope): string => is_string($scope) ? trim($scope) : '', $scopes),
+            static fn (string $scope): bool => $scope !== '',
+        ));
     }
 }

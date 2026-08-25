@@ -59,12 +59,21 @@ class ImportHubSpotCliTokenCommand extends Command
             return self::FAILURE;
         }
 
+        // Prefer tokenInfo.accessToken (short-lived API bearer). personalAccessKey is not an API bearer.
         $accessToken = data_get($account, 'auth.tokenInfo.accessToken');
         if (! is_string($accessToken) || $accessToken === '') {
-            $accessToken = $account['personalAccessKey'] ?? null;
+            $this->error('CLI config has no auth.tokenInfo.accessToken. Re-run: hs account auth');
+
+            return self::FAILURE;
         }
-        if (! is_string($accessToken) || $accessToken === '') {
-            $this->error('CLI config has no access token / personal access key.');
+
+        $expiresAtRaw = data_get($account, 'auth.tokenInfo.expiresAt');
+        $expiresAt = is_string($expiresAtRaw) && $expiresAtRaw !== ''
+            ? (int) now()->parse($expiresAtRaw)->timestamp
+            : now()->addHour()->timestamp;
+
+        if ($expiresAt <= now()->addMinutes(2)->timestamp) {
+            $this->error('CLI access token already expired (expiresAt='.$expiresAtRaw.'). Re-run: hs account auth');
 
             return self::FAILURE;
         }
@@ -90,8 +99,7 @@ class ImportHubSpotCliTokenCommand extends Command
             'oauth' => [
                 'access_token' => $accessToken,
                 'refresh_token' => null,
-                // CLI tokens are not refreshed via OAuth client; keep long-lived until re-import.
-                'expires_at' => now()->addYear()->timestamp,
+                'expires_at' => $expiresAt,
             ],
             'portal_id' => $portalId,
             'scopes' => [],
@@ -108,7 +116,7 @@ class ImportHubSpotCliTokenCommand extends Command
         ]);
 
         $this->info('HubSpot connected for tenant '.$tenant->id.' (portal '.$portalId.', source=hubspot_cli).');
-        $this->comment('Platform OAuth Client ID/Secret still needed for multi-tenant Connect button.');
+        $this->comment('CLI tokens expire; re-run this command after `hs account auth`, or migrate to OAuth Connect.');
 
         return self::SUCCESS;
     }

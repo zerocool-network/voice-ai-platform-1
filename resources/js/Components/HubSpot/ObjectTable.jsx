@@ -1,6 +1,6 @@
 import DataTable from '@/Components/DataTable';
 import { Checkbox } from '@/Components/catalyst/checkbox';
-import { recordLabel } from './navigation';
+import { propertyDisplayName, recordLabel } from './navigation';
 
 export default function ObjectTable({
     records = [],
@@ -51,7 +51,7 @@ export function defaultObjectColumns(propertyNames = [], t) {
     return [
         {
             id: 'id',
-            header: 'ID',
+            header: t('hubspot.column_id'),
             cell: (row) => <span className="font-mono text-xs text-slate-500">{row.id}</span>,
         },
         {
@@ -61,7 +61,7 @@ export function defaultObjectColumns(propertyNames = [], t) {
         },
         ...propertyNames.slice(0, 4).map((name) => ({
             id: name,
-            header: name,
+            header: propertyDisplayName(name, t),
             cell: (row) => row.properties?.[name] ?? '—',
         })),
         {

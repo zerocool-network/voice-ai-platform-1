@@ -66,6 +66,42 @@ enum HubSpotConsoleModule: string
         };
     }
 
+    /**
+     * Minimum OAuth scopes required to surface this module in the console nav.
+     *
+     * @return list<string>
+     */
+    public function requiredScopes(): array
+    {
+        return match ($this) {
+            self::Overview, self::Account, self::Webhooks, self::VoiceSync,
+            self::Extensions, self::Developer => [],
+            self::Search, self::Associations, self::Privacy => ['crm.objects.contacts.read'],
+            self::Properties, self::Schemas => ['crm.schemas.contacts.read'],
+            self::Pipelines => ['crm.objects.deals.read'],
+            self::Lists => ['crm.lists.read'],
+            self::Imports => ['crm.import'],
+            self::Exports => ['crm.export'],
+            self::Owners => ['crm.objects.owners.read'],
+            self::Forms => ['forms'],
+            self::MarketingEmails => ['content'],
+            self::MarketingEvents => ['crm.objects.marketing_events.read'],
+            self::Transactional => ['transactional-email'],
+            self::Campaigns => ['marketing.campaigns.read'],
+            self::CommsPrefs => ['communication_preferences.read'],
+            self::Conversations => ['conversations.read'],
+            self::Timeline => ['timeline'],
+            self::CmsPages, self::CmsBlogs, self::SiteSearch => ['content'],
+            self::Hubdb => ['hubdb'],
+            self::Domains, self::Redirects => ['cms.domains.read'],
+            self::Files => ['files'],
+            self::Automation, self::Sequences => ['automation'],
+            self::SettingsUsers => ['settings.users.read'],
+            self::BusinessUnits => ['account-info.security.read'],
+            self::Reporting => ['business-intelligence'],
+        };
+    }
+
     /** @return list<self> */
     public static function navigable(): array
     {

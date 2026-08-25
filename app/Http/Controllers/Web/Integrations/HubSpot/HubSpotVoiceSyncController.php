@@ -9,6 +9,7 @@ use App\Http\Requests\Integrations\HubSpot\UpdateHubSpotSyncRequest;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
+use App\Services\Integrations\HubSpot\HubSpotApiClient;
 use App\Services\Integrations\HubSpot\HubSpotModuleService;
 use App\Services\Integrations\IntegrationConnectionService;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,7 @@ class HubSpotVoiceSyncController extends Controller
     public function __construct(
         private readonly IntegrationConnectionService $connections,
         private readonly HubSpotModuleService $modules,
+        private readonly HubSpotApiClient $api,
         private readonly HubSpotConsoleController $console,
     ) {}
 
@@ -49,7 +51,7 @@ class HubSpotVoiceSyncController extends Controller
                 'missing_scope' => $voice['missing_scope'],
                 'rate_limited' => $voice['rate_limited'],
             ],
-            'nav' => $this->console->navigation(),
+            'nav' => $this->console->navigation($this->api->grantedScopes($tenant)),
         ]);
     }
 

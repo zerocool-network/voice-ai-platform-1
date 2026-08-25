@@ -10,6 +10,8 @@ use App\Services\Integrations\IntegrationConnectionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 class HubSpotIntegrationController extends Controller
 {
@@ -23,7 +25,7 @@ class HubSpotIntegrationController extends Controller
         return redirect()->route('settings.integrations.hubspot');
     }
 
-    public function connect(Request $request): RedirectResponse
+    public function connect(Request $request): RedirectResponse|Response
     {
         if (! $request->user()->isOwner() && ! $request->user()->isAdmin()) {
             abort(403);
@@ -35,8 +37,14 @@ class HubSpotIntegrationController extends Controller
         }
 
         $tenant = TenantModel::findOrFail($request->user()->tenant_id);
+        $authorizationUrl = $this->oauth->authorizationUrl($tenant, $request->user()->id);
 
-        return redirect()->away($this->oauth->authorizationUrl($tenant, $request->user()->id));
+        // Inertia XHR cannot follow cross-origin OAuth redirects (CORS). Force top-level navigation.
+        if ($request->header('X-Inertia')) {
+            return Inertia::location($authorizationUrl);
+        }
+
+        return redirect()->away($authorizationUrl);
     }
 
     public function callback(Request $request): RedirectResponse

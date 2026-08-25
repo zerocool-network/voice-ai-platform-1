@@ -21,7 +21,7 @@ export default function Search({ integration, query, object_type, results, api_m
         <>
             <Head title={t('hubspot.modules.search')} />
             <HubSpotConsoleLayout integration={integration} nav={nav}>
-                <ScopeGate apiMeta={api_meta} connected={integration?.is_connected}>
+                <ScopeGate apiMeta={api_meta} authSource={integration?.auth_source} connected={integration?.is_connected}>
                     <form
                         className="mb-4 flex flex-wrap gap-2"
                         onSubmit={(e) => {
@@ -48,7 +48,7 @@ export default function Search({ integration, query, object_type, results, api_m
 
                     <DataTable
                         columns={[
-                            { id: 'id', header: 'ID', cell: (r) => r.id },
+                            { id: 'id', header: t('hubspot.column_id'), cell: (r) => r.id },
                             { id: 'label', header: t('hubspot.record'), cell: (r) => recordLabel(r, ['firstname', 'lastname', 'email', 'name', 'dealname', 'subject']) },
                         ]}
                         data={rows}

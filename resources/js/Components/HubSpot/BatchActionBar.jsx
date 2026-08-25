@@ -9,8 +9,8 @@ export default function BatchActionBar({ selectedCount, onArchive, onClear, proc
     }
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3">
-            <span className="text-sm font-medium text-orange-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3">
+            <span className="text-sm font-medium text-cyan-900">
                 {t('hubspot.selected_count', { count: selectedCount })}
             </span>
             <div className="flex gap-2">

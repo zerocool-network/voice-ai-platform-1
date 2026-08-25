@@ -6,6 +6,7 @@ use App\Enums\IntegrationProvider;
 use App\Enums\IntegrationStatus;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Models\User;
+use App\Services\Integrations\HubSpot\HubSpotOAuthService;
 use App\Services\Integrations\IntegrationConnectionService;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,6 +70,52 @@ class HubSpotIntegrationTest extends TestCase
         $hubspot = $this->tenant->settings['integrations']['hubspot'];
         $this->assertSame(IntegrationStatus::Connected->value, $hubspot['status']);
         $this->assertSame('12345', $hubspot['portal_id']);
+        $this->assertSame('oauth', $hubspot['auth_source']);
+        $this->assertSame(
+            ['crm.objects.contacts.read', 'crm.objects.contacts.write'],
+            $hubspot['scopes']
+        );
+        $this->assertNotEmpty($hubspot['oauth']['refresh_token'] ?? null);
+    }
+
+    public function test_callback_resolves_scopes_from_access_token_info_when_token_scope_empty(): void
+    {
+        Http::fake([
+            'api.hubapi.com/oauth/v1/token' => Http::response([
+                'access_token' => 'hs-access',
+                'refresh_token' => 'hs-refresh',
+                'expires_in' => 21600,
+            ]),
+            'api.hubapi.com/oauth/v1/access-tokens/hs-access' => Http::response([
+                'scopes' => ['crm.objects.contacts.read', 'settings.users.read', 'oauth'],
+                'hub_id' => 12345,
+            ]),
+            'api.hubapi.com/account-info/v3/details' => Http::response([
+                'portalId' => 12345,
+            ]),
+        ]);
+
+        $state = Crypt::encryptString(json_encode([
+            'tenant_id' => $this->tenant->id,
+            'user_id' => $this->user->id,
+            'created_at' => now()->timestamp,
+        ]));
+
+        $this->actingAs($this->user)
+            ->get(route('settings.integrations.hubspot.callback', [
+                'code' => 'auth-code',
+                'state' => $state,
+            ]))
+            ->assertRedirect(route('settings.integrations.hubspot'))
+            ->assertSessionHas('success');
+
+        $this->tenant->refresh();
+        $hubspot = $this->tenant->settings['integrations']['hubspot'];
+        $this->assertSame(
+            ['crm.objects.contacts.read', 'settings.users.read', 'oauth'],
+            $hubspot['scopes']
+        );
+        $this->assertNotContains('', $hubspot['scopes']);
     }
 
     public function test_disconnect_clears_hubspot_settings(): void
@@ -96,6 +143,28 @@ class HubSpotIntegrationTest extends TestCase
         $this->actingAs($this->user)
             ->get(route('settings.integrations.hubspot'))
             ->assertOk();
+    }
+
+    public function test_connect_uses_inertia_location_for_external_oauth(): void
+    {
+        $this->actingAs($this->user)
+            ->withHeaders(['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest'])
+            ->post(route('settings.integrations.hubspot.connect'))
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location');
+    }
+
+    public function test_authorize_url_includes_optional_scopes(): void
+    {
+        config([
+            'hubspot.optional_scopes' => ['business-intelligence'],
+        ]);
+
+        $url = app(HubSpotOAuthService::class)
+            ->authorizationUrl($this->tenant, $this->user->id);
+
+        $this->assertStringContainsString('optional_scope=', $url);
+        $this->assertStringContainsString('business-intelligence', urldecode($url));
     }
 
     public function test_webhook_rejects_invalid_signature(): void

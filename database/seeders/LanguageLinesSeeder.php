@@ -3,46 +3,76 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\File;
 use Spatie\TranslationLoader\LanguageLine;
 
 class LanguageLinesSeeder extends Seeder
 {
+    /** @var list<string> */
+    private const LOCALES = ['en', 'es', 'de', 'fr', 'it', 'pt'];
+
     public function run(): void
     {
-        LanguageLine::updateOrCreate(
-            ['group' => 'dashboard', 'key' => 'welcome'],
-            ['text' => [
-                'en' => 'Welcome to ZeroVoice, :name!',
-                'es' => '¡Bienvenido a ZeroVoice, :name!',
-                'de' => 'Willkommen bei ZeroVoice, :name!',
-                'fr' => 'Bienvenue sur ZeroVoice, :name!',
-                'it' => 'Benvenuto su ZeroVoice, :name!',
-                'pt' => 'Bem-vindo ao ZeroVoice, :name!',
-            ]]
-        );
+        foreach (config('translation-loader.groups', []) as $group) {
+            $this->syncGroupFromLangFiles($group);
+        }
+    }
 
-        LanguageLine::updateOrCreate(
-            ['group' => 'common', 'key' => 'copied'],
-            ['text' => [
-                'en' => 'Copied to clipboard!',
-                'es' => '¡Copiado al portapapeles!',
-                'de' => 'In die Zwischenablage kopiert!',
-                'fr' => 'Copié dans le presse-papiers !',
-                'it' => 'Copiato negli appunti!',
-                'pt' => 'Copiado para a área de transferência!',
-            ]]
-        );
+    private function syncGroupFromLangFiles(string $group): void
+    {
+        /** @var array<string, array<string, string>> $byKey */
+        $byKey = [];
 
-        LanguageLine::updateOrCreate(
-            ['group' => 'team', 'key' => 'invite_sent'],
-            ['text' => [
-                'en' => 'Invitation on its way!',
-                'es' => '¡Invitación en camino!',
-                'de' => 'Einladung unterwegs!',
-                'fr' => 'Invitation en route !',
-                'it' => 'Invito in arrivo!',
-                'pt' => 'Convite a caminho!',
-            ]]
-        );
+        foreach (self::LOCALES as $locale) {
+            $path = lang_path($locale.'/'.$group.'.php');
+            if (! File::isReadable($path)) {
+                continue;
+            }
+
+            /** @var mixed $lines */
+            $lines = include $path;
+            if (! is_array($lines)) {
+                continue;
+            }
+
+            foreach ($this->flatten($lines) as $key => $text) {
+                if (! is_string($text) || $text === '') {
+                    continue;
+                }
+                $byKey[$key][$locale] = $text;
+            }
+        }
+
+        foreach ($byKey as $key => $texts) {
+            LanguageLine::updateOrCreate(
+                ['group' => $group, 'key' => $key],
+                ['text' => $texts],
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $lines
+     * @return array<string, string>
+     */
+    private function flatten(array $lines, string $prefix = ''): array
+    {
+        $flat = [];
+
+        foreach ($lines as $key => $value) {
+            $full = $prefix === '' ? (string) $key : $prefix.'.'.$key;
+
+            if (is_array($value)) {
+                $flat = [...$flat, ...$this->flatten($value, $full)];
+
+                continue;
+            }
+
+            if (is_string($value)) {
+                $flat[$full] = $value;
+            }
+        }
+
+        return $flat;
     }
 }

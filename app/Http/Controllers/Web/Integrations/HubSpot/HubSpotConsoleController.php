@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web\Integrations\HubSpot;
 
+use App\Enums\HubSpotConsoleModule;
 use App\Enums\HubSpotObjectType;
 use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
@@ -27,6 +28,7 @@ class HubSpotConsoleController extends Controller
 
         $tenant = TenantModel::findOrFail($request->user()->tenant_id);
         $integration = $this->connections->publicView($tenant, IntegrationProvider::HubSpot);
+        $granted = $this->api->grantedScopes($tenant);
         $account = null;
         $apiMeta = null;
 
@@ -41,23 +43,39 @@ class HubSpotConsoleController extends Controller
             $account = $result['ok'] ? $result['data'] : null;
         }
 
+        $availability = $this->navAvailability($granted);
+        $knownScopes = array_values(array_unique([
+            ...config('hubspot.scopes', []),
+            ...config('hubspot.optional_scopes', []),
+        ]));
+
         return Inertia::render('Settings/Integrations/HubSpot/Overview', [
             'integration' => $integration,
             'platform_configured' => filled(config('hubspot.client_id')) && filled(config('hubspot.client_secret')),
             'scopes' => [
                 'required' => config('hubspot.scopes', []),
                 'optional' => config('hubspot.optional_scopes', []),
-                'granted' => $integration['scopes'] ?? [],
+                'granted' => $granted,
+                'missing' => array_values(array_diff(config('hubspot.scopes', []), $granted)),
             ],
             'account' => $account,
             'api_meta' => $apiMeta,
-            'object_types' => collect(HubSpotObjectType::cases())->map(fn (HubSpotObjectType $type) => [
-                'slug' => $type->value,
-                'object_type_id' => $type->objectTypeId(),
-                'group' => $type->group(),
-                'label_key' => $type->labelKey(),
-            ])->values(),
-            'nav' => $this->navigation(),
+            'object_types' => collect(HubSpotObjectType::cases())
+                ->filter(fn (HubSpotObjectType $type) => $this->scopesSatisfied($type->requiredScopes(), $granted))
+                ->map(fn (HubSpotObjectType $type) => [
+                    'slug' => $type->value,
+                    'object_type_id' => $type->objectTypeId(),
+                    'group' => $type->group(),
+                    'label_key' => $type->labelKey(),
+                ])->values(),
+            'nav' => $this->navigation($granted),
+            'nav_stats' => [
+                'available' => $availability['available'],
+                'locked' => $availability['locked'],
+                'granted_count' => count(array_intersect($granted, $knownScopes)),
+                'required_count' => count($knownScopes),
+            ],
+            'locked_modules' => $availability['locked_modules'],
         ]);
     }
 
@@ -66,6 +84,7 @@ class HubSpotConsoleController extends Controller
         Gate::authorize('viewHubSpot');
 
         $tenant = TenantModel::findOrFail($request->user()->tenant_id);
+        $granted = $this->api->grantedScopes($tenant);
         $query = (string) $request->string('q');
         $type = HubSpotObjectType::tryFromSlug((string) $request->string('object', 'contacts'))
             ?? HubSpotObjectType::Contacts;
@@ -93,119 +112,198 @@ class HubSpotConsoleController extends Controller
             'object_type' => $type->value,
             'results' => $results,
             'api_meta' => $apiMeta,
-            'nav' => $this->navigation(),
+            'nav' => $this->navigation($granted),
         ]);
     }
 
-    /** @return list<array{group: string, items: list<array{key: string, href: string, label_key: string}>}> */
-    public function navigation(): array
+    /**
+     * @param  list<string>  $grantedScopes
+     * @return list<array{group: string, items: list<array{key: string, href: string, label_key: string}>}>
+     */
+    public function navigation(array $grantedScopes = []): array
     {
-        $crmObjects = collect(HubSpotObjectType::cases())
-            ->groupBy(fn (HubSpotObjectType $t) => $t->group())
-            ->map(fn ($items, $group) => [
-                'group' => (string) $group,
-                'items' => $items->map(fn (HubSpotObjectType $t) => [
-                    'key' => 'object:'.$t->value,
-                    'href' => '/settings/integrations/hubspot/objects/'.$t->value,
-                    'label_key' => $t->labelKey(),
-                ])->values()->all(),
-            ])->values()->all();
+        $groups = [];
 
-        $modules = [
+        foreach ($this->catalogNavItems() as $item) {
+            if (! $this->scopesSatisfied($item['required_scopes'], $grantedScopes)) {
+                continue;
+            }
+
+            $group = $item['group'];
+            if (! isset($groups[$group])) {
+                $groups[$group] = [
+                    'group' => $group,
+                    'items' => [],
+                ];
+            }
+
+            $groups[$group]['items'][] = [
+                'key' => $item['key'],
+                'href' => $item['href'],
+                'label_key' => $item['label_key'],
+            ];
+        }
+
+        return array_values(array_filter(
+            $groups,
+            fn (array $group): bool => $group['items'] !== [],
+        ));
+    }
+
+    /**
+     * @param  list<string>  $grantedScopes
+     * @return array{
+     *     available: int,
+     *     locked: int,
+     *     locked_modules: list<array{key: string, label_key: string, missing_scopes: list<string>}>
+     * }
+     */
+    public function navAvailability(array $grantedScopes): array
+    {
+        $available = 0;
+        $lockedModules = [];
+
+        foreach ($this->catalogNavItems() as $item) {
+            if ($this->scopesSatisfied($item['required_scopes'], $grantedScopes)) {
+                $available++;
+
+                continue;
+            }
+
+            $missing = array_values(array_diff($item['required_scopes'], $grantedScopes));
+            $lockedModules[] = [
+                'key' => $item['key'],
+                'label_key' => $item['label_key'],
+                'missing_scopes' => $missing !== [] ? $missing : $item['required_scopes'],
+            ];
+        }
+
+        return [
+            'available' => $available,
+            'locked' => count($lockedModules),
+            'locked_modules' => $lockedModules,
+        ];
+    }
+
+    /**
+     * @return list<array{
+     *     key: string,
+     *     href: string,
+     *     label_key: string,
+     *     group: string,
+     *     required_scopes: list<string>
+     * }>
+     */
+    private function catalogNavItems(): array
+    {
+        $items = [
             [
+                'key' => 'overview',
+                'href' => '/settings/integrations/hubspot',
+                'label_key' => HubSpotConsoleModule::Overview->labelKey(),
                 'group' => 'overview',
-                'items' => [
-                    ['key' => 'overview', 'href' => '/settings/integrations/hubspot', 'label_key' => 'hubspot.modules.overview'],
-                    ['key' => 'search', 'href' => '/settings/integrations/hubspot/search', 'label_key' => 'hubspot.modules.search'],
-                    ['key' => 'reporting', 'href' => '/settings/integrations/hubspot/modules/reporting', 'label_key' => 'hubspot.modules.reporting'],
-                ],
-            ],
-            ...$crmObjects,
-            [
-                'group' => 'crm_infra',
-                'items' => [
-                    ['key' => 'properties', 'href' => '/settings/integrations/hubspot/modules/properties', 'label_key' => 'hubspot.modules.properties'],
-                    ['key' => 'schemas', 'href' => '/settings/integrations/hubspot/modules/schemas', 'label_key' => 'hubspot.modules.schemas'],
-                    ['key' => 'pipelines', 'href' => '/settings/integrations/hubspot/modules/pipelines', 'label_key' => 'hubspot.modules.pipelines'],
-                    ['key' => 'lists', 'href' => '/settings/integrations/hubspot/modules/lists', 'label_key' => 'hubspot.modules.lists'],
-                    ['key' => 'imports', 'href' => '/settings/integrations/hubspot/modules/imports', 'label_key' => 'hubspot.modules.imports'],
-                    ['key' => 'exports', 'href' => '/settings/integrations/hubspot/modules/exports', 'label_key' => 'hubspot.modules.exports'],
-                    ['key' => 'owners', 'href' => '/settings/integrations/hubspot/modules/owners', 'label_key' => 'hubspot.modules.owners'],
-                    ['key' => 'associations', 'href' => '/settings/integrations/hubspot/modules/associations', 'label_key' => 'hubspot.modules.associations'],
-                ],
+                'required_scopes' => HubSpotConsoleModule::Overview->requiredScopes(),
             ],
             [
-                'group' => 'marketing',
-                'items' => [
-                    ['key' => 'forms', 'href' => '/settings/integrations/hubspot/modules/forms', 'label_key' => 'hubspot.modules.forms'],
-                    ['key' => 'marketing-emails', 'href' => '/settings/integrations/hubspot/modules/marketing-emails', 'label_key' => 'hubspot.modules.marketing-emails'],
-                    ['key' => 'marketing-events', 'href' => '/settings/integrations/hubspot/modules/marketing-events', 'label_key' => 'hubspot.modules.marketing-events'],
-                    ['key' => 'transactional', 'href' => '/settings/integrations/hubspot/modules/transactional', 'label_key' => 'hubspot.modules.transactional'],
-                    ['key' => 'campaigns', 'href' => '/settings/integrations/hubspot/modules/campaigns', 'label_key' => 'hubspot.modules.campaigns'],
-                    ['key' => 'comms-prefs', 'href' => '/settings/integrations/hubspot/modules/comms-prefs', 'label_key' => 'hubspot.modules.comms-prefs'],
-                ],
+                'key' => 'search',
+                'href' => '/settings/integrations/hubspot/search',
+                'label_key' => HubSpotConsoleModule::Search->labelKey(),
+                'group' => 'overview',
+                'required_scopes' => HubSpotConsoleModule::Search->requiredScopes(),
             ],
             [
-                'group' => 'conversations',
-                'items' => [
-                    ['key' => 'conversations', 'href' => '/settings/integrations/hubspot/modules/conversations', 'label_key' => 'hubspot.modules.conversations'],
-                    ['key' => 'timeline', 'href' => '/settings/integrations/hubspot/modules/timeline', 'label_key' => 'hubspot.modules.timeline'],
-                ],
-            ],
-            [
-                'group' => 'cms',
-                'items' => [
-                    ['key' => 'cms-pages', 'href' => '/settings/integrations/hubspot/modules/cms-pages', 'label_key' => 'hubspot.modules.cms-pages'],
-                    ['key' => 'cms-blogs', 'href' => '/settings/integrations/hubspot/modules/cms-blogs', 'label_key' => 'hubspot.modules.cms-blogs'],
-                    ['key' => 'hubdb', 'href' => '/settings/integrations/hubspot/modules/hubdb', 'label_key' => 'hubspot.modules.hubdb'],
-                    ['key' => 'domains', 'href' => '/settings/integrations/hubspot/modules/domains', 'label_key' => 'hubspot.modules.domains'],
-                    ['key' => 'redirects', 'href' => '/settings/integrations/hubspot/modules/redirects', 'label_key' => 'hubspot.modules.redirects'],
-                    ['key' => 'site-search', 'href' => '/settings/integrations/hubspot/modules/site-search', 'label_key' => 'hubspot.modules.site-search'],
-                ],
-            ],
-            [
-                'group' => 'files',
-                'items' => [
-                    ['key' => 'files', 'href' => '/settings/integrations/hubspot/modules/files', 'label_key' => 'hubspot.modules.files'],
-                ],
-            ],
-            [
-                'group' => 'automation',
-                'items' => [
-                    ['key' => 'automation', 'href' => '/settings/integrations/hubspot/modules/automation', 'label_key' => 'hubspot.modules.automation'],
-                    ['key' => 'sequences', 'href' => '/settings/integrations/hubspot/modules/sequences', 'label_key' => 'hubspot.modules.sequences'],
-                ],
-            ],
-            [
-                'group' => 'settings',
-                'items' => [
-                    ['key' => 'settings-users', 'href' => '/settings/integrations/hubspot/modules/settings-users', 'label_key' => 'hubspot.modules.settings-users'],
-                    ['key' => 'business-units', 'href' => '/settings/integrations/hubspot/modules/business-units', 'label_key' => 'hubspot.modules.business-units'],
-                    ['key' => 'account', 'href' => '/settings/integrations/hubspot/modules/account', 'label_key' => 'hubspot.modules.account'],
-                ],
-            ],
-            [
-                'group' => 'developer',
-                'items' => [
-                    ['key' => 'webhooks', 'href' => '/settings/integrations/hubspot/modules/webhooks', 'label_key' => 'hubspot.modules.webhooks'],
-                    ['key' => 'extensions', 'href' => '/settings/integrations/hubspot/modules/extensions', 'label_key' => 'hubspot.modules.extensions'],
-                    ['key' => 'developer', 'href' => '/settings/integrations/hubspot/modules/developer', 'label_key' => 'hubspot.modules.developer'],
-                ],
-            ],
-            [
-                'group' => 'privacy',
-                'items' => [
-                    ['key' => 'privacy', 'href' => '/settings/integrations/hubspot/modules/privacy', 'label_key' => 'hubspot.modules.privacy'],
-                ],
-            ],
-            [
-                'group' => 'voice',
-                'items' => [
-                    ['key' => 'voice-sync', 'href' => '/settings/integrations/hubspot/voice-sync', 'label_key' => 'hubspot.modules.voice-sync'],
-                ],
+                'key' => 'reporting',
+                'href' => '/settings/integrations/hubspot/modules/reporting',
+                'label_key' => HubSpotConsoleModule::Reporting->labelKey(),
+                'group' => 'overview',
+                'required_scopes' => HubSpotConsoleModule::Reporting->requiredScopes(),
             ],
         ];
 
-        return $modules;
+        foreach (HubSpotObjectType::cases() as $type) {
+            $items[] = [
+                'key' => 'object:'.$type->value,
+                'href' => '/settings/integrations/hubspot/objects/'.$type->value,
+                'label_key' => $type->labelKey(),
+                'group' => $type->group(),
+                'required_scopes' => $type->requiredScopes(),
+            ];
+        }
+
+        $moduleLinks = [
+            HubSpotConsoleModule::Properties,
+            HubSpotConsoleModule::Schemas,
+            HubSpotConsoleModule::Pipelines,
+            HubSpotConsoleModule::Lists,
+            HubSpotConsoleModule::Imports,
+            HubSpotConsoleModule::Exports,
+            HubSpotConsoleModule::Owners,
+            HubSpotConsoleModule::Associations,
+            HubSpotConsoleModule::Forms,
+            HubSpotConsoleModule::MarketingEmails,
+            HubSpotConsoleModule::MarketingEvents,
+            HubSpotConsoleModule::Transactional,
+            HubSpotConsoleModule::Campaigns,
+            HubSpotConsoleModule::CommsPrefs,
+            HubSpotConsoleModule::Conversations,
+            HubSpotConsoleModule::Timeline,
+            HubSpotConsoleModule::CmsPages,
+            HubSpotConsoleModule::CmsBlogs,
+            HubSpotConsoleModule::Hubdb,
+            HubSpotConsoleModule::Domains,
+            HubSpotConsoleModule::Redirects,
+            HubSpotConsoleModule::SiteSearch,
+            HubSpotConsoleModule::Files,
+            HubSpotConsoleModule::Automation,
+            HubSpotConsoleModule::Sequences,
+            HubSpotConsoleModule::SettingsUsers,
+            HubSpotConsoleModule::BusinessUnits,
+            HubSpotConsoleModule::Account,
+            HubSpotConsoleModule::Webhooks,
+            HubSpotConsoleModule::Extensions,
+            HubSpotConsoleModule::Developer,
+            HubSpotConsoleModule::Privacy,
+            HubSpotConsoleModule::VoiceSync,
+        ];
+
+        foreach ($moduleLinks as $module) {
+            $href = match ($module) {
+                HubSpotConsoleModule::VoiceSync => '/settings/integrations/hubspot/voice-sync',
+                default => '/settings/integrations/hubspot/modules/'.$module->value,
+            };
+
+            $items[] = [
+                'key' => $module->value,
+                'href' => $href,
+                'label_key' => $module->labelKey(),
+                'group' => $module->group(),
+                'required_scopes' => $module->requiredScopes(),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param  list<string>  $required
+     * @param  list<string>  $granted
+     */
+    private function scopesSatisfied(array $required, array $granted): bool
+    {
+        if ($required === []) {
+            return true;
+        }
+
+        if ($granted === []) {
+            return false;
+        }
+
+        foreach ($required as $scope) {
+            if (! in_array($scope, $granted, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

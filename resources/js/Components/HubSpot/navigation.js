@@ -25,6 +25,17 @@ export function recordLabel(record, fallbackProps = []) {
     return record.id || '—';
 }
 
+export function propertyDisplayName(name, t, fallback = null) {
+    if (!name) {
+        return fallback || '—';
+    }
+
+    const key = `hubspot.properties.${name}`;
+    const translated = t(key);
+
+    return translated !== key ? translated : (fallback || name);
+}
+
 export function flattenRecords(payload) {
     if (!payload) return [];
     if (Array.isArray(payload.results)) return payload.results;

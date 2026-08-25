@@ -43,16 +43,44 @@ class HandleInertiaRequests extends Middleware
     /** @return array<string, array<string, mixed>> */
     private function loadTranslations(string $locale): array
     {
-        $namespaces = ['common', 'navigation', 'dashboard', 'flows', 'calls', 'settings', 'team', 'api-tokens', 'auth', 'ui', 'integrations', 'hubspot'];
+        $namespaces = config('translation-loader.groups', []);
 
         $translations = [];
         foreach ($namespaces as $ns) {
             $lines = trans($ns, [], $locale);
             if (is_array($lines)) {
-                $translations[$ns] = $lines;
+                // Spatie LanguageLine stores dotted keys as nested arrays; Inertia/useTranslation expects flat keys.
+                $translations[$ns] = $this->flattenTranslationGroup($lines);
             }
         }
 
         return $translations;
+    }
+
+    /**
+     * @param  array<string, mixed>  $lines
+     * @return array<string, string>
+     */
+    private function flattenTranslationGroup(array $lines): array
+    {
+        $flat = [];
+
+        foreach ($lines as $key => $value) {
+            if (is_string($value)) {
+                $flat[(string) $key] = $value;
+            }
+        }
+
+        foreach ($lines as $key => $value) {
+            if (! is_array($value)) {
+                continue;
+            }
+
+            foreach ($this->flattenTranslationGroup($value) as $childKey => $childValue) {
+                $flat[$key.'.'.$childKey] = $childValue;
+            }
+        }
+
+        return $flat;
     }
 }

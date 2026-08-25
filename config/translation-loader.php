@@ -25,4 +25,24 @@ return [
      */
     'translation_manager' => TranslationLoaderManager::class,
 
+    /*
+     * Groups synced from lang/{locale}/{group}.php into the language_lines table
+     * (Database\Seeders\LanguageLinesSeeder) and shared with Inertia
+     * (App\Http\Middleware\HandleInertiaRequests) — single source of truth for both.
+     */
+    'groups' => [
+        'common',
+        'navigation',
+        'dashboard',
+        'flows',
+        'calls',
+        'settings',
+        'team',
+        'api-tokens',
+        'auth',
+        'ui',
+        'integrations',
+        'hubspot',
+    ],
+
 ];

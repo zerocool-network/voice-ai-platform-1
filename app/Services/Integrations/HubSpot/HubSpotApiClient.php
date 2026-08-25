@@ -139,6 +139,11 @@ class HubSpotApiClient
         }
 
         if ($status === 401) {
+            $this->connections->put($tenant, IntegrationProvider::HubSpot, [
+                'status' => IntegrationStatus::Error->value,
+                'last_error' => 'HubSpot authorization expired. Reconnect.',
+            ]);
+
             return $this->fail(401, 'HubSpot authorization expired. Reconnect.', missingScope: false, rateLimited: false);
         }
 

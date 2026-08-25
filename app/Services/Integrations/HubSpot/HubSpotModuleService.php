@@ -23,31 +23,35 @@ class HubSpotModuleService
             HubSpotConsoleModule::Pipelines => $this->api->get($tenant, '/crm/v3/pipelines/deals', $query),
             HubSpotConsoleModule::Lists => $this->api->get($tenant, '/crm/v3/lists', $query),
             HubSpotConsoleModule::Imports => $this->api->get($tenant, '/crm/v3/imports', $query),
-            HubSpotConsoleModule::Exports => $this->api->get($tenant, '/crm/v3/exports', $query),
+            HubSpotConsoleModule::Exports => $this->exportsPayload($tenant, $query),
             HubSpotConsoleModule::Owners => $this->api->get($tenant, '/crm/v3/owners', $query),
             HubSpotConsoleModule::Associations => $this->api->get($tenant, '/crm/v4/associations/contacts/companies/labels', $query),
             HubSpotConsoleModule::Forms => $this->api->get($tenant, '/marketing/v3/forms', $query),
             HubSpotConsoleModule::MarketingEmails => $this->api->get($tenant, '/marketing/v3/emails', $query),
             HubSpotConsoleModule::MarketingEvents => $this->api->get($tenant, '/marketing/v3/marketing-events', $query),
-            HubSpotConsoleModule::Transactional => $this->api->get($tenant, '/marketing/v3/transactional/single-email/send', $query),
+            HubSpotConsoleModule::Transactional => $this->api->get($tenant, '/marketing/v3/transactional/smtp-tokens', $query),
             HubSpotConsoleModule::Campaigns => $this->api->get($tenant, '/marketing/v3/campaigns', $query),
             HubSpotConsoleModule::CommsPrefs => $this->api->get($tenant, '/communication-preferences/v3/definitions', $query),
             HubSpotConsoleModule::Conversations => $this->api->get($tenant, '/conversations/v3/conversations/threads', $query),
-            HubSpotConsoleModule::Timeline => $this->api->get($tenant, '/crm/v3/timeline/events', $query),
+            HubSpotConsoleModule::Timeline => $this->timelinePayload(),
             HubSpotConsoleModule::CmsPages => $this->api->get($tenant, '/cms/v3/pages/site-pages', $query),
             HubSpotConsoleModule::CmsBlogs => $this->api->get($tenant, '/cms/v3/blogs/posts', $query),
             HubSpotConsoleModule::Hubdb => $this->api->get($tenant, '/cms/v3/hubdb/tables', $query),
             HubSpotConsoleModule::Domains => $this->api->get($tenant, '/cms/v3/domains', $query),
             HubSpotConsoleModule::Redirects => $this->api->get($tenant, '/cms/v3/url-redirects', $query),
-            HubSpotConsoleModule::SiteSearch => $this->api->get($tenant, '/cms/v3/site-search/search', $query),
-            HubSpotConsoleModule::Files => $this->api->get($tenant, '/files/v3/files', $query),
+            HubSpotConsoleModule::SiteSearch => $this->api->get(
+                $tenant,
+                '/cms/v3/site-search/search',
+                array_merge(['q' => '', 'limit' => 10], $query)
+            ),
+            HubSpotConsoleModule::Files => $this->api->get($tenant, '/files/v3/files/search', $query),
             HubSpotConsoleModule::Automation => $this->api->get($tenant, '/automation/v4/flows', $query),
             HubSpotConsoleModule::Sequences => $this->api->get($tenant, '/automation/v4/sequences', $query),
             HubSpotConsoleModule::SettingsUsers => $this->api->get($tenant, '/settings/v3/users', $query),
             HubSpotConsoleModule::BusinessUnits => $this->api->get($tenant, '/business-units/v3/business-units', $query),
             HubSpotConsoleModule::Account => $this->api->get($tenant, '/account-info/v3/details', $query),
             HubSpotConsoleModule::Webhooks => $this->api->get($tenant, '/webhooks/v3/'.config('hubspot.client_id').'/subscriptions', $query),
-            HubSpotConsoleModule::Reporting => $this->api->get($tenant, '/analytics/v2/reports/totals/total', $query),
+            HubSpotConsoleModule::Reporting => $this->api->get($tenant, '/analytics/v2/reports/totals/total', $this->reportingQuery($query)),
             HubSpotConsoleModule::Privacy => $this->api->get($tenant, '/crm/v3/objects/contacts', ['limit' => 1]),
             HubSpotConsoleModule::Extensions => $this->extensionsPayload($tenant),
             HubSpotConsoleModule::Developer => $this->developerPayload($tenant),
@@ -97,6 +101,16 @@ class HubSpotModuleService
                 $payload
             ),
             [HubSpotConsoleModule::Timeline, 'create'] => $this->api->post($tenant, '/crm/v3/timeline/events', $payload),
+            [HubSpotConsoleModule::Transactional, 'send'] => $this->api->post(
+                $tenant,
+                '/marketing/v3/transactional/single-email/send',
+                $payload
+            ),
+            [HubSpotConsoleModule::Exports, 'create'] => $this->api->post(
+                $tenant,
+                '/crm/v3/exports/export/async',
+                $payload
+            ),
             [HubSpotConsoleModule::MarketingEmails, 'create'] => $this->api->post($tenant, '/marketing/v3/emails', $payload),
             [HubSpotConsoleModule::Privacy, 'gdpr_delete'] => $this->api->post(
                 $tenant,
@@ -145,6 +159,67 @@ class HubSpotModuleService
     public function conversationThread(TenantModel $tenant, string $threadId): array
     {
         return $this->api->get($tenant, '/conversations/v3/conversations/threads/'.$threadId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array{ok: bool, status: int, data: mixed, error: ?string, missing_scope: bool, rate_limited: bool}
+     */
+    private function exportsPayload(TenantModel $tenant, array $query): array
+    {
+        $taskId = $query['taskId'] ?? $query['exportId'] ?? null;
+        if (filled($taskId)) {
+            return $this->api->get(
+                $tenant,
+                '/crm/v3/exports/export/async/tasks/'.$taskId.'/status',
+                []
+            );
+        }
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'data' => [
+                'results' => [],
+                'hint' => 'CRM exports are started asynchronously. Pass taskId to poll status, or create an export via mutate.',
+                'start_path' => 'POST /crm/v3/exports/export/async',
+                'status_path' => 'GET /crm/v3/exports/export/async/tasks/{taskId}/status',
+            ],
+            'error' => null,
+            'missing_scope' => false,
+            'rate_limited' => false,
+        ];
+    }
+
+    /**
+     * @return array{ok: bool, status: int, data: mixed, error: ?string, missing_scope: bool, rate_limited: bool}
+     */
+    private function timelinePayload(): array
+    {
+        return [
+            'ok' => true,
+            'status' => 200,
+            'data' => [
+                'results' => [],
+                'hint' => 'Timeline events are write-only. Create events via mutate; HubSpot has no list-all GET for timeline events.',
+                'create_path' => 'POST /crm/v3/timeline/events',
+            ],
+            'error' => null,
+            'missing_scope' => false,
+            'rate_limited' => false,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    private function reportingQuery(array $query): array
+    {
+        return array_merge([
+            'start' => now()->subDays(30)->format('Ymd'),
+            'end' => now()->format('Ymd'),
+        ], $query);
     }
 
     /**

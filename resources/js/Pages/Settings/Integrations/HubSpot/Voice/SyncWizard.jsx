@@ -47,7 +47,7 @@ export default function SyncWizard({ integration, voice, recent_calls = [], api_
         <>
             <Head title={t('hubspot.modules.voice-sync')} />
             <HubSpotConsoleLayout integration={integration} nav={nav}>
-                <ScopeGate apiMeta={api_meta} connected={true}>
+                <ScopeGate apiMeta={api_meta} authSource={integration?.auth_source} connected={true}>
                     <div className="space-y-6">
                         <div>
                             <Text className="text-lg font-semibold">{t('hubspot.modules.voice-sync')}</Text>
@@ -60,7 +60,7 @@ export default function SyncWizard({ integration, voice, recent_calls = [], api_
                                     key={name}
                                     type="button"
                                     onClick={() => setStep(idx)}
-                                    className={`rounded-full px-3 py-1 text-sm ${step === idx ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-600'}`}
+                                    className={`rounded-full px-3 py-1 text-sm transition ${step === idx ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                                 >
                                     {idx + 1}. {t(`hubspot.voice_step_${name}`)}
                                 </button>
@@ -127,7 +127,7 @@ export default function SyncWizard({ integration, voice, recent_calls = [], api_
                                 <Text>{t('hubspot.sync_test_hint')}</Text>
                                 <DataTable
                                     columns={[
-                                        { id: 'id', header: 'ID', cell: (r) => r.id },
+                                        { id: 'id', header: t('hubspot.column_id'), cell: (r) => r.id },
                                         { id: 'from', header: t('hubspot.from'), cell: (r) => r.from_number },
                                         { id: 'status', header: t('integrations.status'), cell: (r) => r.status },
                                         {

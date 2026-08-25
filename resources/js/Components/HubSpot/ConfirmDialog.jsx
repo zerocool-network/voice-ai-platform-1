@@ -1,23 +1,22 @@
 import { Button } from '@/Components/catalyst/button';
+import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/Components/catalyst/dialog';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export default function ConfirmDialog({ open, onClose, onConfirm, title, description, confirming = false }) {
     const { t } = useTranslation();
 
-    if (!open) {
-        return null;
-    }
-
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-                <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-                <p className="mt-2 text-sm text-slate-600">{description}</p>
-                <div className="mt-6 flex justify-end gap-2">
-                    <Button plain type="button" onClick={onClose}>{t('hubspot.cancel')}</Button>
-                    <Button color="red" type="button" disabled={confirming} onClick={onConfirm}>{t('hubspot.confirm')}</Button>
-                </div>
-            </div>
-        </div>
+        <Dialog open={open} onClose={onClose} size="sm">
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+            <DialogActions>
+                <Button plain type="button" onClick={onClose} disabled={confirming}>
+                    {t('hubspot.cancel')}
+                </Button>
+                <Button color="red" type="button" disabled={confirming} onClick={onConfirm}>
+                    {confirming ? t('hubspot.confirming') : t('hubspot.confirm')}
+                </Button>
+            </DialogActions>
+        </Dialog>
     );
 }

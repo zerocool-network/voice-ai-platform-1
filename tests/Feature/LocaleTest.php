@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Database\Factories\TenantFactory;
+use Database\Seeders\LanguageLinesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\TranslationLoader\LanguageLine;
 use Tests\TestCase;
@@ -74,5 +75,46 @@ class LocaleTest extends TestCase
             '¡Bienvenido a ZeroVoice, Ada!',
             trans('dashboard.welcome', ['name' => 'Ada'], 'es'),
         );
+    }
+
+    public function test_language_lines_seeder_syncs_from_lang_files_without_stale_overrides(): void
+    {
+        (new LanguageLinesSeeder)->run();
+
+        $fileLines = require lang_path('en/dashboard.php');
+
+        $this->assertSame(
+            $fileLines['welcome'],
+            LanguageLine::where('group', 'dashboard')->where('key', 'welcome')->value('text')['en'] ?? null,
+        );
+    }
+
+    public function test_spatie_hubspot_override_is_flattened_for_inertia(): void
+    {
+        LanguageLine::query()->where('group', 'hubspot')->where('key', 'modules.overview')->delete();
+
+        LanguageLine::create([
+            'group' => 'hubspot',
+            'key' => 'modules.overview',
+            'text' => [
+                'en' => 'Overview from DB',
+                'es' => 'Resumen desde DB',
+            ],
+        ]);
+
+        $tenant = TenantFactory::new()->create();
+        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+
+        $this->actingAs($user)
+            ->withSession(['locale' => 'es'])
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('locale', 'es')
+                ->has('translations.hubspot', fn ($hubspot) => $hubspot
+                    ->where('modules.overview', 'Resumen desde DB')
+                    ->etc()
+                )
+            );
     }
 }

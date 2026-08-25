@@ -13,12 +13,16 @@ import { flattenRecords } from './navigation';
 export default function ObjectIndexPage({
     integration,
     objectType,
+    object_type,
     records,
     properties,
     apiMeta,
+    api_meta,
     filters = {},
 }) {
     const { t } = useTranslation();
+    const resolvedType = objectType ?? object_type;
+    const resolvedMeta = apiMeta ?? api_meta;
     const [selectedIds, setSelectedIds] = useState([]);
     const [createOpen, setCreateOpen] = useState(false);
     const [q, setQ] = useState(filters.q || '');
@@ -26,10 +30,10 @@ export default function ObjectIndexPage({
     const propertyDefs = Array.isArray(properties?.results) ? properties.results : [];
     const connected = integration?.is_connected;
 
-    const columns = defaultObjectColumns(objectType.default_properties || [], t);
+    const columns = defaultObjectColumns(resolvedType?.default_properties || [], t);
 
     const runBatchArchive = () => {
-        router.post(`/settings/integrations/hubspot/objects/${objectType.slug}/batch`, {
+        router.post(`/settings/integrations/hubspot/objects/${resolvedType.slug}/batch`, {
             action: 'archive',
             ids: selectedIds,
         }, {
@@ -38,19 +42,19 @@ export default function ObjectIndexPage({
     };
 
     return (
-        <ScopeGate apiMeta={apiMeta} connected={connected}>
+        <ScopeGate apiMeta={resolvedMeta} authSource={integration?.auth_source} connected={connected}>
             <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <Text className="text-lg font-semibold text-slate-900">{t(objectType.label_key)}</Text>
-                        <Text className="text-sm text-slate-500">{objectType.object_type_id} · {objectType.slug}</Text>
+                        <Text className="text-lg font-semibold text-slate-900">{t(resolvedType.label_key)}</Text>
+                        <Text className="text-sm text-slate-500">{resolvedType.object_type_id} · {resolvedType.slug}</Text>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <form
                             className="flex gap-2"
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                router.get(`/settings/integrations/hubspot/search`, { q, object: objectType.slug });
+                                router.get('/settings/integrations/hubspot/search', { q, object: resolvedType.slug });
                             }}
                         >
                             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('hubspot.search_placeholder')} />
@@ -74,7 +78,7 @@ export default function ObjectIndexPage({
                         checked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)
                     ))}
                     onToggleAll={(ids) => setSelectedIds(ids)}
-                    onRowClick={(row) => router.get(`/settings/integrations/hubspot/objects/${objectType.slug}/${row.id}`)}
+                    onRowClick={(row) => router.get(`/settings/integrations/hubspot/objects/${resolvedType.slug}/${row.id}`)}
                     emptyTitle={t('hubspot.empty_records')}
                     emptyDescription={t('hubspot.empty_records_hint')}
                 />
@@ -83,7 +87,7 @@ export default function ObjectIndexPage({
                     <Button
                         outline
                         type="button"
-                        onClick={() => router.get(`/settings/integrations/hubspot/objects/${objectType.slug}`, {
+                        onClick={() => router.get(`/settings/integrations/hubspot/objects/${resolvedType.slug}`, {
                             after: records.paging.next.after,
                             limit: filters.limit || 25,
                         })}
@@ -96,7 +100,7 @@ export default function ObjectIndexPage({
             <ObjectFormModal
                 open={createOpen}
                 onClose={() => setCreateOpen(false)}
-                objectType={objectType}
+                objectType={resolvedType}
                 propertyDefs={propertyDefs.filter((p) => !(p.modificationMetadata?.readOnlyValue))}
             />
         </ScopeGate>

@@ -1,6 +1,6 @@
 import HubSpotConsoleLayout from '@/Components/HubSpot/HubSpotConsoleLayout';
 import ScopeGate from '@/Components/HubSpot/ScopeGate';
-import { flattenRecords } from '@/Components/HubSpot/navigation';
+import { flattenRecords, propertyDisplayName } from '@/Components/HubSpot/navigation';
 import DataTable from '@/Components/DataTable';
 import { Button } from '@/Components/catalyst/button';
 import { Field, Label } from '@/Components/catalyst/fieldset';
@@ -19,10 +19,10 @@ function genericColumns(rows, t) {
     const sample = rows[0];
     if (sample.properties && typeof sample.properties === 'object') {
         return [
-            { id: 'id', header: 'ID', cell: (r) => r.id || '—' },
+            { id: 'id', header: t('hubspot.column_id'), cell: (r) => r.id || '—' },
             ...Object.keys(sample.properties).slice(0, 4).map((key) => ({
                 id: key,
-                header: key,
+                header: propertyDisplayName(key, t),
                 cell: (r) => r.properties?.[key] ?? '—',
             })),
         ];
@@ -54,7 +54,7 @@ export default function ModulePage({ integration, module, payload, extra = {}, f
         <>
             <Head title={t(module.label_key)} />
             <HubSpotConsoleLayout integration={integration} nav={nav} title={t(module.label_key)}>
-                <ScopeGate apiMeta={api_meta} connected={integration?.is_connected}>
+                <ScopeGate apiMeta={api_meta} authSource={integration?.auth_source} connected={integration?.is_connected}>
                     <div className="space-y-6">
                         <div>
                             <Text className="text-lg font-semibold">{t(module.label_key)}</Text>
@@ -171,7 +171,7 @@ function ConversationsInbox({ rows, thread, filters, onReply, onAssign, t }) {
                     <button
                         key={row.id}
                         type="button"
-                        className={`block w-full border-b border-slate-50 px-3 py-3 text-left text-sm hover:bg-slate-50 ${String(filters.threadId) === String(row.id) ? 'bg-orange-50' : ''}`}
+                        className={`block w-full border-b border-slate-50 px-3 py-3 text-left text-sm hover:bg-slate-50 ${String(filters.threadId) === String(row.id) ? 'bg-cyan-50' : ''}`}
                         onClick={() => router.get('/settings/integrations/hubspot/modules/conversations', { threadId: row.id })}
                     >
                         <div className="font-medium">#{row.id}</div>
@@ -224,8 +224,8 @@ function WebhooksPanel({ rows, events, webhookUrl, onCreate, onDelete, t }) {
             </Button>
             <DataTable
                 columns={[
-                    { id: 'id', header: 'ID', cell: (r) => r.id },
-                    { id: 'event', header: 'Event', cell: (r) => r.eventType || r.subscriptionType || '—' },
+                    { id: 'id', header: t('hubspot.column_id'), cell: (r) => r.id },
+                    { id: 'event', header: t('hubspot.column_event'), cell: (r) => r.eventType || r.subscriptionType || '—' },
                     { id: 'active', header: t('integrations.active'), cell: (r) => String(r.active ?? true) },
                     {
                         id: 'actions',
@@ -241,9 +241,9 @@ function WebhooksPanel({ rows, events, webhookUrl, onCreate, onDelete, t }) {
             <Text className="font-medium">{t('hubspot.webhook_events')}</Text>
             <DataTable
                 columns={[
-                    { id: 'id', header: 'ID', cell: (r) => r.id },
-                    { id: 'type', header: 'Type', cell: (r) => r.subscription_type },
-                    { id: 'object', header: 'Object', cell: (r) => r.object_id || '—' },
+                    { id: 'id', header: t('hubspot.column_id'), cell: (r) => r.id },
+                    { id: 'type', header: t('hubspot.column_type'), cell: (r) => r.subscription_type },
+                    { id: 'object', header: t('hubspot.column_object'), cell: (r) => r.object_id || '—' },
                     { id: 'at', header: t('hubspot.updated'), cell: (r) => r.created_at },
                 ]}
                 data={events}

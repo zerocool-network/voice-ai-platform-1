@@ -7,6 +7,7 @@ use App\Enums\IntegrationProvider;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Eloquent\HubSpot\HubSpotWebhookEventModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
+use App\Services\Integrations\HubSpot\HubSpotApiClient;
 use App\Services\Integrations\HubSpot\HubSpotModuleService;
 use App\Services\Integrations\IntegrationConnectionService;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class HubSpotModulePageController extends Controller
     public function __construct(
         private readonly IntegrationConnectionService $connections,
         private readonly HubSpotModuleService $modules,
+        private readonly HubSpotApiClient $api,
         private readonly HubSpotConsoleController $console,
     ) {}
 
@@ -102,7 +104,7 @@ class HubSpotModulePageController extends Controller
             'extra' => $extra,
             'filters' => $request->query(),
             'api_meta' => $apiMeta,
-            'nav' => $this->console->navigation(),
+            'nav' => $this->console->navigation($this->api->grantedScopes($tenant)),
         ]);
     }
 

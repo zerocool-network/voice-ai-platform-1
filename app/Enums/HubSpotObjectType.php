@@ -25,7 +25,6 @@ enum HubSpotObjectType: string
     case Fees = 'fees';
     case Taxes = 'taxes';
     case Payments = 'commerce_payments';
-    case Users = 'users';
     case PostalMail = 'postal_mail';
     case Orders = 'orders';
     case Leads = 'leads';
@@ -60,7 +59,6 @@ enum HubSpotObjectType: string
             self::Fees => '0-85',
             self::Taxes => '0-86',
             self::Payments => '0-101',
-            self::Users => '0-115',
             self::PostalMail => '0-116',
             self::Orders => '0-123',
             self::Leads => '0-136',
@@ -86,7 +84,7 @@ enum HubSpotObjectType: string
     public function group(): string
     {
         return match ($this) {
-            self::Contacts, self::Companies, self::Deals, self::Tickets, self::Leads, self::Users => 'crm',
+            self::Contacts, self::Companies, self::Deals, self::Tickets, self::Leads => 'crm',
             self::Products, self::LineItems, self::Quotes, self::Invoices, self::Subscriptions,
             self::Discounts, self::Fees, self::Taxes, self::Payments, self::Orders => 'commerce',
             self::Tasks, self::Notes, self::Meetings, self::Calls, self::Emails,
@@ -125,12 +123,21 @@ enum HubSpotObjectType: string
             self::Companies => ['crm.objects.companies.read'],
             self::Deals => ['crm.objects.deals.read'],
             self::Tickets => ['tickets'],
-            self::Products => ['e-commerce'],
-            self::Quotes => ['crm.objects.quotes.read'],
             self::Leads => ['crm.objects.leads.read'],
+            self::Products => ['crm.objects.products.read'],
+            self::Discounts, self::Fees => ['crm.objects.line_items.read'],
+            self::Taxes => ['tax_rates.read'],
+            self::Payments => ['crm.objects.commercepayments.read'],
+            self::LineItems => ['crm.objects.line_items.read'],
+            self::Quotes => ['crm.objects.quotes.read'],
             self::Orders => ['crm.objects.orders.read'],
             self::Invoices => ['crm.objects.invoices.read'],
-            default => ['crm.objects.contacts.read'],
+            self::Subscriptions => ['crm.objects.subscriptions.read'],
+            self::Emails => ['sales-email-read'],
+            self::Tasks, self::Notes, self::Meetings, self::Calls,
+            self::PostalMail, self::Communications, self::FeedbackSubmissions => ['crm.objects.contacts.read'],
+            self::MarketingEvents, self::Goals, self::Services, self::Courses,
+            self::Listings, self::Projects, self::DealSplits => ['crm.objects.contacts.read'],
         };
     }
 
