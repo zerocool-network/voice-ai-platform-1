@@ -17,6 +17,14 @@ const FIELDS = {
     },
     { key: 'variable', labelKey: 'ui.field_save_to_variable', type: 'input', placeholder: '$input' },
     { key: 'timeoutSec', labelKey: 'ui.field_timeout', type: 'input', placeholder: '10' },
+    { key: 'num_digits', labelKey: 'ui.field_num_digits', type: 'input', placeholder: '1' },
+    { key: 'options', labelKey: 'ui.field_digit_options', type: 'digitOptions' },
+  ],
+  gather: [
+    { key: 'prompt', labelKey: 'ui.field_prompt', type: 'textarea', placeholder: 'Question to ask caller...' },
+    { key: 'num_digits', labelKey: 'ui.field_num_digits', type: 'input', placeholder: '1' },
+    { key: 'timeoutSec', labelKey: 'ui.field_timeout', type: 'input', placeholder: '10' },
+    { key: 'options', labelKey: 'ui.field_digit_options', type: 'digitOptions' },
   ],
   llm: [
     { key: 'systemPrompt', labelKey: 'ui.field_system_prompt', type: 'textarea', placeholder: 'You are a helpful assistant...' },
@@ -274,6 +282,22 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
               );
             }
 
+            if (field.type === 'digitOptions') {
+              return (
+                <div key={field.key}>
+                  <DigitOptionsEditor
+                    options={localData.options || {}}
+                    nodes={nodes}
+                    onChange={(o) => {
+                      handleChange('options', o);
+                      setTimeout(handleBlur, 0);
+                    }}
+                  />
+                  {error && <p className="mt-1 text-[10px] text-red-500">{error}</p>}
+                </div>
+              );
+            }
+
             if (field.type === 'headers') {
               return (
                 <div key={field.key}>
@@ -391,6 +415,66 @@ function HeadersEditor({ headers, onChange }) {
               className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 focus:border-cyan-400 focus:outline-hidden"
             />
             <button type="button" onClick={() => removeHeader(i)} className="shrink-0 p-0.5 text-red-400 transition-colors hover:text-red-500">
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DigitOptionsEditor({ options, nodes, onChange }) {
+  const { t } = useTranslation();
+  const entries = Object.entries(options || {});
+
+  const addOption = () => onChange({ ...options, '': '' });
+
+  const renameDigit = (oldDigit, newDigit) => {
+    const updated = { ...options };
+    const value = updated[oldDigit];
+    delete updated[oldDigit];
+    updated[newDigit] = value;
+    onChange(updated);
+  };
+
+  const updateTarget = (digit, target) => onChange({ ...options, [digit]: target });
+
+  const removeOption = (digit) => {
+    const updated = { ...options };
+    delete updated[digit];
+    onChange(updated);
+  };
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <label className="text-xs font-semibold text-slate-600">{t('ui.field_digit_options')}</label>
+        <button type="button" onClick={addOption} className="rounded-lg bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition-colors hover:bg-cyan-100">
+          <Plus className="size-3.5" />
+        </button>
+      </div>
+      <div className="space-y-2">
+        {entries.map(([digit, target], i) => (
+          <div key={i} className="flex items-center gap-1.5">
+            <input
+              value={digit}
+              onChange={(e) => renameDigit(digit, e.target.value.slice(0, 1))}
+              placeholder={t('ui.field_digit')}
+              maxLength={1}
+              className="w-10 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-[11px] text-slate-700 focus:border-cyan-400 focus:outline-hidden"
+            />
+            <select
+              value={target || ''}
+              onChange={(e) => updateTarget(digit, e.target.value)}
+              className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 focus:border-cyan-400 focus:outline-hidden"
+            >
+              <option value="">—</option>
+              {(nodes || []).map((n) => (
+                <option key={n.id} value={n.id}>{n.id}</option>
+              ))}
+            </select>
+            <button type="button" onClick={() => removeOption(digit)} className="shrink-0 p-0.5 text-red-400 transition-colors hover:text-red-500">
               <X className="size-3.5" />
             </button>
           </div>

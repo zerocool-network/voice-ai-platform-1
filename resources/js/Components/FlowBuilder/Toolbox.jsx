@@ -105,7 +105,7 @@ function DraggableItem({ type, label, color, desc, isSearching }) {
 
   return (
     <div
-      className={`group flex cursor-grab items-center gap-3 rounded-xl border px-3 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:cursor-grabbing active:scale-[0.98] ${colorMap[color]}`}
+      className={`group flex cursor-grab items-center gap-3 rounded-xl border px-3 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-node active:cursor-grabbing active:scale-[0.98] ${colorMap[color]}`}
       draggable
       onDragStart={onDragStart}
     >

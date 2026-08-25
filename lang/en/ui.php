@@ -77,6 +77,8 @@ return [
     'click_to_edit' => 'Click on any step in the flow',
     'config' => 'Config',
     'advanced' => 'Advanced',
+    'no_config_fields' => 'No configuration fields',
+    'no_advanced_fields' => 'No advanced options',
 
     'field_text' => 'Text',
     'field_prompt' => 'Prompt',
@@ -115,6 +117,9 @@ return [
     'field_branch' => 'Branch',
     'field_label' => 'Label',
     'field_add' => 'Add',
+    'field_num_digits' => 'Number of digits',
+    'field_digit_options' => 'Digit routing (press N → go to step)',
+    'field_digit' => 'Digit',
     'option_speech' => 'Speech',
     'option_dtmf' => 'DTMF (keypad)',
     'option_phone_number' => 'Phone Number',

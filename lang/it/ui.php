@@ -77,6 +77,8 @@ return [
     'click_to_edit' => 'Clicca su qualsiasi passo nel flusso',
     'config' => 'Config',
     'advanced' => 'Advanced',
+    'no_config_fields' => 'Nessun campo di configurazione',
+    'no_advanced_fields' => 'Nessuna opzione avanzata',
 
     'calls_title' => 'Registri Chiamate',
     'calls_subtitle' => 'Sfoglia tutte le chiamate con registrazioni, trascrizioni e punteggi di qualità.',
@@ -321,6 +323,9 @@ return [
     'field_branch' => 'Ramо',
     'field_label' => 'Etichetta',
     'field_add' => 'Aggiungi',
+    'field_num_digits' => 'Numero di cifre',
+    'field_digit_options' => 'Instradamento per cifra (premi N → vai al passo)',
+    'field_digit' => 'Cifra',
     'option_speech' => 'Voce',
     'option_dtmf' => 'DTMF (tastiera)',
     'option_phone_number' => 'Numero di Telefono',

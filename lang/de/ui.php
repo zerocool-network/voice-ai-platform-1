@@ -77,6 +77,8 @@ return [
     'click_to_edit' => 'Klicken Sie auf einen beliebigen Schritt im Flow',
     'config' => 'Config',
     'advanced' => 'Advanced',
+    'no_config_fields' => 'Keine Konfigurationsfelder',
+    'no_advanced_fields' => 'Keine erweiterten Optionen',
 
     'calls_title' => 'Anrufaufzeichnungen',
     'calls_subtitle' => 'Durchsuchen Sie alle Anrufe mit Aufnahmen, Transkripten und Qualitätsbewertungen.',
@@ -321,6 +323,9 @@ return [
     'field_branch' => 'Verzweigung',
     'field_label' => 'Bezeichnung',
     'field_add' => 'Hinzufügen',
+    'field_num_digits' => 'Anzahl der Ziffern',
+    'field_digit_options' => 'Ziffernrouting (Taste N → Schritt)',
+    'field_digit' => 'Ziffer',
     'option_speech' => 'Sprache',
     'option_dtmf' => 'DTMF (Tastatur)',
     'option_phone_number' => 'Telefonnummer',

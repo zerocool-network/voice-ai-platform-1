@@ -1,5 +1,6 @@
 import SayNode from './SayNode';
 import AskNode from './AskNode';
+import GatherNode from './GatherNode';
 import LLMNode from './LLMNode';
 import ConditionNode from './ConditionNode';
 import GotoNode from './GotoNode';
@@ -17,6 +18,7 @@ import HubSpotNode from './HubSpotNode';
 const nodeTypes = {
   say: SayNode,
   ask: AskNode,
+  gather: GatherNode,
   llm: LLMNode,
   condition: ConditionNode,
   goto: GotoNode,

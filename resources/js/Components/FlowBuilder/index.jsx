@@ -306,7 +306,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
           snapToGrid
           snapGrid={[16, 16]}
           deleteKeyCode={['Backspace', 'Delete']}
-          className="bg-slate-50"
+          className="bg-slate-50 [background-image:radial-gradient(circle_at_12%_-4%,rgba(6,182,212,0.07),transparent_38%),radial-gradient(circle_at_92%_104%,rgba(6,182,212,0.05),transparent_36%)]"
           proOptions={{ hideAttribution: true }}
         >
           <Controls
@@ -320,11 +320,18 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
             className="!bottom-4 !right-4 !m-0 !rounded-xl !border !border-slate-200 !bg-white !shadow-card"
           />
           <Background
+            id="grid"
+            variant="lines"
+            gap={144}
+            lineWidth={1}
+            color="rgba(100,116,139,0.08)"
+          />
+          <Background
+            id="dots"
             variant="dots"
             gap={18}
             size={1.2}
             color="rgba(148,163,184,0.45)"
-            className="!bg-slate-50"
           />
         </ReactFlow>
       </div>

@@ -22,6 +22,11 @@
     --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
     --shadow-elevated: 0 4px 6px rgba(15, 23, 42, 0.04), 0 16px 40px rgba(15, 23, 42, 0.08);
 
+    --shadow-node: 0 1px 1px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 28px -12px rgba(15, 23, 42, 0.16);
+    --shadow-node-hover: 0 2px 4px rgba(15, 23, 42, 0.07), 0 22px 40px -14px rgba(15, 23, 42, 0.22);
+    --shadow-node-selected: 0 2px 4px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(6, 182, 212, 0.16), 0 22px 44px -12px rgba(6, 182, 212, 0.3);
+    --shadow-node-invalid: 0 2px 4px rgba(15, 23, 42, 0.06), 0 18px 36px -12px rgba(239, 68, 68, 0.28);
+
     --spacing-stack-sm: 0.5rem;
     --spacing-stack-md: 1rem;
     --spacing-stack-lg: 1.5rem;
@@ -50,6 +55,18 @@
     }
     .shadow-elevated {
         box-shadow: var(--shadow-elevated);
+    }
+    .shadow-node {
+        box-shadow: var(--shadow-node);
+    }
+    .shadow-node-hover {
+        box-shadow: var(--shadow-node-hover);
+    }
+    .shadow-node-selected {
+        box-shadow: var(--shadow-node-selected);
+    }
+    .shadow-node-invalid {
+        box-shadow: var(--shadow-node-invalid);
     }
     .font-metric {
         font-family: var(--font-mono);

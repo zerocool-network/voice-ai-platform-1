@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Infrastructure\Persistence\Eloquent\Flow\FlowModel;
 use App\Models\User;
 use Database\Factories\FlowModelFactory;
 use Database\Factories\TenantFactory;
@@ -320,5 +321,51 @@ class FlowsPageTest extends TestCase
         $file = UploadedFile::fake()->create('flow.json');
 
         $this->post('/flows/import', ['file' => $file])->assertRedirect('/login');
+    }
+
+    public function test_export_import_round_trip_preserves_gather_step_digit_branching(): void
+    {
+        $config = [
+            'start_step' => 'menu',
+            'steps' => [
+                'menu' => [
+                    'id' => 'menu',
+                    'type' => 'gather',
+                    'config' => ['num_digits' => 1, 'timeout' => 5, 'options' => ['1' => 'sales', '2' => 'support']],
+                    'next' => 'invalid',
+                ],
+                'sales' => ['id' => 'sales', 'type' => 'say', 'config' => ['text' => 'Sales'], 'next' => 'hangup'],
+                'support' => ['id' => 'support', 'type' => 'say', 'config' => ['text' => 'Support'], 'next' => 'hangup'],
+                'invalid' => ['id' => 'invalid', 'type' => 'say', 'config' => ['text' => 'Invalid'], 'next' => 'hangup'],
+                'hangup' => ['id' => 'hangup', 'type' => 'hangup', 'config' => [], 'next' => null],
+            ],
+        ];
+
+        $flow = FlowModelFactory::new()->create([
+            'tenant_id' => $this->user->tenant_id,
+            'name' => 'IVR Menu',
+            'config' => $config,
+        ]);
+
+        $exported = $this->actingAs($this->user)
+            ->get("/flows/{$flow->id}/export")
+            ->assertOk()
+            ->json();
+
+        $file = UploadedFile::fake()->createWithContent('flow.json', json_encode($exported));
+
+        $this->actingAs($this->user)
+            ->post('/flows/import', ['file' => $file])
+            ->assertSessionHas('success');
+
+        $imported = FlowModel::where('name', 'IVR Menu')
+            ->where('tenant_id', $this->user->tenant_id)
+            ->where('id', '!=', $flow->id)
+            ->firstOrFail();
+
+        $this->assertSame(
+            ['1' => 'sales', '2' => 'support'],
+            $imported->config['steps']['menu']['config']['options'],
+        );
     }
 }

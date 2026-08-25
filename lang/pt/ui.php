@@ -77,6 +77,8 @@ return [
     'click_to_edit' => 'Clique em qualquer passo no fluxo',
     'config' => 'Config',
     'advanced' => 'Advanced',
+    'no_config_fields' => 'Sem campos de configuração',
+    'no_advanced_fields' => 'Sem opções avançadas',
 
     'calls_title' => 'Registros de Chamadas',
     'calls_subtitle' => 'Navegue por todas as chamadas com gravações, transcrições e pontuações de qualidade.',
@@ -321,6 +323,9 @@ return [
     'field_branch' => 'Ramo',
     'field_label' => 'Rótulo',
     'field_add' => 'Adicionar',
+    'field_num_digits' => 'Número de dígitos',
+    'field_digit_options' => 'Roteamento por dígito (pressionar N → ir ao passo)',
+    'field_digit' => 'Dígito',
     'option_speech' => 'Fala',
     'option_dtmf' => 'DTMF (teclado)',
     'option_phone_number' => 'Número de Telefone',

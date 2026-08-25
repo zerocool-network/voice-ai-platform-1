@@ -77,6 +77,8 @@ return [
     'click_to_edit' => 'Cliquez sur n\'importe quelle étape du flux',
     'config' => 'Config',
     'advanced' => 'Advanced',
+    'no_config_fields' => 'Aucun champ de configuration',
+    'no_advanced_fields' => 'Aucune option avancée',
 
     'calls_title' => 'Enregistrements d\'Appels',
     'calls_subtitle' => 'Parcourez tous les appels avec enregistrements, transcriptions et scores de qualité.',
@@ -321,6 +323,9 @@ return [
     'field_branch' => 'Branche',
     'field_label' => 'Libellé',
     'field_add' => 'Ajouter',
+    'field_num_digits' => 'Nombre de chiffres',
+    'field_digit_options' => 'Routage par chiffre (appui N → étape)',
+    'field_digit' => 'Chiffre',
     'option_speech' => 'Parole',
     'option_dtmf' => 'DTMF (clavier)',
     'option_phone_number' => 'Numéro de téléphone',

@@ -22,7 +22,10 @@ export default function ConditionEdge({
     borderRadius: 16,
   });
 
-  const displayLabel = data?.branchLabel === 'else' ? 'No' : data?.branchLabel || label || '';
+  const branchLabel = data?.branchLabel;
+  const displayLabel = branchLabel === 'else'
+    ? 'No'
+    : branchLabel?.startsWith('digit:') ? branchLabel.slice('digit:'.length) : branchLabel || label || '';
   const isElse = displayLabel === 'No';
 
   const badgeColor = isElse

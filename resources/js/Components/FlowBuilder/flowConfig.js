@@ -81,6 +81,20 @@ function buildEdges(steps) {
         });
       }
     }
+
+    if ((step.type === 'gather' || step.type === 'ask') && step.config?.options) {
+      Object.entries(step.config.options).forEach(([digit, target]) => {
+        if (!target) return;
+        edges.push({
+          id: `${id}->${target}--digit-${digit}`,
+          source: id,
+          target,
+          type: 'condition-edge',
+          label: digit,
+          data: { branchLabel: `digit:${digit}` },
+        });
+      });
+    }
   });
   return edges;
 }
@@ -145,6 +159,10 @@ function reactFlowToConfig(nodes, edges, startNodeId) {
         const branch = condConfig.branches?.find((b) => b.label === branchLabel);
         if (branch) branch.next = edge.target;
       }
+    } else if (edge.data?.branchLabel?.startsWith('digit:')) {
+      // Digit-routing edges are derived from config.options (the source of
+      // truth edited in the properties panel) — they must not overwrite the
+      // fallback `next` step for no-input/invalid-input.
     } else {
       sourceStep.next = edge.target;
     }
@@ -185,6 +203,8 @@ function layoutReactFlowNodes(nodes, edges, startNodeId) {
         }
         branch.next = edge.target;
       }
+    } else if (edge.data?.branchLabel?.startsWith('digit:')) {
+      // Digit-routing edges live in config.options, not `next` — see reactFlowToConfig.
     } else {
       source.next = edge.target;
     }
