@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::index
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:21
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:69
 * @route '/settings/agents'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::index
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:21
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:69
 * @route '/settings/agents'
 */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::index
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:21
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:69
 * @route '/settings/agents'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::index
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:21
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:69
 * @route '/settings/agents'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::store
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:33
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:81
 * @route '/settings/agents'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -60,7 +60,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::store
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:33
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:81
 * @route '/settings/agents'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -69,7 +69,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::store
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:33
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:81
 * @route '/settings/agents'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -79,7 +79,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::update
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:79
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:115
 * @route '/settings/agents/{agent}'
 */
 export const update = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -94,7 +94,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::update
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:79
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:115
 * @route '/settings/agents/{agent}'
 */
 update.url = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -121,7 +121,7 @@ update.url = (args: { agent: string | number } | [agent: string | number ] | str
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::update
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:79
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:115
 * @route '/settings/agents/{agent}'
 */
 update.patch = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -131,7 +131,7 @@ update.patch = (args: { agent: string | number } | [agent: string | number ] | s
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::destroy
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:127
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:151
 * @route '/settings/agents/{agent}'
 */
 export const destroy = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -146,7 +146,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::destroy
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:127
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:151
 * @route '/settings/agents/{agent}'
 */
 destroy.url = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -173,7 +173,7 @@ destroy.url = (args: { agent: string | number } | [agent: string | number ] | st
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::destroy
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:127
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:151
 * @route '/settings/agents/{agent}'
 */
 destroy.delete = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -183,7 +183,7 @@ destroy.delete = (args: { agent: string | number } | [agent: string | number ] |
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::syncFromApi
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:154
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:178
 * @route '/settings/agents/sync'
 */
 export const syncFromApi = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -198,7 +198,7 @@ syncFromApi.definition = {
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::syncFromApi
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:154
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:178
 * @route '/settings/agents/sync'
 */
 syncFromApi.url = (options?: RouteQueryOptions) => {
@@ -207,7 +207,7 @@ syncFromApi.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Web\ElevenLabsAgentController::syncFromApi
-* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:154
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:178
 * @route '/settings/agents/sync'
 */
 syncFromApi.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -215,6 +215,58 @@ syncFromApi.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
-const ElevenLabsAgentController = { index, store, update, destroy, syncFromApi }
+/**
+* @see \App\Http\Controllers\Web\ElevenLabsAgentController::signedUrl
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:219
+* @route '/settings/agents/{agent}/signed-url'
+*/
+export const signedUrl = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: signedUrl.url(args, options),
+    method: 'post',
+})
+
+signedUrl.definition = {
+    methods: ["post"],
+    url: '/settings/agents/{agent}/signed-url',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Web\ElevenLabsAgentController::signedUrl
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:219
+* @route '/settings/agents/{agent}/signed-url'
+*/
+signedUrl.url = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { agent: args }
+    }
+
+    if (Array.isArray(args)) {
+        args = {
+            agent: args[0],
+        }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+        agent: args.agent,
+    }
+
+    return signedUrl.definition.url
+            .replace('{agent}', parsedArgs.agent.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Web\ElevenLabsAgentController::signedUrl
+* @see app/Http/Controllers/Web/ElevenLabsAgentController.php:219
+* @route '/settings/agents/{agent}/signed-url'
+*/
+signedUrl.post = (args: { agent: string | number } | [agent: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: signedUrl.url(args, options),
+    method: 'post',
+})
+
+const ElevenLabsAgentController = { index, store, update, destroy, syncFromApi, signedUrl }
 
 export default ElevenLabsAgentController

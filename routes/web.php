@@ -268,6 +268,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/settings/agents/{agent}', [ElevenLabsAgentController::class, 'update'])->name('settings.agents.update');
     Route::delete('/settings/agents/{agent}', [ElevenLabsAgentController::class, 'destroy'])->name('settings.agents.destroy');
     Route::post('/settings/agents/sync', [ElevenLabsAgentController::class, 'syncFromApi'])->name('settings.agents.sync');
+    Route::post('/settings/agents/{agent}/signed-url', [ElevenLabsAgentController::class, 'signedUrl'])->name('settings.agents.signed-url');
 
     Route::get('/team', [TeamMemberController::class, 'index'])->name('team.index');
     Route::post('/team/invite', [TeamMemberController::class, 'invite'])->name('team.invite');

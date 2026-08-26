@@ -10,11 +10,14 @@ import { Input } from '@/Components/catalyst/input';
 import { Textarea } from '@/Components/catalyst/textarea';
 import { Select } from '@/Components/catalyst/select';
 import { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/Components/catalyst/dialog';
-import { Field, Label, Legend, FieldGroup, ErrorMessage } from '@/Components/catalyst/fieldset';
+import { Field, Label, ErrorMessage } from '@/Components/catalyst/fieldset';
 import { index, store, update, destroy, syncFromApi } from '@/actions/App/Http/Controllers/Web/ElevenLabsAgentController';
 import { motion } from 'motion/react';
-import { Text } from '@/Components/catalyst/text';
-import { Bot } from 'lucide-react';
+import { Bot, Sparkles, Brain, Mic, Ear, Wrench, ShieldCheck, PlayCircle } from 'lucide-react';
+import WebhookToolsEditor from '@/Components/Settings/Agents/WebhookToolsEditor';
+import BuiltInToolsEditor from '@/Components/Settings/Agents/BuiltInToolsEditor';
+import GuardrailsEditor from '@/Components/Settings/Agents/GuardrailsEditor';
+import AgentTestPanel from '@/Components/Settings/Agents/AgentTestPanel';
 
 const LANGUAGES = [
     { value: '', label: 'Default' },
@@ -50,6 +53,15 @@ const STT_PROVIDERS = [
     { value: 'twilio', label: 'Twilio' },
 ];
 
+const BADGE_COLORS = {
+    cyan: 'bg-cyan-500',
+    blue: 'bg-blue-500',
+    violet: 'bg-violet-500',
+    teal: 'bg-teal-500',
+    purple: 'bg-purple-500',
+    rose: 'bg-rose-500',
+};
+
 const sectionVariants = {
     hidden: { opacity: 0, y: 12 },
     visible: (i) => ({
@@ -59,10 +71,13 @@ const sectionVariants = {
     }),
 };
 
-function SectionHeader({ children }) {
+function SectionHeader({ icon: Icon, color = 'cyan', children }) {
     return (
-        <div className="border-b border-slate-200 pb-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+            <span className={`flex size-5 shrink-0 items-center justify-center rounded-md ${BADGE_COLORS[color]} text-white shadow-[0_1px_2px_rgba(15,23,42,0.25)]`}>
+                <Icon className="size-3" />
+            </span>
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                 {children}
             </h3>
         </div>
@@ -82,6 +97,9 @@ function initialFormData() {
         tts_model: '',
         turn_sensitivity: 0.5,
         stt_provider: '',
+        tools: [],
+        built_in_tools: {},
+        guardrails: {},
     };
 }
 
@@ -90,6 +108,7 @@ export default function Index({ agents }) {
     const [createOpen, setCreateOpen] = useState(false);
     const [editAgent, setEditAgent] = useState(null);
     const [deleteAgent, setDeleteAgent] = useState(null);
+    const [showTest, setShowTest] = useState(false);
 
     const { data, setData, processing, errors, reset } = useForm(initialFormData());
 
@@ -111,7 +130,11 @@ export default function Index({ agents }) {
             tts_model: agent.config?.tts_model ?? '',
             turn_sensitivity: agent.config?.turn_sensitivity ?? 0.5,
             stt_provider: agent.config?.stt_provider ?? '',
+            tools: agent.config?.tools ?? [],
+            built_in_tools: agent.config?.built_in_tools ?? {},
+            guardrails: agent.config?.guardrails ?? {},
         });
+        setShowTest(false);
         setEditAgent(agent);
     }
 
@@ -176,11 +199,11 @@ export default function Index({ agents }) {
         },
     ], [t]);
 
-    function formFields(i = 0) {
+    function formFields(isEdit, i = 0) {
         return (
             <DialogBody className="space-y-8">
                 <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader>{t('ui.agents_basic_settings')}</SectionHeader>
+                    <SectionHeader icon={Sparkles} color="cyan">{t('ui.agents_basic_settings')}</SectionHeader>
                     <div className="mt-4 space-y-4">
                         <Field>
                             <Label>{t('ui.agents_name')}</Label>
@@ -210,11 +233,11 @@ export default function Index({ agents }) {
                 </motion.div>
 
                 <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader>{t('ui.agents_llm_config')}</SectionHeader>
+                    <SectionHeader icon={Brain} color="blue">{t('ui.agents_llm_config')}</SectionHeader>
                     <div className="mt-4 space-y-4">
                         <Field>
                             <Label>{t('ui.agents_model_id')}</Label>
-                            <Input value={data.llm_model} onChange={(e) => setData('llm_model', e.target.value)} placeholder="eleven_turbo_v2, gpt-4o" invalid={errors.llm_model ? true : undefined} />
+                            <Input value={data.llm_model} onChange={(e) => setData('llm_model', e.target.value)} placeholder="gemini-2.0-flash, gpt-4o" invalid={errors.llm_model ? true : undefined} />
                             {errors.llm_model && <ErrorMessage>{errors.llm_model}</ErrorMessage>}
                         </Field>
                         <Field>
@@ -231,7 +254,7 @@ export default function Index({ agents }) {
                 </motion.div>
 
                 <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader>{t('ui.agents_voice_config')}</SectionHeader>
+                    <SectionHeader icon={Mic} color="violet">{t('ui.agents_voice_config')}</SectionHeader>
                     <div className="mt-4 space-y-4">
                         <Field>
                             <Label>{t('ui.agents_voice_id')}</Label>
@@ -256,7 +279,7 @@ export default function Index({ agents }) {
                 </motion.div>
 
                 <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader>{t('ui.agents_speech_recognition')}</SectionHeader>
+                    <SectionHeader icon={Ear} color="teal">{t('ui.agents_speech_recognition')}</SectionHeader>
                     <div className="mt-4 space-y-4">
                         <Field>
                             <Label>{t('ui.agents_stt_provider')}</Label>
@@ -269,6 +292,42 @@ export default function Index({ agents }) {
                         </Field>
                     </div>
                 </motion.div>
+
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
+                    <SectionHeader icon={Wrench} color="purple">{t('ui.agents_tools')}</SectionHeader>
+                    <div className="mt-4 space-y-5">
+                        <div>
+                            <p className="mb-2 text-sm/6 font-medium text-zinc-950">{t('ui.agents_tools_webhook')}</p>
+                            <WebhookToolsEditor tools={data.tools} onChange={(tools) => setData('tools', tools)} />
+                        </div>
+                        <div>
+                            <p className="mb-2 text-sm/6 font-medium text-zinc-950">{t('ui.agents_tools_builtin')}</p>
+                            <BuiltInToolsEditor value={data.built_in_tools} onChange={(v) => setData('built_in_tools', v)} />
+                        </div>
+                    </div>
+                </motion.div>
+
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
+                    <SectionHeader icon={ShieldCheck} color="rose">{t('ui.agents_guardrails')}</SectionHeader>
+                    <div className="mt-4">
+                        <GuardrailsEditor value={data.guardrails} onChange={(v) => setData('guardrails', v)} />
+                    </div>
+                </motion.div>
+
+                {isEdit && editAgent?.elevenlabs_agent_id && (
+                    <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
+                        <SectionHeader icon={PlayCircle} color="cyan">{t('ui.agents_test_title')}</SectionHeader>
+                        <div className="mt-4">
+                            {showTest ? (
+                                <AgentTestPanel agentId={editAgent.id} />
+                            ) : (
+                                <Button outline type="button" onClick={() => setShowTest(true)}>
+                                    <PlayCircle className="size-3.5" /> {t('ui.agents_test_open')}
+                                </Button>
+                            )}
+                        </div>
+                    </motion.div>
+                )}
             </DialogBody>
         );
     }
@@ -300,13 +359,13 @@ export default function Index({ agents }) {
                 />
             </div>
 
-            <Dialog open={createOpen} onClose={() => setCreateOpen(false)} size="2xl">
+            <Dialog open={createOpen} onClose={() => setCreateOpen(false)} size="3xl">
                 <DialogTitle>{t('ui.agents_create_title')}</DialogTitle>
                 <DialogDescription>
                     {t('ui.agents_create_desc')}
                 </DialogDescription>
                 <form onSubmit={handleCreate}>
-                    {formFields()}
+                    {formFields(false)}
                     <DialogActions>
                         <Button plain onClick={() => setCreateOpen(false)}>{t('ui.agents_cancel')}</Button>
                         <Button type="submit" disabled={processing}>{processing ? t('ui.agents_creating') : t('ui.agents_create')}</Button>
@@ -314,11 +373,11 @@ export default function Index({ agents }) {
                 </form>
             </Dialog>
 
-            <Dialog open={editAgent !== null} onClose={() => setEditAgent(null)} size="2xl">
+            <Dialog open={editAgent !== null} onClose={() => setEditAgent(null)} size="3xl">
                 <DialogTitle>{t('ui.agents_edit_title')}</DialogTitle>
                 <DialogDescription>{t('ui.agents_edit_desc')}</DialogDescription>
                 <form onSubmit={handleUpdate}>
-                    {formFields()}
+                    {formFields(true)}
                     <DialogActions>
                         <Button plain onClick={() => setEditAgent(null)}>{t('ui.agents_cancel')}</Button>
                         <Button type="submit" disabled={processing}>{processing ? t('ui.agents_saving') : t('ui.agents_save_changes')}</Button>

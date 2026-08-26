@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:20
+* @see app/Http/Controllers/Api/FlowController.php:22
 * @route '/api/v1/flows'
 */
 const indexc35984c720085d7c5d8b725421f868cf = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ indexc35984c720085d7c5d8b725421f868cf.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:20
+* @see app/Http/Controllers/Api/FlowController.php:22
 * @route '/api/v1/flows'
 */
 indexc35984c720085d7c5d8b725421f868cf.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ indexc35984c720085d7c5d8b725421f868cf.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:20
+* @see app/Http/Controllers/Api/FlowController.php:22
 * @route '/api/v1/flows'
 */
 indexc35984c720085d7c5d8b725421f868cf.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ indexc35984c720085d7c5d8b725421f868cf.get = (options?: RouteQueryOptions): Route
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:20
+* @see app/Http/Controllers/Api/FlowController.php:22
 * @route '/api/v1/flows'
 */
 indexc35984c720085d7c5d8b725421f868cf.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ indexc35984c720085d7c5d8b725421f868cf.head = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:20
+* @see app/Http/Controllers/Api/FlowController.php:22
 * @route '/api/v2/flows'
 */
 const index34e13dcb7f35384e4aa67e891f3fa69b = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -60,7 +60,7 @@ index34e13dcb7f35384e4aa67e891f3fa69b.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:20
+* @see app/Http/Controllers/Api/FlowController.php:22
 * @route '/api/v2/flows'
 */
 index34e13dcb7f35384e4aa67e891f3fa69b.url = (options?: RouteQueryOptions) => {
@@ -69,7 +69,7 @@ index34e13dcb7f35384e4aa67e891f3fa69b.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:20
+* @see app/Http/Controllers/Api/FlowController.php:22
 * @route '/api/v2/flows'
 */
 index34e13dcb7f35384e4aa67e891f3fa69b.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -79,7 +79,7 @@ index34e13dcb7f35384e4aa67e891f3fa69b.get = (options?: RouteQueryOptions): Route
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:20
+* @see app/Http/Controllers/Api/FlowController.php:22
 * @route '/api/v2/flows'
 */
 index34e13dcb7f35384e4aa67e891f3fa69b.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -99,7 +99,7 @@ export const index = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:28
+* @see app/Http/Controllers/Api/FlowController.php:30
 * @route '/api/v1/flows'
 */
 const storec35984c720085d7c5d8b725421f868cf = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -114,7 +114,7 @@ storec35984c720085d7c5d8b725421f868cf.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:28
+* @see app/Http/Controllers/Api/FlowController.php:30
 * @route '/api/v1/flows'
 */
 storec35984c720085d7c5d8b725421f868cf.url = (options?: RouteQueryOptions) => {
@@ -123,7 +123,7 @@ storec35984c720085d7c5d8b725421f868cf.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:28
+* @see app/Http/Controllers/Api/FlowController.php:30
 * @route '/api/v1/flows'
 */
 storec35984c720085d7c5d8b725421f868cf.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -133,7 +133,7 @@ storec35984c720085d7c5d8b725421f868cf.post = (options?: RouteQueryOptions): Rout
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:28
+* @see app/Http/Controllers/Api/FlowController.php:30
 * @route '/api/v2/flows'
 */
 const store34e13dcb7f35384e4aa67e891f3fa69b = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -148,7 +148,7 @@ store34e13dcb7f35384e4aa67e891f3fa69b.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:28
+* @see app/Http/Controllers/Api/FlowController.php:30
 * @route '/api/v2/flows'
 */
 store34e13dcb7f35384e4aa67e891f3fa69b.url = (options?: RouteQueryOptions) => {
@@ -157,7 +157,7 @@ store34e13dcb7f35384e4aa67e891f3fa69b.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:28
+* @see app/Http/Controllers/Api/FlowController.php:30
 * @route '/api/v2/flows'
 */
 store34e13dcb7f35384e4aa67e891f3fa69b.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -177,7 +177,7 @@ export const store = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:55
+* @see app/Http/Controllers/Api/FlowController.php:59
 * @route '/api/v1/flows/{flow}'
 */
 const show12c6df2eac3668c4470b5b0b9f1c61a9 = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -192,7 +192,7 @@ show12c6df2eac3668c4470b5b0b9f1c61a9.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:55
+* @see app/Http/Controllers/Api/FlowController.php:59
 * @route '/api/v1/flows/{flow}'
 */
 show12c6df2eac3668c4470b5b0b9f1c61a9.url = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -219,7 +219,7 @@ show12c6df2eac3668c4470b5b0b9f1c61a9.url = (args: { flow: string | number } | [f
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:55
+* @see app/Http/Controllers/Api/FlowController.php:59
 * @route '/api/v1/flows/{flow}'
 */
 show12c6df2eac3668c4470b5b0b9f1c61a9.get = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -229,7 +229,7 @@ show12c6df2eac3668c4470b5b0b9f1c61a9.get = (args: { flow: string | number } | [f
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:55
+* @see app/Http/Controllers/Api/FlowController.php:59
 * @route '/api/v1/flows/{flow}'
 */
 show12c6df2eac3668c4470b5b0b9f1c61a9.head = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -239,7 +239,7 @@ show12c6df2eac3668c4470b5b0b9f1c61a9.head = (args: { flow: string | number } | [
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:55
+* @see app/Http/Controllers/Api/FlowController.php:59
 * @route '/api/v2/flows/{flow}'
 */
 const show06a2f28608fbb3b67351fde67640e54b = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -254,7 +254,7 @@ show06a2f28608fbb3b67351fde67640e54b.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:55
+* @see app/Http/Controllers/Api/FlowController.php:59
 * @route '/api/v2/flows/{flow}'
 */
 show06a2f28608fbb3b67351fde67640e54b.url = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -281,7 +281,7 @@ show06a2f28608fbb3b67351fde67640e54b.url = (args: { flow: string | number } | [f
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:55
+* @see app/Http/Controllers/Api/FlowController.php:59
 * @route '/api/v2/flows/{flow}'
 */
 show06a2f28608fbb3b67351fde67640e54b.get = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -291,7 +291,7 @@ show06a2f28608fbb3b67351fde67640e54b.get = (args: { flow: string | number } | [f
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:55
+* @see app/Http/Controllers/Api/FlowController.php:59
 * @route '/api/v2/flows/{flow}'
 */
 show06a2f28608fbb3b67351fde67640e54b.head = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -311,7 +311,7 @@ export const show = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:66
+* @see app/Http/Controllers/Api/FlowController.php:70
 * @route '/api/v1/flows/{flow}'
 */
 const update12c6df2eac3668c4470b5b0b9f1c61a9 = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -326,7 +326,7 @@ update12c6df2eac3668c4470b5b0b9f1c61a9.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:66
+* @see app/Http/Controllers/Api/FlowController.php:70
 * @route '/api/v1/flows/{flow}'
 */
 update12c6df2eac3668c4470b5b0b9f1c61a9.url = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -353,7 +353,7 @@ update12c6df2eac3668c4470b5b0b9f1c61a9.url = (args: { flow: string | number } | 
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:66
+* @see app/Http/Controllers/Api/FlowController.php:70
 * @route '/api/v1/flows/{flow}'
 */
 update12c6df2eac3668c4470b5b0b9f1c61a9.put = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -363,7 +363,7 @@ update12c6df2eac3668c4470b5b0b9f1c61a9.put = (args: { flow: string | number } | 
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:66
+* @see app/Http/Controllers/Api/FlowController.php:70
 * @route '/api/v1/flows/{flow}'
 */
 update12c6df2eac3668c4470b5b0b9f1c61a9.patch = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -373,7 +373,7 @@ update12c6df2eac3668c4470b5b0b9f1c61a9.patch = (args: { flow: string | number } 
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:66
+* @see app/Http/Controllers/Api/FlowController.php:70
 * @route '/api/v2/flows/{flow}'
 */
 const update06a2f28608fbb3b67351fde67640e54b = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -388,7 +388,7 @@ update06a2f28608fbb3b67351fde67640e54b.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:66
+* @see app/Http/Controllers/Api/FlowController.php:70
 * @route '/api/v2/flows/{flow}'
 */
 update06a2f28608fbb3b67351fde67640e54b.url = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -415,7 +415,7 @@ update06a2f28608fbb3b67351fde67640e54b.url = (args: { flow: string | number } | 
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:66
+* @see app/Http/Controllers/Api/FlowController.php:70
 * @route '/api/v2/flows/{flow}'
 */
 update06a2f28608fbb3b67351fde67640e54b.put = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -425,7 +425,7 @@ update06a2f28608fbb3b67351fde67640e54b.put = (args: { flow: string | number } | 
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:66
+* @see app/Http/Controllers/Api/FlowController.php:70
 * @route '/api/v2/flows/{flow}'
 */
 update06a2f28608fbb3b67351fde67640e54b.patch = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({

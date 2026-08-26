@@ -16,6 +16,8 @@ import BillingController from './BillingController'
 import StripeController from './StripeController'
 import ApiTokenController from './ApiTokenController'
 import TenantSettingsController from './TenantSettingsController'
+import Integrations from './Integrations'
+import AnalyticsStudioController from './AnalyticsStudioController'
 import TwilioOAuthController from './TwilioOAuthController'
 import VoiceSettingsController from './VoiceSettingsController'
 import VoiceController from './VoiceController'
@@ -58,6 +60,8 @@ const Web = {
     StripeController: Object.assign(StripeController, StripeController),
     ApiTokenController: Object.assign(ApiTokenController, ApiTokenController),
     TenantSettingsController: Object.assign(TenantSettingsController, TenantSettingsController),
+    Integrations: Object.assign(Integrations, Integrations),
+    AnalyticsStudioController: Object.assign(AnalyticsStudioController, AnalyticsStudioController),
     TwilioOAuthController: Object.assign(TwilioOAuthController, TwilioOAuthController),
     VoiceSettingsController: Object.assign(VoiceSettingsController, VoiceSettingsController),
     VoiceController: Object.assign(VoiceController, VoiceController),

@@ -41,7 +41,7 @@ class ElevenLabsAgentApiService
     }
 
     /**
-     * @param  array{name: string, system_prompt?: string, first_message?: string, language?: string, llm_model?: string, llm_temperature?: float, llm_max_tokens?: int, tts_voice_id?: string, tts_model?: string, turn_sensitivity?: float, stt_provider?: string}  $data
+     * @param  array{name: string, system_prompt?: string, first_message?: string, language?: string, llm_model?: string, llm_temperature?: float, llm_max_tokens?: int, tts_voice_id?: string, tts_model?: string, turn_sensitivity?: float, stt_provider?: string, tools?: array<int, array<string, mixed>>, built_in_tools?: array<string, mixed>, guardrails?: array<string, mixed>}  $data
      * @return array{agent_id: string}
      */
     public function create(array $data): array
@@ -87,12 +87,22 @@ class ElevenLabsAgentApiService
             ];
         }
 
+        $prompt = $this->buildPromptTools($data);
+        if ($prompt !== []) {
+            $agent['prompt'] = array_merge($agent['prompt'], $prompt);
+        }
+
         $payload = [
             'name' => $data['name'],
             'conversation_config' => [
                 'agent' => $agent,
             ],
         ];
+
+        $platformSettings = $this->buildPlatformSettings($data);
+        if ($platformSettings !== []) {
+            $payload['platform_settings'] = $platformSettings;
+        }
 
         $response = Http::withHeaders([
             'xi-api-key' => $this->apiKey,
@@ -106,7 +116,7 @@ class ElevenLabsAgentApiService
     }
 
     /**
-     * @param  array{name?: string, system_prompt?: string, first_message?: string, language?: string, llm_model?: string, llm_temperature?: float, llm_max_tokens?: int, tts_voice_id?: string, tts_model?: string, turn_sensitivity?: float, stt_provider?: string}  $data
+     * @param  array{name?: string, system_prompt?: string, first_message?: string, language?: string, llm_model?: string, llm_temperature?: float, llm_max_tokens?: int, tts_voice_id?: string, tts_model?: string, turn_sensitivity?: float, stt_provider?: string, tools?: array<int, array<string, mixed>>, built_in_tools?: array<string, mixed>, guardrails?: array<string, mixed>}  $data
      * @return array<string, mixed>
      */
     public function update(string $agentId, array $data): array
@@ -167,10 +177,20 @@ class ElevenLabsAgentApiService
             ];
         }
 
+        $prompt = $this->buildPromptTools($data);
+        if ($prompt !== []) {
+            $agent['prompt'] = array_merge($agent['prompt'] ?? [], $prompt);
+        }
+
         if (! empty($agent)) {
             $payload['conversation_config'] = [
                 'agent' => $agent,
             ];
+        }
+
+        $platformSettings = $this->buildPlatformSettings($data);
+        if ($platformSettings !== []) {
+            $payload['platform_settings'] = $platformSettings;
         }
 
         $response = Http::withHeaders([
@@ -193,5 +213,141 @@ class ElevenLabsAgentApiService
         if ($response->failed()) {
             throw new \RuntimeException("Failed to delete agent {$agentId}: ".$response->body());
         }
+    }
+
+    /** @return array{signed_url: string} */
+    public function getSignedUrl(string $agentId): array
+    {
+        $response = Http::withHeaders([
+            'xi-api-key' => $this->apiKey,
+        ])->get(self::BASE_URL.'/convai/conversation/get-signed-url', [
+            'agent_id' => $agentId,
+        ]);
+
+        if ($response->failed()) {
+            throw new \RuntimeException("Failed to get signed URL for agent {$agentId}: ".$response->body());
+        }
+
+        return $response->json();
+    }
+
+    /**
+     * Maps the `tools` (webhook) and `built_in_tools` form data onto the
+     * `conversation_config.agent.prompt` fields ElevenLabs expects.
+     *
+     * @param  array{tools?: array<int, array<string, mixed>>, built_in_tools?: array<string, mixed>}  $data
+     * @return array<string, mixed>
+     */
+    private function buildPromptTools(array $data): array
+    {
+        $prompt = [];
+
+        if (! empty($data['tools'])) {
+            $prompt['tools'] = array_values(array_map(function (array $tool): array {
+                $properties = [];
+                $required = [];
+                foreach ($tool['params'] ?? [] as $param) {
+                    if (empty($param['name'])) {
+                        continue;
+                    }
+                    $properties[$param['name']] = array_filter([
+                        'type' => $param['type'] ?? 'string',
+                        'description' => $param['description'] ?? null,
+                    ], fn ($v) => $v !== null && $v !== '');
+                    if (! empty($param['required'])) {
+                        $required[] = $param['name'];
+                    }
+                }
+
+                return array_filter([
+                    'type' => 'webhook',
+                    'name' => $tool['name'],
+                    'description' => $tool['description'] ?? '',
+                    'api_schema' => array_filter([
+                        'url' => $tool['url'],
+                        'method' => $tool['method'] ?? 'POST',
+                        'request_body_schema' => $properties !== [] ? [
+                            'type' => 'object',
+                            'properties' => $properties,
+                            'required' => $required,
+                        ] : null,
+                    ]),
+                ], fn ($v) => $v !== null && $v !== '');
+            }, $data['tools']));
+        }
+
+        if (! empty($data['built_in_tools'])) {
+            $bt = $data['built_in_tools'];
+            $builtIn = [];
+
+            if (! empty($bt['end_call'])) {
+                $builtIn['end_call'] = (object) [];
+            }
+            if (! empty($bt['language_detection'])) {
+                $builtIn['language_detection'] = (object) [];
+            }
+            if (! empty($bt['voicemail_detection'])) {
+                $builtIn['voicemail_detection'] = (object) [];
+            }
+            if (! empty($bt['transfer_to_number']) && ! empty($bt['transfer_number'])) {
+                $builtIn['transfer_to_number'] = [
+                    'transfers' => [[
+                        'transfer_destination' => [
+                            'type' => 'phone',
+                            'phone_number' => $bt['transfer_number'],
+                        ],
+                        'condition' => 'User requests to speak with a human agent',
+                    ]],
+                ];
+            }
+
+            if ($builtIn !== []) {
+                $prompt['built_in_tools'] = $builtIn;
+            }
+        }
+
+        return $prompt;
+    }
+
+    /**
+     * Maps the `guardrails` form data onto `platform_settings.guardrails`.
+     *
+     * @param  array{guardrails?: array<string, mixed>}  $data
+     * @return array<string, mixed>
+     */
+    private function buildPlatformSettings(array $data): array
+    {
+        if (empty($data['guardrails'])) {
+            return [];
+        }
+
+        $g = $data['guardrails'];
+        $guardrails = ['version' => '1'];
+
+        if (array_key_exists('focus', $g)) {
+            $guardrails['focus'] = ['is_enabled' => (bool) $g['focus']];
+        }
+
+        if (array_key_exists('prompt_injection', $g)) {
+            $guardrails['prompt_injection'] = ['is_enabled' => (bool) $g['prompt_injection']];
+        }
+
+        if (! empty($g['content'])) {
+            $categoryConfig = [];
+            foreach ($g['content'] as $category => $cfg) {
+                if (empty($cfg['enabled'])) {
+                    continue;
+                }
+                $categoryConfig[$category] = [
+                    'is_enabled' => true,
+                    'threshold' => $cfg['threshold'] ?? 0.3,
+                ];
+            }
+            if ($categoryConfig !== []) {
+                $guardrails['content'] = ['config' => $categoryConfig];
+            }
+        }
+
+        return $guardrails !== ['version' => '1'] ? ['guardrails' => $guardrails] : [];
     }
 }

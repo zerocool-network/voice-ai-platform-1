@@ -214,6 +214,104 @@ class ElevenLabsAgentPageTest extends TestCase
             ->assertRedirect('/settings/agents');
     }
 
+    public function test_create_sends_tools_built_in_tools_and_guardrails_to_elevenlabs(): void
+    {
+        $tenant = TenantModel::find($this->user->tenant_id);
+        $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
+            'elevenlabs_api_key' => 'test-key-123',
+        ])]);
+
+        Http::fake([
+            'api.elevenlabs.io/v1/convai/agents/create' => Http::response(['agent_id' => 'agent_987'], 200),
+        ]);
+
+        $this->actingAs($this->user)
+            ->post('/settings/agents', [
+                'name' => 'My Agent',
+                'system_prompt' => 'You are helpful.',
+                'tools' => [
+                    [
+                        'name' => 'get_weather',
+                        'description' => 'Get the weather',
+                        'method' => 'POST',
+                        'url' => 'https://api.example.com/weather',
+                        'params' => [
+                            ['name' => 'location', 'type' => 'string', 'description' => 'City', 'required' => true],
+                        ],
+                    ],
+                ],
+                'built_in_tools' => [
+                    'end_call' => true,
+                    'transfer_to_number' => true,
+                    'transfer_number' => '+34600000000',
+                ],
+                'guardrails' => [
+                    'focus' => true,
+                    'content' => [
+                        'harassment' => ['enabled' => true, 'threshold' => 0.5],
+                    ],
+                ],
+            ])
+            ->assertRedirect('/settings/agents');
+
+        Http::assertSent(function ($request) {
+            if ($request->url() !== 'https://api.elevenlabs.io/v1/convai/agents/create') {
+                return true;
+            }
+
+            $prompt = $request->data()['conversation_config']['agent']['prompt'];
+            $this->assertSame('get_weather', $prompt['tools'][0]['name']);
+            $this->assertSame('webhook', $prompt['tools'][0]['type']);
+            $this->assertSame(['location'], $prompt['tools'][0]['api_schema']['request_body_schema']['required']);
+            $this->assertArrayHasKey('end_call', $prompt['built_in_tools']);
+            $this->assertSame('+34600000000', $prompt['built_in_tools']['transfer_to_number']['transfers'][0]['transfer_destination']['phone_number']);
+
+            $guardrails = $request->data()['platform_settings']['guardrails'];
+            $this->assertTrue($guardrails['focus']['is_enabled']);
+            $this->assertSame(0.5, $guardrails['content']['config']['harassment']['threshold']);
+
+            return true;
+        });
+    }
+
+    public function test_signed_url_returns_url_for_existing_agent(): void
+    {
+        $agent = ElevenLabsAgentModel::create([
+            'tenant_id' => $this->user->tenant_id,
+            'name' => 'My Agent',
+            'elevenlabs_agent_id' => 'agent_123',
+        ]);
+
+        $tenant = TenantModel::find($this->user->tenant_id);
+        $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
+            'elevenlabs_api_key' => 'test-key-123',
+        ])]);
+
+        Http::fake([
+            'api.elevenlabs.io/v1/convai/conversation/get-signed-url*' => Http::response([
+                'signed_url' => 'wss://api.elevenlabs.io/v1/convai/conversation?signature=abc',
+            ], 200),
+        ]);
+
+        $this->actingAs($this->user)
+            ->postJson("/settings/agents/{$agent->id}/signed-url")
+            ->assertOk()
+            ->assertJson(['signed_url' => 'wss://api.elevenlabs.io/v1/convai/conversation?signature=abc']);
+    }
+
+    public function test_signed_url_requires_api_key(): void
+    {
+        $agent = ElevenLabsAgentModel::create([
+            'tenant_id' => $this->user->tenant_id,
+            'name' => 'My Agent',
+            'elevenlabs_agent_id' => 'agent_123',
+        ]);
+
+        $this->actingAs($this->user)
+            ->postJson("/settings/agents/{$agent->id}/signed-url")
+            ->assertStatus(422);
+    }
+
     public function test_sync_handles_api_error(): void
     {
         $tenant = TenantModel::find($this->user->tenant_id);

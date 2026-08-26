@@ -1,5 +1,6 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition } from './../../wayfinder'
 import tenant69401c from './tenant'
+import integrations from './integrations'
 import voice1db564 from './voice'
 import voices from './voices'
 import documents from './documents'
@@ -322,6 +323,7 @@ roles.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 const settings = {
     tenant: Object.assign(tenant, tenant69401c),
+    integrations: Object.assign(integrations, integrations),
     voice: Object.assign(voice, voice1db564),
     voices: Object.assign(voices, voices),
     documents: Object.assign(documents, documents),
