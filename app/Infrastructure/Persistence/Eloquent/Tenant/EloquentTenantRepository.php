@@ -42,6 +42,7 @@ class EloquentTenantRepository implements TenantRepositoryInterface
             slug: $model->slug,
             settings: $model->settings ?? [],
             isActive: $model->is_active,
+            dataProtection: $model->data_protection,
         );
     }
 }

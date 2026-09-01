@@ -9,15 +9,16 @@ use App\Application\Flow\Services\FlowSpeechLocale;
 use App\Application\Flow\Services\TwilioPublicUrl;
 use App\Application\Webhook\Services\WebhookDispatcher;
 use App\Domain\Call\Repositories\CallRepositoryInterface;
+use App\Domain\Flow\Entities\Flow;
 use App\Domain\Flow\Repositories\FlowRepositoryInterface;
+use App\Domain\Tenant\Entities\Tenant;
+use App\Domain\Tenant\Repositories\TenantRepositoryInterface;
 use App\Events\CallUpdated;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
-use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Jobs\DownloadAndEncryptRecording;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
 use App\Jobs\TranscribeRecording;
-use App\Services\UsageTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -28,47 +29,43 @@ class WebhookController extends Controller
     public function __construct(
         private readonly HandleInboundCall $handleInboundCall,
         private readonly FlowRepositoryInterface $flowRepository,
+        private readonly TenantRepositoryInterface $tenantRepository,
         private readonly CallRepositoryInterface $callRepository,
         private readonly FlowExecutor $flowExecutor,
         private readonly WebhookDispatcher $webhookDispatcher,
-        private readonly UsageTrackingService $usageTracker,
     ) {}
 
     public function inbound(Request $request): Response
     {
         try {
-            $tenantModel = $this->resolveTenant($request);
-            $speechLocale = $this->resolveSpeechLocale($request, $tenantModel);
-
-            if ($tenantModel !== null) {
-                $dp = $tenantModel->data_protection;
-                if (($dp['consent_required'] ?? false)) {
-                    $say = FlowSpeechLocale::sayAttributes($speechLocale);
-                    $response = new VoiceResponse;
-                    $gather = $response->gather([
-                        'action' => $this->consentCallbackUrl($request),
-                        'numDigits' => 1,
-                        'timeout' => 5,
-                    ]);
-                    $gather->say($dp['consent_message'] ?: FlowSpeechLocale::speak($speechLocale, 'speech.consent_default'), $say);
-                    $gather->say(FlowSpeechLocale::speak($speechLocale, 'speech.consent_prompt'), $say);
-                    $response->say(FlowSpeechLocale::speak($speechLocale, 'speech.consent_timeout'), $say);
-                    $response->hangup();
-
-                    return $this->toResponse($response);
-                }
-            }
-
             $data = InboundCallData::fromTwilio($request->all());
-            $call = $this->handleInboundCall->execute($data);
+            [$flow, $tenant] = $this->resolveRouting($request);
+            $speechLocale = $this->resolveSpeechLocale($flow, $tenant);
 
-            if ($tenantModel !== null) {
-                $this->usageTracker->incrementCallCount($tenantModel);
+            if ($tenant !== null && ($tenant->dataProtection()['consent_required'] ?? false)) {
+                $dp = $tenant->dataProtection();
+                $say = FlowSpeechLocale::sayAttributes($speechLocale);
+                $response = new VoiceResponse;
+                $gather = $response->gather([
+                    'action' => $this->consentCallbackUrl($request),
+                    'numDigits' => 1,
+                    'timeout' => 5,
+                ]);
+                $gather->say($dp['consent_message'] ?: FlowSpeechLocale::speak($speechLocale, 'speech.consent_default'), $say);
+                $gather->say(FlowSpeechLocale::speak($speechLocale, 'speech.consent_prompt'), $say);
+                $response->say(FlowSpeechLocale::speak($speechLocale, 'speech.consent_timeout'), $say);
+                $response->hangup();
+
+                return $this->toResponse($response);
             }
 
-            $flow = $this->flowRepository->findById($call->getFlowId() ?? '');
+            if ($flow === null) {
+                return $this->notConfigured($speechLocale);
+            }
 
-            if ($flow === null || ! $flow->isActive()) {
+            $call = $this->handleInboundCall->execute($data, $flow, $tenant);
+
+            if (! $flow->isActive()) {
                 return $this->notConfigured($speechLocale);
             }
 
@@ -83,7 +80,7 @@ class WebhookController extends Controller
                 'callSid' => $request->input('CallSid'),
             ]);
 
-            return $this->notConfigured($this->resolveSpeechLocale($request, null));
+            return $this->notConfigured($this->resolveSpeechLocale(null, null));
         }
     }
 
@@ -262,8 +259,8 @@ class WebhookController extends Controller
 
     public function consentCallback(Request $request): Response
     {
-        $tenantModel = $this->resolveTenant($request);
-        $speechLocale = $this->resolveSpeechLocale($request, $tenantModel);
+        [$flow, $tenant] = $this->resolveRouting($request);
+        $speechLocale = $this->resolveSpeechLocale($flow, $tenant);
         $say = FlowSpeechLocale::sayAttributes($speechLocale);
 
         $digits = $request->input('Digits');
@@ -278,9 +275,7 @@ class WebhookController extends Controller
                 ->log('Call recording consent granted');
 
             $data = InboundCallData::fromTwilio($request->all());
-            $call = $this->handleInboundCall->execute($data);
-
-            $flow = $this->flowRepository->findById($call->getFlowId() ?? '');
+            $call = $this->handleInboundCall->execute($data, $flow, $tenant);
 
             if ($flow === null || ! $flow->isActive()) {
                 return $this->notConfigured($speechLocale);
@@ -320,31 +315,43 @@ class WebhookController extends Controller
         return $this->toResponse($response);
     }
 
-    private function resolveTenant(Request $request): ?TenantModel
+    private function resolveFlow(Request $request): ?Flow
     {
+        $flowId = $request->input('flow_id');
+        if (is_string($flowId) && $flowId !== '') {
+            return $this->flowRepository->findById($flowId);
+        }
+
         foreach (['To', 'From'] as $field) {
             $number = $request->input($field);
-
             if (is_string($number) && $number !== '') {
-                $tenant = TenantModel::where('settings->twilio_phone_number', $number)->first();
-
-                if ($tenant !== null) {
-                    return $tenant;
+                $flow = $this->flowRepository->findByPhoneNumber($number);
+                if ($flow !== null) {
+                    return $flow;
                 }
             }
         }
 
-        $flowId = $request->input('flow_id');
+        return null;
+    }
 
-        if (is_string($flowId) && $flowId !== '') {
-            $flow = $this->flowRepository->findById($flowId);
+    /** @return array{0: Flow|null, 1: Tenant|null} */
+    private function resolveRouting(Request $request): array
+    {
+        $flow = $this->resolveFlow($request);
 
-            if ($flow !== null) {
-                return TenantModel::find($flow->tenantId());
-            }
+        return [$flow, $flow !== null ? $this->tenantRepository->findById($flow->tenantId()) : null];
+    }
+
+    private function resolveSpeechLocale(?Flow $flow, ?Tenant $tenant): string
+    {
+        if ($flow !== null) {
+            return $flow->language();
         }
 
-        return null;
+        $settings = $tenant?->settings() ?? [];
+
+        return FlowSpeechLocale::bcp47(is_string($settings['default_language'] ?? null) ? $settings['default_language'] : null);
     }
 
     private function consentCallbackUrl(Request $request): string
@@ -357,44 +364,6 @@ class WebhookController extends Controller
         }
 
         return $url;
-    }
-
-    private function resolveSpeechLocale(Request $request, ?TenantModel $tenantModel): string
-    {
-        $flowId = $request->input('flow_id');
-
-        if (is_string($flowId) && $flowId !== '') {
-            $flow = $this->flowRepository->findById($flowId);
-
-            if ($flow !== null) {
-                return $flow->language();
-            }
-        }
-
-        $toNumber = $request->input('To');
-
-        if (is_string($toNumber) && $toNumber !== '') {
-            $flow = $this->flowRepository->findByPhoneNumber($toNumber);
-
-            if ($flow !== null) {
-                return $flow->language();
-            }
-        }
-
-        $fromNumber = $request->input('From');
-
-        if (is_string($fromNumber) && $fromNumber !== '') {
-            $flow = $this->flowRepository->findByPhoneNumber($fromNumber);
-
-            if ($flow !== null) {
-                return $flow->language();
-            }
-        }
-
-        $settings = $tenantModel?->settings ?? [];
-        $tenantLang = $settings['default_language'] ?? null;
-
-        return FlowSpeechLocale::bcp47(is_string($tenantLang) ? $tenantLang : null);
     }
 
     private function toResponse(VoiceResponse $response): Response

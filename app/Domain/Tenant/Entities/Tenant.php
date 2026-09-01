@@ -11,6 +11,7 @@ class Tenant
         private string $slug,
         private array $settings = [],
         private bool $isActive = true,
+        private array $dataProtection = [],
     ) {}
 
     public function getId(): string
@@ -64,5 +65,17 @@ class Tenant
     public function updateSettings(array $settings): void
     {
         $this->settings = $settings;
+    }
+
+    /** @return array<string, mixed> */
+    public function getDataProtection(): array
+    {
+        return $this->dataProtection;
+    }
+
+    /** @return array<string, mixed> */
+    public function dataProtection(): array
+    {
+        return $this->dataProtection;
     }
 }
