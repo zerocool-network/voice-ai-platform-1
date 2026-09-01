@@ -138,7 +138,6 @@ class WebhookController extends Controller
             }
 
             $call->setContext($variables);
-            $this->callRepository->save($call);
 
             $nextStepId = $this->flowExecutor->determineNextStep($currentStep, $digits, $variables);
 
@@ -153,8 +152,6 @@ class WebhookController extends Controller
             }
 
             $call->setCurrentStep($nextStepId);
-            $this->callRepository->save($call);
-
             $twiml = $this->flowExecutor->executeStep($nextStepId, $flow, $call);
             $this->callRepository->save($call);
 
