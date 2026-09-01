@@ -91,4 +91,38 @@ class HandleInboundCallTest extends TestCase
 
         $this->useCase->execute($data);
     }
+
+    public function test_uses_pre_resolved_flow_and_tenant_without_repositories(): void
+    {
+        $this->flows->expects($this->never())->method('findById');
+        $this->flows->expects($this->never())->method('findByPhoneNumber');
+        $this->tenants->expects($this->never())->method('findById');
+        $this->calls->expects($this->once())->method('save');
+
+        $config = FlowConfig::fromArray(['start_step' => 'start', 'steps' => ['start' => ['type' => 'say', 'config' => ['text' => 'Hi']]]]);
+        $flow = new Flow('flow-1', 'tenant-1', 'Test Flow', null, null, $config, true, 1);
+        $tenant = new Tenant('tenant-1', 'Test Tenant', 'test-tenant', ['data_protection' => ['consent_required' => false]], true);
+
+        $data = new InboundCallData(callSid: 'CA'.str_repeat('d', 32), fromNumber: '+15551111111', toNumber: '+15552222222', flowId: 'flow-1');
+
+        $call = $this->useCase->execute($data, $flow, $tenant);
+
+        $this->assertSame('in_progress', $call->status());
+        $this->assertSame('flow-1', $call->flowId());
+        $this->assertSame('tenant-1', $call->tenantId());
+    }
+
+    public function test_throws_on_inactive_tenant_even_when_pre_resolved(): void
+    {
+        $inactive = new Tenant('tenant-9', 'Inactive', 'inactive', [], false);
+        $config = FlowConfig::fromArray(['start_step' => 'start', 'steps' => ['start' => ['type' => 'say', 'config' => ['text' => 'Hi']]]]);
+        $flow = new Flow('flow-9', 'tenant-9', 'F', null, null, $config, true, 1);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Tenant not found or inactive');
+
+        $data = new InboundCallData(callSid: 'CA'.str_repeat('e', 32), fromNumber: '+15551111111', toNumber: '+15552222222', flowId: 'flow-9');
+
+        $this->useCase->execute($data, $flow, $inactive);
+    }
 }
