@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Psr\Log\LoggerInterface;
 
@@ -21,22 +22,24 @@ class ConversationMemoryService
             return null;
         }
 
-        $response = Http::withBasicAuth($accountSid, $authToken)
-            ->post("https://memory.twilio.com/v1/Stores/{$storeId}/Profiles:search", [
-                'identifiers' => [
-                    ['type' => 'phone_number', 'value' => $phoneNumber],
-                ],
-            ]);
+        return Cache::remember("memory.profile.{$phoneNumber}", now()->addMinutes(5), function () use ($storeId, $accountSid, $authToken, $phoneNumber) {
+            $response = Http::withBasicAuth($accountSid, $authToken)
+                ->post("https://memory.twilio.com/v1/Stores/{$storeId}/Profiles:search", [
+                    'identifiers' => [
+                        ['type' => 'phone_number', 'value' => $phoneNumber],
+                    ],
+                ]);
 
-        if (! $response->successful()) {
-            $this->logger?->warning('Memory search failed', ['status' => $response->status()]);
+            if (! $response->successful()) {
+                $this->logger?->warning('Memory search failed', ['status' => $response->status()]);
 
-            return null;
-        }
+                return null;
+            }
 
-        $profiles = $response->json('profiles') ?? [];
+            $profiles = $response->json('profiles') ?? [];
 
-        return $profiles[0] ?? null;
+            return $profiles[0] ?? null;
+        });
     }
 
     public function recallProfile(string $profileId, ?string $storeId = null, ?string $accountSid = null, ?string $authToken = null): ?array
@@ -47,17 +50,19 @@ class ConversationMemoryService
             return null;
         }
 
-        $response = Http::withBasicAuth($accountSid, $authToken)
-            ->post("https://memory.twilio.com/v1/Stores/{$storeId}/Profiles/{$profileId}/Recall", [
-                'limit' => 10,
-            ]);
+        return Cache::remember("memory.recall.{$profileId}", now()->addMinutes(5), function () use ($storeId, $accountSid, $authToken, $profileId) {
+            $response = Http::withBasicAuth($accountSid, $authToken)
+                ->post("https://memory.twilio.com/v1/Stores/{$storeId}/Profiles/{$profileId}/Recall", [
+                    'limit' => 10,
+                ]);
 
-        if (! $response->successful()) {
-            $this->logger?->warning('Memory recall failed', ['status' => $response->status()]);
+            if (! $response->successful()) {
+                $this->logger?->warning('Memory recall failed', ['status' => $response->status()]);
 
-            return null;
-        }
+                return null;
+            }
 
-        return $response->json();
+            return $response->json();
+        });
     }
 }
