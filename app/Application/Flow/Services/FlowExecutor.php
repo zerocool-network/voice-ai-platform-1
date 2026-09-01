@@ -8,10 +8,9 @@ use App\Domain\Flow\Services\AiServiceInterface;
 use App\Domain\Knowledge\Services\KnowledgeRetrievalService;
 use App\Domain\Knowledge\Services\RetrievalType;
 use App\Enums\IntegrationProvider;
-use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
+use App\Jobs\Integrations\SyncCallToHubSpotJob;
 use App\Services\ConversationMemoryService;
-use App\Services\Integrations\HubSpot\HubSpotSyncService;
 use App\Services\Integrations\IntegrationConnectionService;
 use App\Services\Integrations\N8n\N8nPublicApiClient;
 use App\Services\McpToolService;
@@ -566,31 +565,16 @@ class FlowExecutor
     private function hubspotStep(array $step, Flow $flow, ?Call $call): VoiceResponse
     {
         $response = new VoiceResponse;
-        $tenant = TenantModel::find($flow->tenantId());
 
-        if ($tenant === null || $call === null) {
+        if ($flow->tenantId() === '' || $call === null) {
             $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.hubspot_not_configured'));
             $this->redirectIfNext($response, $step);
 
             return $response;
         }
 
-        $callModel = CallModel::find($call->id());
-        if ($callModel === null) {
-            $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.hubspot_failed'));
-            $this->redirectIfNext($response, $step);
-
-            return $response;
-        }
-
-        $result = app(HubSpotSyncService::class)->syncCall($tenant, $callModel);
-        $this->speak(
-            $response,
-            FlowSpeechLocale::speak(
-                $flow->language(),
-                $result['ok'] ? 'speech.hubspot_synced' : 'speech.hubspot_failed'
-            )
-        );
+        SyncCallToHubSpotJob::dispatch($flow->tenantId(), $call->id())->onQueue('high');
+        $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.hubspot_synced'));
 
         $this->redirectIfNext($response, $step);
 
