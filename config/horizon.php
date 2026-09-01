@@ -1,5 +1,8 @@
 <?php
 
+use App\Jobs\DispatchWebhookJob;
+use App\Jobs\Integrations\SyncCallToHubSpotJob;
+use App\Jobs\RecordCallUsageJob;
 use Illuminate\Support\Str;
 
 return [
@@ -97,7 +100,9 @@ return [
     */
 
     'waits' => [
+        'redis:high' => 30,
         'redis:default' => 60,
+        'redis:low' => 300,
     ],
 
     /*
@@ -132,7 +137,9 @@ return [
     */
 
     'silenced' => [
-        // App\Jobs\ExampleJob::class,
+        SyncCallToHubSpotJob::class,
+        DispatchWebhookJob::class,
+        RecordCallUsageJob::class,
     ],
 
     'silenced_tags' => [
@@ -170,7 +177,7 @@ return [
     |
     */
 
-    'fast_termination' => false,
+    'fast_termination' => true,
 
     /*
     |--------------------------------------------------------------------------
@@ -199,15 +206,15 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['default'],
+            'queue' => ['high', 'default', 'low'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
-            'maxProcesses' => 1,
-            'maxTime' => 0,
-            'maxJobs' => 0,
-            'memory' => 128,
-            'tries' => 1,
-            'timeout' => 60,
+            'maxProcesses' => 2,
+            'maxTime' => 3600,
+            'maxJobs' => 1000,
+            'memory' => 256,
+            'tries' => 3,
+            'timeout' => 90,
             'nice' => 0,
         ],
     ],
@@ -215,7 +222,7 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                'maxProcesses' => 4,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
