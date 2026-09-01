@@ -457,6 +457,7 @@ return [
     'flows_table_status' => 'Statut',
     'flows_table_version' => 'Version',
     'flows_table_actions' => 'Actions',
+    'flows_total' => ':count parcours',
     'flows_confirm_delete_title' => 'Supprimer le flux ?',
     'flows_confirm_delete_desc' => 'Cela supprimera définitivement \":name\" et toute sa configuration. Cette action est irréversible.',
     'flows_cancel' => 'Annuler',

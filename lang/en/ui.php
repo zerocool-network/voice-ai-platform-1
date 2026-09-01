@@ -470,6 +470,7 @@ return [
     'flows_table_status' => 'Status',
     'flows_table_version' => 'Version',
     'flows_table_actions' => 'Actions',
+    'flows_total' => ':count flows',
     'flows_confirm_delete_title' => 'Delete flow?',
     'flows_confirm_delete_desc' => 'This will permanently delete ":name" and all of its configuration. This cannot be undone.',
     'flows_cancel' => 'Cancel',

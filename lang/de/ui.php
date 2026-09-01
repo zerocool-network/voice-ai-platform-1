@@ -457,6 +457,7 @@ return [
     'flows_table_status' => 'Status',
     'flows_table_version' => 'Version',
     'flows_table_actions' => 'Aktionen',
+    'flows_total' => ':count Flows',
     'flows_confirm_delete_title' => 'Flow löschen?',
     'flows_confirm_delete_desc' => 'Dies wird „:name" und dessen gesamte Konfiguration dauerhaft löschen. Dies kann nicht rückgängig gemacht werden.',
     'flows_cancel' => 'Abbrechen',
