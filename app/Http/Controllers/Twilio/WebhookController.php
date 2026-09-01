@@ -18,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use App\Jobs\DownloadAndEncryptRecording;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
+use App\Jobs\RecordCallUsageJob;
 use App\Jobs\TranscribeRecording;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -72,6 +73,8 @@ class WebhookController extends Controller
             $startStep = $flow->config()->startStep();
             $twiml = $this->flowExecutor->executeStep($startStep, $flow, $call);
             $this->callRepository->save($call);
+
+            RecordCallUsageJob::dispatch($call->tenantId());
 
             return $this->toResponse($twiml);
         } catch (\Throwable $e) {
