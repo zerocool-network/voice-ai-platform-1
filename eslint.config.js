@@ -20,6 +20,7 @@ export default [
                 Audio: 'readonly',
                 File: 'readonly',
                 FileReader: 'readonly',
+                CustomEvent: 'readonly',
             },
         },
         rules: {

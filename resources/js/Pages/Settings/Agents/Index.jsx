@@ -13,11 +13,12 @@ import { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } fro
 import { Field, Label, ErrorMessage } from '@/Components/catalyst/fieldset';
 import { index, store, update, destroy, syncFromApi } from '@/actions/App/Http/Controllers/Web/ElevenLabsAgentController';
 import { motion } from 'motion/react';
-import { Bot, Sparkles, Brain, Mic, Ear, Wrench, ShieldCheck, PlayCircle } from 'lucide-react';
+import { Bot, Sparkles, Brain, Mic, Ear, Wrench, ShieldCheck, PlayCircle, BookOpen } from 'lucide-react';
 import WebhookToolsEditor from '@/Components/Settings/Agents/WebhookToolsEditor';
 import BuiltInToolsEditor from '@/Components/Settings/Agents/BuiltInToolsEditor';
 import GuardrailsEditor from '@/Components/Settings/Agents/GuardrailsEditor';
 import AgentTestPanel from '@/Components/Settings/Agents/AgentTestPanel';
+import KnowledgeBaseEditor from '@/Components/Settings/Agents/KnowledgeBaseEditor';
 
 const LANGUAGES = [
     { value: '', label: 'Default' },
@@ -60,6 +61,7 @@ const BADGE_COLORS = {
     teal: 'bg-teal-500',
     purple: 'bg-purple-500',
     rose: 'bg-rose-500',
+    amber: 'bg-amber-500',
 };
 
 const sectionVariants = {
@@ -100,6 +102,8 @@ function initialFormData() {
         tools: [],
         built_in_tools: {},
         guardrails: {},
+        knowledge_base: [],
+        rag_enabled: false,
     };
 }
 
@@ -133,6 +137,8 @@ export default function Index({ agents }) {
             tools: agent.config?.tools ?? [],
             built_in_tools: agent.config?.built_in_tools ?? {},
             guardrails: agent.config?.guardrails ?? {},
+            knowledge_base: agent.config?.knowledge_base ?? [],
+            rag_enabled: agent.config?.rag_enabled ?? false,
         });
         setShowTest(false);
         setEditAgent(agent);
@@ -304,6 +310,18 @@ export default function Index({ agents }) {
                             <p className="mb-2 text-sm/6 font-medium text-zinc-950">{t('ui.agents_tools_builtin')}</p>
                             <BuiltInToolsEditor value={data.built_in_tools} onChange={(v) => setData('built_in_tools', v)} />
                         </div>
+                    </div>
+                </motion.div>
+
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
+                    <SectionHeader icon={BookOpen} color="amber">{t('ui.agents_kb_title')}</SectionHeader>
+                    <div className="mt-4">
+                        <KnowledgeBaseEditor
+                            value={data.knowledge_base}
+                            ragEnabled={data.rag_enabled}
+                            onChange={(v) => setData('knowledge_base', v)}
+                            onRagChange={(checked) => setData('rag_enabled', checked)}
+                        />
                     </div>
                 </motion.div>
 

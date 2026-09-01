@@ -269,6 +269,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/settings/agents/{agent}', [ElevenLabsAgentController::class, 'destroy'])->name('settings.agents.destroy');
     Route::post('/settings/agents/sync', [ElevenLabsAgentController::class, 'syncFromApi'])->name('settings.agents.sync');
     Route::post('/settings/agents/{agent}/signed-url', [ElevenLabsAgentController::class, 'signedUrl'])->name('settings.agents.signed-url');
+    Route::get('/settings/agents/knowledge-base', [ElevenLabsAgentController::class, 'knowledgeBaseIndex'])->name('settings.agents.knowledge-base.index');
+    Route::post('/settings/agents/knowledge-base/file', [ElevenLabsAgentController::class, 'knowledgeBaseStoreFile'])->name('settings.agents.knowledge-base.file');
+    Route::post('/settings/agents/knowledge-base/url', [ElevenLabsAgentController::class, 'knowledgeBaseStoreUrl'])->name('settings.agents.knowledge-base.url');
+    Route::post('/settings/agents/knowledge-base/text', [ElevenLabsAgentController::class, 'knowledgeBaseStoreText'])->name('settings.agents.knowledge-base.text');
 
     Route::get('/team', [TeamMemberController::class, 'index'])->name('team.index');
     Route::post('/team/invite', [TeamMemberController::class, 'invite'])->name('team.invite');

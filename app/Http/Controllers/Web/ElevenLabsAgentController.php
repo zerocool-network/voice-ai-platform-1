@@ -63,7 +63,27 @@ class ElevenLabsAgentController extends Controller
                 "guardrails.content.{$category}.enabled" => ['nullable', 'boolean'],
                 "guardrails.content.{$category}.threshold" => ['nullable', 'numeric', 'min:0', 'max:1'],
             ])->all(),
+
+            'knowledge_base' => ['nullable', 'array'],
+            'knowledge_base.*.id' => ['required', 'string'],
+            'knowledge_base.*.name' => ['nullable', 'string', 'max:255'],
+            'knowledge_base.*.type' => ['nullable', 'string', 'in:file,url,text'],
+            'rag_enabled' => ['nullable', 'boolean'],
         ];
+    }
+
+    /** Resolves the tenant's ElevenLabs API service, or a 422 JSON response if no key is configured. */
+    private function requireApiService(Request $request): ElevenLabsAgentApiService|JsonResponse
+    {
+        $tenant = $this->tenantRepository->findById($request->user()->tenant_id);
+        abort_if($tenant === null, 404);
+
+        $apiKey = $tenant->settings()['elevenlabs_api_key'] ?? null;
+        if (! $apiKey) {
+            return response()->json(['message' => 'Configure your ElevenLabs API key in Tenant Settings first.'], 422);
+        }
+
+        return new ElevenLabsAgentApiService($apiKey);
     }
 
     public function index(Request $request): Response
@@ -240,5 +260,88 @@ class ElevenLabsAgentController extends Controller
         }
 
         return response()->json(['signed_url' => $result['signed_url'] ?? null]);
+    }
+
+    public function knowledgeBaseIndex(Request $request): JsonResponse
+    {
+        Gate::authorize('manageAgents');
+        $api = $this->requireApiService($request);
+        if ($api instanceof JsonResponse) {
+            return $api;
+        }
+
+        try {
+            $result = $api->listKnowledgeBase(['page_size' => 100]);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => 'Failed to list knowledge base: '.$e->getMessage()], 502);
+        }
+
+        return response()->json($result);
+    }
+
+    public function knowledgeBaseStoreFile(Request $request): JsonResponse
+    {
+        Gate::authorize('manageAgents');
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'max:10240'],
+            'name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $api = $this->requireApiService($request);
+        if ($api instanceof JsonResponse) {
+            return $api;
+        }
+
+        try {
+            $result = $api->createKnowledgeBaseFromFile($request->file('file'), $validated['name'] ?? null);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => 'Failed to upload document: '.$e->getMessage()], 502);
+        }
+
+        return response()->json($result);
+    }
+
+    public function knowledgeBaseStoreUrl(Request $request): JsonResponse
+    {
+        Gate::authorize('manageAgents');
+        $validated = $request->validate([
+            'url' => ['required', 'url', 'max:2000'],
+            'name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $api = $this->requireApiService($request);
+        if ($api instanceof JsonResponse) {
+            return $api;
+        }
+
+        try {
+            $result = $api->createKnowledgeBaseFromUrl($validated['url'], $validated['name'] ?? null);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => 'Failed to add URL: '.$e->getMessage()], 502);
+        }
+
+        return response()->json($result);
+    }
+
+    public function knowledgeBaseStoreText(Request $request): JsonResponse
+    {
+        Gate::authorize('manageAgents');
+        $validated = $request->validate([
+            'text' => ['required', 'string', 'max:50000'],
+            'name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $api = $this->requireApiService($request);
+        if ($api instanceof JsonResponse) {
+            return $api;
+        }
+
+        try {
+            $result = $api->createKnowledgeBaseFromText($validated['text'], $validated['name'] ?? null);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => 'Failed to add text: '.$e->getMessage()], 502);
+        }
+
+        return response()->json($result);
     }
 }

@@ -725,6 +725,24 @@
 
 ---
 
+## Remediation: LLM Engine (Track A) — done
+
+> **Date:** 2026-09-01 · **Branch:** main · **Status per plan:** Complete
+
+Base infrastructural aplicada a todos los flujos de voz: el motor text→text de `llmStep` resolvía a `ElevenLabsAgentService` (agente realtime-audio, incapaz de chat texto→texto) y devolvía fallback silencioso.
+
+**Fix:** motor **zen** (`https://opencode.ai/zen/v1`, key compartida con los chatbox demos). Implementación:
+- `config/services.php`: bloque `zen` (`base_url`, `api_key`, `model` = `laguna-s-2.1-free`)
+- `OpenAiService`: `baseUrl` configurable + reintentos (3, backoff, para 429/502/503)
+- `AppServiceProvider`: precedencia `ZEN → OPENAI → ELEVENLABS → Fake`
+- `.env`: `ZEN_API_KEY`, `ZEN_BASE_URL`, `ZEN_MODEL`
+
+**Verificación:** `ElevenLabsAcceptanceTest` (2) verde; `OpenAiServiceTest` (3) verde; suite completa 842/842 verde.
+
+**Nota para Epic 2/5:** ElevenLabs sigue siendo el TTS/voice layer (credenciales, voice clone); el engine de conversación de flujos es ahora zen. No vuelve a apuntarse `ELEVENLABS_AGENT_ID` como motor text→text.
+
+---
+
 ## Summary
 
 | Epic | Total Pts | Sprints | Est. Weeks (1 sprint/wk) |

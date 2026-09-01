@@ -7,6 +7,7 @@ use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Models\User;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -326,5 +327,129 @@ class ElevenLabsAgentPageTest extends TestCase
         $this->actingAs($this->user)
             ->post('/settings/agents/sync')
             ->assertRedirect('/settings/agents');
+    }
+
+    public function test_create_sends_knowledge_base_and_rag_to_elevenlabs(): void
+    {
+        $tenant = TenantModel::find($this->user->tenant_id);
+        $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
+            'elevenlabs_api_key' => 'test-key-123',
+        ])]);
+
+        Http::fake([
+            'api.elevenlabs.io/v1/convai/agents/create' => Http::response(['agent_id' => 'agent_987'], 200),
+        ]);
+
+        $this->actingAs($this->user)
+            ->post('/settings/agents', [
+                'name' => 'My Agent',
+                'system_prompt' => 'You are helpful.',
+                'knowledge_base' => [
+                    ['id' => 'doc_1', 'name' => 'Product Guide', 'type' => 'file'],
+                ],
+                'rag_enabled' => true,
+            ])
+            ->assertRedirect('/settings/agents');
+
+        Http::assertSent(function ($request) {
+            if ($request->url() !== 'https://api.elevenlabs.io/v1/convai/agents/create') {
+                return true;
+            }
+
+            $prompt = $request->data()['conversation_config']['agent']['prompt'];
+            $this->assertSame('doc_1', $prompt['knowledge_base'][0]['id']);
+            $this->assertSame('file', $prompt['knowledge_base'][0]['type']);
+            $this->assertSame('auto', $prompt['knowledge_base'][0]['usage_mode']);
+            $this->assertTrue($prompt['rag']['enabled']);
+
+            return true;
+        });
+    }
+
+    public function test_knowledge_base_index_lists_documents(): void
+    {
+        $tenant = TenantModel::find($this->user->tenant_id);
+        $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
+            'elevenlabs_api_key' => 'test-key-123',
+        ])]);
+
+        Http::fake([
+            'api.elevenlabs.io/v1/convai/knowledge-base*' => Http::response([
+                'documents' => [
+                    ['id' => 'doc_1', 'name' => 'Product Guide', 'type' => 'file'],
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($this->user)
+            ->getJson('/settings/agents/knowledge-base')
+            ->assertOk()
+            ->assertJsonPath('documents.0.id', 'doc_1');
+    }
+
+    public function test_knowledge_base_index_requires_api_key(): void
+    {
+        $this->actingAs($this->user)
+            ->getJson('/settings/agents/knowledge-base')
+            ->assertStatus(422);
+    }
+
+    public function test_knowledge_base_store_url_creates_document(): void
+    {
+        $tenant = TenantModel::find($this->user->tenant_id);
+        $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
+            'elevenlabs_api_key' => 'test-key-123',
+        ])]);
+
+        Http::fake([
+            'api.elevenlabs.io/v1/convai/knowledge-base/url' => Http::response([
+                'id' => 'doc_2', 'name' => 'https://example.com/docs',
+            ], 200),
+        ]);
+
+        $this->actingAs($this->user)
+            ->postJson('/settings/agents/knowledge-base/url', ['url' => 'https://example.com/docs'])
+            ->assertOk()
+            ->assertJson(['id' => 'doc_2']);
+    }
+
+    public function test_knowledge_base_store_text_creates_document(): void
+    {
+        $tenant = TenantModel::find($this->user->tenant_id);
+        $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
+            'elevenlabs_api_key' => 'test-key-123',
+        ])]);
+
+        Http::fake([
+            'api.elevenlabs.io/v1/convai/knowledge-base/text' => Http::response([
+                'id' => 'doc_3', 'name' => 'Pasted text',
+            ], 200),
+        ]);
+
+        $this->actingAs($this->user)
+            ->postJson('/settings/agents/knowledge-base/text', ['text' => 'Some knowledge base content.'])
+            ->assertOk()
+            ->assertJson(['id' => 'doc_3']);
+    }
+
+    public function test_knowledge_base_store_file_uploads_document(): void
+    {
+        $tenant = TenantModel::find($this->user->tenant_id);
+        $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
+            'elevenlabs_api_key' => 'test-key-123',
+        ])]);
+
+        Http::fake([
+            'api.elevenlabs.io/v1/convai/knowledge-base/file' => Http::response([
+                'id' => 'doc_4', 'name' => 'guide.pdf',
+            ], 200),
+        ]);
+
+        $this->actingAs($this->user)
+            ->post('/settings/agents/knowledge-base/file', [
+                'file' => UploadedFile::fake()->create('guide.pdf', 100),
+            ])
+            ->assertOk()
+            ->assertJson(['id' => 'doc_4']);
     }
 }

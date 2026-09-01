@@ -32,6 +32,12 @@ return [
         'api_key' => env('OPENAI_API_KEY'),
     ],
 
+    'zen' => [
+        'base_url' => env('ZEN_BASE_URL', 'https://opencode.ai/zen/v1'),
+        'api_key' => env('ZEN_API_KEY'),
+        'model' => env('ZEN_MODEL', 'laguna-s-2.1-free'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

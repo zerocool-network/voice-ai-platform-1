@@ -98,12 +98,13 @@ class AppServiceProvider extends ServiceProvider
                 );
             }
 
-            $agentId = config('elevenlabs.agent_id');
+            $zenKey = config('services.zen.api_key');
 
-            if ($agentId !== null && $agentId !== '') {
-                return new ElevenLabsAgentService(
-                    apiKey: config('elevenlabs.api_key'),
-                    agentId: $agentId,
+            if ($zenKey !== null && $zenKey !== '') {
+                return new OpenAiService(
+                    apiKey: $zenKey,
+                    model: config('services.zen.model'),
+                    baseUrl: config('services.zen.base_url'),
                 );
             }
 
@@ -112,6 +113,15 @@ class AppServiceProvider extends ServiceProvider
             if ($apiKey !== null && $apiKey !== '') {
                 return new OpenAiService(
                     apiKey: $apiKey,
+                );
+            }
+
+            $agentId = config('elevenlabs.agent_id');
+
+            if ($agentId !== null && $agentId !== '') {
+                return new ElevenLabsAgentService(
+                    apiKey: config('elevenlabs.api_key'),
+                    agentId: $agentId,
                 );
             }
 

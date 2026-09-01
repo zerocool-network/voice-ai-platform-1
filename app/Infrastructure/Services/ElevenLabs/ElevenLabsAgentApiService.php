@@ -2,6 +2,7 @@
 
 namespace App\Infrastructure\Services\ElevenLabs;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 
 class ElevenLabsAgentApiService
@@ -87,7 +88,7 @@ class ElevenLabsAgentApiService
             ];
         }
 
-        $prompt = $this->buildPromptTools($data);
+        $prompt = array_merge($this->buildPromptTools($data), $this->buildKnowledgeBase($data));
         if ($prompt !== []) {
             $agent['prompt'] = array_merge($agent['prompt'], $prompt);
         }
@@ -177,7 +178,7 @@ class ElevenLabsAgentApiService
             ];
         }
 
-        $prompt = $this->buildPromptTools($data);
+        $prompt = array_merge($this->buildPromptTools($data), $this->buildKnowledgeBase($data));
         if ($prompt !== []) {
             $agent['prompt'] = array_merge($agent['prompt'] ?? [], $prompt);
         }
@@ -229,6 +230,98 @@ class ElevenLabsAgentApiService
         }
 
         return $response->json();
+    }
+
+    /** @return array<string, mixed> */
+    public function listKnowledgeBase(array $params = []): array
+    {
+        $response = Http::withHeaders([
+            'xi-api-key' => $this->apiKey,
+        ])->get(self::BASE_URL.'/convai/knowledge-base', $params);
+
+        if ($response->failed()) {
+            throw new \RuntimeException('Failed to list knowledge base: '.$response->body());
+        }
+
+        return $response->json();
+    }
+
+    /** @return array{id: string, name?: string} */
+    public function createKnowledgeBaseFromFile(UploadedFile $file, ?string $name = null): array
+    {
+        $request = Http::withHeaders(['xi-api-key' => $this->apiKey])
+            ->attach('file', file_get_contents($file->getRealPath()), $file->getClientOriginalName());
+
+        if ($name !== null) {
+            $request = $request->attach('name', $name);
+        }
+
+        $response = $request->post(self::BASE_URL.'/convai/knowledge-base/file');
+
+        if ($response->failed()) {
+            throw new \RuntimeException('Failed to upload knowledge base file: '.$response->body());
+        }
+
+        return $response->json();
+    }
+
+    /** @return array{id: string, name?: string} */
+    public function createKnowledgeBaseFromUrl(string $url, ?string $name = null): array
+    {
+        $response = Http::withHeaders(['xi-api-key' => $this->apiKey])
+            ->post(self::BASE_URL.'/convai/knowledge-base/url', array_filter([
+                'url' => $url,
+                'name' => $name,
+            ], fn ($v) => $v !== null));
+
+        if ($response->failed()) {
+            throw new \RuntimeException('Failed to add knowledge base URL: '.$response->body());
+        }
+
+        return $response->json();
+    }
+
+    /** @return array{id: string, name?: string} */
+    public function createKnowledgeBaseFromText(string $text, ?string $name = null): array
+    {
+        $response = Http::withHeaders(['xi-api-key' => $this->apiKey])
+            ->post(self::BASE_URL.'/convai/knowledge-base/text', array_filter([
+                'text' => $text,
+                'name' => $name,
+            ], fn ($v) => $v !== null));
+
+        if ($response->failed()) {
+            throw new \RuntimeException('Failed to add knowledge base text: '.$response->body());
+        }
+
+        return $response->json();
+    }
+
+    /**
+     * Maps the `knowledge_base` selection and `rag_enabled` toggle onto
+     * `conversation_config.agent.prompt.knowledge_base` / `.rag`.
+     *
+     * @param  array{knowledge_base?: array<int, array<string, mixed>>, rag_enabled?: bool}  $data
+     * @return array<string, mixed>
+     */
+    private function buildKnowledgeBase(array $data): array
+    {
+        $prompt = [];
+
+        if (! empty($data['knowledge_base'])) {
+            $prompt['knowledge_base'] = array_values(array_map(fn (array $doc): array => array_filter([
+                'type' => $doc['type'] ?? 'file',
+                'id' => $doc['id'],
+                'name' => $doc['name'] ?? null,
+                'usage_mode' => 'auto',
+            ], fn ($v) => $v !== null && $v !== ''), $data['knowledge_base']));
+
+            if (! empty($data['rag_enabled'])) {
+                $prompt['rag'] = ['enabled' => true];
+            }
+        }
+
+        return $prompt;
     }
 
     /**
