@@ -14,7 +14,8 @@ class OpenAiService implements AiServiceInterface
 
     public function chat(array $messages, float $temperature = 0.7, int $maxTokens = 512): string
     {
-        $response = Http::withToken($this->apiKey)
+        $response = Http::timeout(config('services.openai.timeout', 8))
+            ->withToken($this->apiKey)
             ->post('https://api.openai.com/v1/chat/completions', [
                 'model' => $this->model,
                 'messages' => $messages,
