@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function useFlowValidation(nodes, edges) {
+  const { t } = useTranslation();
   return useMemo(() => {
     const nodeIds = new Set(nodes.map((n) => n.id));
 
@@ -96,14 +98,14 @@ export default function useFlowValidation(nodes, edges) {
 
     const globalErrors = [];
     if (nodes.length > 0 && !hasHangup) {
-      globalErrors.push('Flow must contain at least one Hangup step');
+      globalErrors.push(t('ui.flow_error_no_hangup'));
     } else if (nodes.length > 0 && !hasReachableHangup) {
-      globalErrors.push('No Hangup step is reachable from start');
+      globalErrors.push(t('ui.flow_error_hangup_unreachable'));
     }
 
     const totalErrors = Object.values(errors).reduce((sum, e) => sum + e.length, 0);
     const errorCount = totalErrors + globalErrors.length;
 
     return { errors, globalErrors, errorCount };
-  }, [nodes, edges]);
+  }, [nodes, edges, t]);
 }

@@ -121,7 +121,7 @@ export default function N8n({ integration, templates, console: consoleData, inbo
                                 <Input type="password" value={data.api_key} onChange={(e) => setData('api_key', e.target.value)} />
                                 {errors.api_key && <Text className="text-red-600">{errors.api_key}</Text>}
                             </Field>
-                            <Button type="submit" disabled={processing}>{t('integrations.connect_and_test')}</Button>
+                            <Button type="submit" color="indigo" disabled={processing}>{t('integrations.connect_and_test')}</Button>
                         </form>
                     </PageSection>
                 )}

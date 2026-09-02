@@ -249,12 +249,12 @@ export default function AuthenticatedLayout({ children }) {
                 </nav>
             </aside>
 
-            <header className="fixed left-0 right-0 top-0 z-40 flex h-[60px] items-center justify-between border-b border-slate-200/60 bg-white/80 pl-[248px] pr-5 backdrop-blur-xl">
+            <header className="fixed left-0 right-0 top-0 z-40 flex h-[60px] items-center justify-between border-b border-slate-200/70 bg-white/85 pl-[248px] pr-5 shadow-[0_1px_0_rgba(15,23,42,0.02)] backdrop-blur-xl">
                 <div className="flex flex-1 items-center pl-5">
                     <CommandPalette />
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                     <Link
                         href="/notifications"
                         className="relative inline-flex size-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
@@ -270,13 +270,17 @@ export default function AuthenticatedLayout({ children }) {
 
                     <LanguageSwitcher />
 
-                    <div className="mx-1.5 h-5 w-px bg-slate-200/80" />
+                    <div className="mx-1 h-5 w-px bg-slate-200/80" />
 
                     <div className="relative">
                         <button
                             type="button"
                             onClick={() => setUserMenuOpen(!userMenuOpen)}
-                            className="flex items-center gap-2 rounded-full border border-slate-200/80 bg-white py-1 pl-1 pr-2.5 shadow-sm transition hover:border-slate-300 hover:shadow-card"
+                            className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-2.5 shadow-sm transition ${
+                                userMenuOpen
+                                    ? 'border-slate-300 bg-slate-100'
+                                    : 'border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-card'
+                            }`}
                         >
                             <span className="flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-cyan-700 text-[10px] font-bold text-white">
                                 {initials}

@@ -155,8 +155,8 @@ const FIELDS = {
 };
 
 const fieldClass = (error) =>
-  `w-full rounded-lg border bg-white px-3 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-cyan-400 focus:outline-hidden focus:ring-2 focus:ring-cyan-500/10 ${
-    error ? 'border-red-300' : 'border-slate-200'
+  `w-full rounded-lg border bg-slate-800/60 px-3 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 ${
+    error ? 'border-red-500/40' : 'border-slate-700'
   }`;
 
 export default function PropertiesPanel({ node, onUpdate, nodes, validationErrors }) {
@@ -183,12 +183,12 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
 
   if (!node) {
     return (
-      <div className="flex w-80 shrink-0 flex-col items-center justify-center border-l border-slate-200/80 bg-slate-50/50 p-10 text-center">
-        <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm">
-          <Settings2 className="size-5 text-slate-400" />
+      <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border border-slate-700/60 bg-slate-900/80 p-10 text-center shadow-elevated backdrop-blur-xl">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-full border border-slate-700 bg-slate-800 shadow-sm">
+          <Settings2 className="size-5 text-slate-500" />
         </div>
-        <p className="text-sm font-medium text-slate-600">{t('ui.select_node')}</p>
-        <p className="mt-1.5 text-xs text-slate-400">{t('ui.click_to_edit')}</p>
+        <p className="text-sm font-medium text-slate-300">{t('ui.select_node')}</p>
+        <p className="mt-1.5 text-xs text-slate-500">{t('ui.click_to_edit')}</p>
       </div>
     );
   }
@@ -204,20 +204,20 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
   const translateOption = (opt) => (opt.labelKey ? t(opt.labelKey) : opt.label);
 
   return (
-    <div className="flex w-80 shrink-0 flex-col overflow-y-auto border-l border-slate-200/80 bg-white">
-      <div className="border-b border-slate-100 p-5">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/80 shadow-elevated backdrop-blur-xl">
+      <div className="border-b border-slate-800 px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <p className="text-sm font-semibold capitalize text-slate-900">{node.type}</p>
+          <p className="text-sm font-semibold capitalize text-slate-100">{node.type}</p>
           {nodeErrors.length > 0 && (
             <AlertTriangle className="size-3.5 shrink-0 text-amber-500" />
           )}
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">ID: {node.id}</p>
+        <p className="mt-1 text-[11px] text-slate-500">ID: {node.id}</p>
 
         {nodeErrors.length > 0 && (
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2.5">
+          <div className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-2.5">
             {nodeErrors.map((e, i) => (
-              <p key={e.field || i} className="text-[11px] leading-relaxed text-red-600">
+              <p key={e.field || i} className="text-[11px] leading-relaxed text-red-300">
                 {e.message}
               </p>
             ))}
@@ -225,14 +225,14 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
         )}
       </div>
 
-      <div className="flex border-b border-slate-100">
+      <div className="flex border-b border-slate-800">
         <button
           type="button"
           onClick={() => setActiveTab('config')}
           className={`flex flex-1 items-center justify-center gap-1.5 py-2.5 text-[11px] font-semibold transition-colors ${
             activeTab === 'config'
-              ? 'border-b-2 border-cyan-500 text-cyan-700'
-              : 'text-slate-400 hover:text-slate-600'
+              ? 'border-b-2 border-indigo-500 text-indigo-400'
+              : 'text-slate-500 hover:text-slate-300'
           }`}
         >
           <Settings2 className="size-3.5" />
@@ -244,8 +244,8 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
             onClick={() => setActiveTab('advanced')}
             className={`flex flex-1 items-center justify-center gap-1.5 py-2.5 text-[11px] font-semibold transition-colors ${
               activeTab === 'advanced'
-                ? 'border-b-2 border-cyan-500 text-cyan-700'
-                : 'text-slate-400 hover:text-slate-600'
+                ? 'border-b-2 border-indigo-500 text-indigo-400'
+                : 'text-slate-500 hover:text-slate-300'
             }`}
           >
             <Info className="size-3.5" />
@@ -254,7 +254,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
         )}
       </div>
 
-      <div className="p-5">
+      <div className="flex-1 overflow-y-auto p-5">
         <div className="space-y-4">
           {fields.filter((field) => {
             if (activeTab === 'config' && field.section === 'advanced') return false;
@@ -277,7 +277,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
                       setTimeout(handleBlur, 0);
                     }}
                   />
-                  {error && <p className="mt-1 text-[10px] text-red-500">{error}</p>}
+                  {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
                 </div>
               );
             }
@@ -293,7 +293,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
                       setTimeout(handleBlur, 0);
                     }}
                   />
-                  {error && <p className="mt-1 text-[10px] text-red-500">{error}</p>}
+                  {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
                 </div>
               );
             }
@@ -308,7 +308,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
                       setTimeout(handleBlur, 0);
                     }}
                   />
-                  {error && <p className="mt-1 text-[10px] text-red-500">{error}</p>}
+                  {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
                 </div>
               );
             }
@@ -316,7 +316,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
             if (field.type === 'select') {
               return (
                 <div key={field.key}>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-600">{fieldLabel}</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-400">{fieldLabel}</label>
                   <select
                     value={localData[field.key] || ''}
                     onChange={(e) => handleChange(field.key, e.target.value)}
@@ -327,7 +327,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
                       <option key={opt.value} value={opt.value}>{translateOption(opt)}</option>
                     ))}
                   </select>
-                  {error && <p className="mt-1 text-[10px] text-red-500">{error}</p>}
+                  {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
                 </div>
               );
             }
@@ -335,7 +335,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
             if (field.type === 'textarea') {
               return (
                 <div key={field.key}>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-600">{fieldLabel}</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-400">{fieldLabel}</label>
                   <textarea
                     value={localData[field.key] || ''}
                     onChange={(e) => handleChange(field.key, e.target.value)}
@@ -344,14 +344,14 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
                     placeholder={field.placeholder}
                     className={fieldClass(error)}
                   />
-                  {error && <p className="mt-1 text-[10px] text-red-500">{error}</p>}
+                  {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
                 </div>
               );
             }
 
             return (
               <div key={field.key}>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-600">{fieldLabel}</label>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-400">{fieldLabel}</label>
                 <input
                   value={localData[field.key] || ''}
                   onChange={(e) => handleChange(field.key, e.target.value)}
@@ -359,15 +359,15 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
                   placeholder={field.placeholder}
                   className={fieldClass(error)}
                 />
-                {error && <p className="mt-1 text-[10px] text-red-500">{error}</p>}
+                {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
               </div>
             );
           })}
           {fields.filter((f) => activeTab === 'config' && !f.section).length === 0 && activeTab === 'config' && (
-            <p className="py-6 text-center text-xs text-slate-400">{t('ui.no_config_fields') || 'No configuration fields'}</p>
+            <p className="py-6 text-center text-xs text-slate-500">{t('ui.no_config_fields') || 'No configuration fields'}</p>
           )}
           {hasAdvanced && activeTab === 'advanced' && fields.filter((f) => f.section === 'advanced').length === 0 && (
-            <p className="py-6 text-center text-xs text-slate-400">{t('ui.no_advanced_fields') || 'No advanced options'}</p>
+            <p className="py-6 text-center text-xs text-slate-500">{t('ui.no_advanced_fields') || 'No advanced options'}</p>
           )}
         </div>
       </div>
@@ -394,8 +394,8 @@ function HeadersEditor({ headers, onChange }) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <label className="text-xs font-semibold text-slate-600">{t('ui.field_headers')}</label>
-        <button type="button" onClick={addHeader} className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-200">
+        <label className="text-xs font-semibold text-slate-400">{t('ui.field_headers')}</label>
+        <button type="button" onClick={addHeader} className="rounded-lg bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-700">
           <Plus className="size-3.5" />
         </button>
       </div>
@@ -406,13 +406,13 @@ function HeadersEditor({ headers, onChange }) {
               value={h.name || ''}
               onChange={(e) => updateHeader(i, 'name', e.target.value)}
               placeholder={t('ui.field_name')}
-              className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 focus:border-cyan-400 focus:outline-hidden"
+              className="w-24 rounded-lg border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-hidden"
             />
             <input
               value={h.value || ''}
               onChange={(e) => updateHeader(i, 'value', e.target.value)}
               placeholder={t('ui.field_value')}
-              className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 focus:border-cyan-400 focus:outline-hidden"
+              className="flex-1 rounded-lg border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-hidden"
             />
             <button type="button" onClick={() => removeHeader(i)} className="shrink-0 p-0.5 text-red-400 transition-colors hover:text-red-500">
               <X className="size-3.5" />
@@ -449,8 +449,8 @@ function DigitOptionsEditor({ options, nodes, onChange }) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <label className="text-xs font-semibold text-slate-600">{t('ui.field_digit_options')}</label>
-        <button type="button" onClick={addOption} className="rounded-lg bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition-colors hover:bg-cyan-100">
+        <label className="text-xs font-semibold text-slate-400">{t('ui.field_digit_options')}</label>
+        <button type="button" onClick={addOption} className="rounded-lg bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 transition-colors hover:bg-indigo-500/25">
           <Plus className="size-3.5" />
         </button>
       </div>
@@ -462,12 +462,12 @@ function DigitOptionsEditor({ options, nodes, onChange }) {
               onChange={(e) => renameDigit(digit, e.target.value.slice(0, 1))}
               placeholder={t('ui.field_digit')}
               maxLength={1}
-              className="w-10 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-[11px] text-slate-700 focus:border-cyan-400 focus:outline-hidden"
+              className="w-10 rounded-lg border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-center text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-hidden"
             />
             <select
               value={target || ''}
               onChange={(e) => updateTarget(digit, e.target.value)}
-              className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700 focus:border-cyan-400 focus:outline-hidden"
+              className="flex-1 rounded-lg border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-hidden"
             >
               <option value="">—</option>
               {(nodes || []).map((n) => (
@@ -503,20 +503,20 @@ function BranchesEditor({ branches, nodes, onChange }) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <label className="text-xs font-semibold text-slate-600">{t('ui.field_branches')}</label>
-        <button type="button" onClick={addBranch} className="rounded-lg bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 transition-colors hover:bg-cyan-100">
+        <label className="text-xs font-semibold text-slate-400">{t('ui.field_branches')}</label>
+        <button type="button" onClick={addBranch} className="rounded-lg bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 transition-colors hover:bg-indigo-500/25">
           + {t('ui.field_add')}
         </button>
       </div>
       <div className="space-y-2.5">
         {branches.map((b, i) => (
-          <div key={`${b.label || 'branch'}-${i}`} className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+          <div key={`${b.label || 'branch'}-${i}`} className="rounded-lg border border-slate-700 bg-slate-800/40 p-2.5">
             <div className="mb-2 flex items-center justify-between">
               <input
                 value={b.label || ''}
                 onChange={(e) => updateBranch(i, 'label', e.target.value)}
                 placeholder={t('ui.field_label')}
-                className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 focus:border-cyan-400 focus:outline-hidden"
+                className="w-24 rounded-lg border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-semibold text-slate-200 focus:border-indigo-500 focus:outline-hidden"
               />
               <button type="button" onClick={() => removeBranch(i)} className="text-[11px] text-red-400 transition-colors hover:text-red-500">&times;</button>
             </div>
@@ -524,7 +524,7 @@ function BranchesEditor({ branches, nodes, onChange }) {
               value={b.expression || ''}
               onChange={(e) => updateBranch(i, 'expression', e.target.value)}
               placeholder="e.g. input == '1'"
-              className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-600 focus:border-cyan-400 focus:outline-hidden"
+              className="w-full rounded-lg border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] text-slate-300 focus:border-indigo-500 focus:outline-hidden"
             />
           </div>
         ))}

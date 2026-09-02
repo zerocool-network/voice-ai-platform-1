@@ -34,6 +34,7 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
   const [activeTab, setActiveTab] = useState('builder');
   const dirtyRef = useRef(false);
   const builderRef = useRef(null);
+  const [validation, setValidation] = useState({ globalErrors: [], errorCount: 0, errors: {} });
 
   const speechVoice = speechVoices[language] ?? 'Polly.Joanna';
 
@@ -86,8 +87,12 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
   }, [flow, config, language, t]);
 
   const handleSave = useCallback(() => {
+    if (validation.errorCount > 0) {
+      toast.error(t('ui.flow_error_save_blocked', { count: validation.errorCount }));
+      return;
+    }
     persistFlow(() => toast.success(t('ui.flow_saved') || 'Flow saved'));
-  }, [persistFlow, t]);
+  }, [persistFlow, t, validation.errorCount]);
 
   const handleTestFlow = useCallback(() => {
     if (!testPhone || testPhone.trim() === '') {
@@ -167,6 +172,15 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
                   {t('ui.unsaved')}
                 </span>
               )}
+              {validation.errorCount > 0 && (
+                <span
+                  title={t('ui.flow_error_save_blocked', { count: validation.errorCount })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700"
+                >
+                  <span className="size-1.5 rounded-full bg-red-500" />
+                  {t('ui.flow_errors')}: {validation.errorCount}
+                </span>
+              )}
               <Select
                 aria-label={t('ui.flow_language')}
                 value={language}
@@ -181,15 +195,20 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
                   <option key={code} value={code}>{label}</option>
                 ))}
               </Select>
-              <Button outline onClick={() => setShowTestModal(true)}>
+              <Button outline color="zinc" onClick={() => setShowTestModal(true)}>
                 <Phone className="size-4" />
                 {t('ui.test_flow')}
               </Button>
-              <Button outline onClick={handleSimulate} disabled={simulating}>
+              <Button outline color="zinc" onClick={handleSimulate} disabled={simulating}>
                 <Play className="size-4" />
                 {simulating ? t('ui.simulating') : t('ui.simulate')}
               </Button>
-              <Button onClick={handleSave} disabled={saving}>
+              <Button
+                color="indigo"
+                onClick={handleSave}
+                disabled={saving || validation.errorCount > 0}
+                title={validation.errorCount > 0 ? t('ui.flow_error_save_blocked', { count: validation.errorCount }) : undefined}
+              >
                 {saving ? t('ui.saving') : t('ui.save_flow')}
               </Button>
             </div>
@@ -197,27 +216,64 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
         }
       />
 
-      <div className="mt-6 flex h-[calc(100vh-11rem)] min-h-[32rem] flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1">
-            {TAB_KEYS.map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveTab(key)}
-                className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${
-                  activeTab === key
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700'
-                }`}
-              >
-                {t(`ui.${key}`)}
-              </button>
-            ))}
+      {validation.errorCount > 0 && (
+        <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm dark:border-red-800/50 dark:bg-red-900/20">
+          <div className="flex items-center gap-2 font-semibold text-red-800 dark:text-red-300">
+            <span className="size-2 rounded-full bg-red-500" />
+            {t('ui.flow_errors')} ({validation.errorCount})
           </div>
+          <ul className="mt-2 list-inside list-disc space-y-1 text-red-700 dark:text-red-300">
+            {validation.globalErrors.map((message, i) => (
+              <li key={i}>{message}</li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+            {t('ui.flow_error_save_blocked', { count: validation.errorCount })}
+          </p>
         </div>
+      )}
 
-        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card">
+      <div className="mt-6 flex h-[calc(100vh-11rem)] min-h-[32rem] flex-col">
+        <div className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-elevated ${
+          activeTab === 'builder' ? 'border-slate-800 bg-slate-950' : 'border-slate-200/80 bg-white'
+        }`}>
+          <div className={`flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2.5 ${
+            activeTab === 'builder' ? 'border-slate-800 bg-slate-900' : 'border-slate-100 bg-white'
+          }`}>
+            <div className="inline-flex items-center gap-1 rounded-xl p-1 ${activeTab === 'builder' ? 'bg-slate-800/70' : 'bg-slate-100/80'}">
+              {TAB_KEYS.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveTab(key)}
+                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${
+                    activeTab === key
+                      ? activeTab === 'builder'
+                        ? 'bg-slate-950 text-white shadow-sm ring-1 ring-slate-700'
+                        : 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200'
+                      : activeTab === 'builder'
+                        ? 'text-slate-400 hover:text-slate-200'
+                        : 'text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  {t(`ui.${key}`)}
+                </button>
+              ))}
+            </div>
+
+            {activeTab === 'builder' && (
+              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className={`size-1.5 rounded-full ${dirty ? 'bg-amber-400' : validation.errorCount > 0 ? 'bg-red-400' : 'bg-emerald-400'}`} />
+                  {dirty ? t('ui.unsaved') : validation.errorCount > 0 ? t('ui.flow_errors') : t('ui.flow_ready')}
+                </span>
+                <span className="text-slate-600">·</span>
+                <span>v{flow.version}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
             {activeTab === 'builder' && (
               <motion.div
@@ -234,6 +290,7 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
                   onConfigChange={handleConfigChange}
                   onDirty={handleDirty}
                   onSave={handleSave}
+                  onValidation={setValidation}
                 />
               </motion.div>
             )}
@@ -264,6 +321,7 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
               </motion.div>
             )}
           </AnimatePresence>
+          </div>
         </div>
       </div>
 

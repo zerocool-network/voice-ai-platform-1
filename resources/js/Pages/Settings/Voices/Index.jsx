@@ -468,7 +468,7 @@ export default function Index({ voices }) {
                     </DialogBody>
                     <DialogActions>
                         <Button plain onClick={() => setCloneOpen(false)}>{t('common.cancel')}</Button>
-                        <Button type="submit" disabled={processing || data.files.length === 0}>
+                        <Button type="submit" color="indigo" disabled={processing || data.files.length === 0}>
                             {processing ? t('ui.voices_cloning') : t('ui.voices_clone')}
                         </Button>
                     </DialogActions>

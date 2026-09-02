@@ -70,28 +70,30 @@ export default function Create({ resourceTypes }) {
 
             <PageSection className="mt-8">
                 <form onSubmit={submit} className="max-w-2xl space-y-6">
-                    <Field>
-                        <Label>{t('ui.document_type')}</Label>
-                        <Select
-                            value={data.resource_type}
-                            onChange={(e) => setData('resource_type', e.target.value)}
-                        >
-                            {resourceTypes.map((rt) => (
-                                <option key={rt.value} value={rt.value}>{rt.label}</option>
-                            ))}
-                        </Select>
-                    </Field>
+                    <div className="grid gap-6 sm:grid-cols-2">
+                        <Field>
+                            <Label>{t('ui.document_type')}</Label>
+                            <Select
+                                value={data.resource_type}
+                                onChange={(e) => setData('resource_type', e.target.value)}
+                            >
+                                {resourceTypes.map((rt) => (
+                                    <option key={rt.value} value={rt.value}>{rt.label}</option>
+                                ))}
+                            </Select>
+                        </Field>
 
-                    <Field>
-                        <Label>{t('ui.name_optional')}</Label>
-                        <Input
-                            value={data.name}
-                            onChange={(e) => setData('name', e.target.value)}
-                            placeholder={t('ui.defaults_to_filename')}
-                            invalid={errors.name ? true : undefined}
-                        />
-                        {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
-                    </Field>
+                        <Field>
+                            <Label>{t('ui.name_optional')}</Label>
+                            <Input
+                                value={data.name}
+                                onChange={(e) => setData('name', e.target.value)}
+                                placeholder={t('ui.defaults_to_filename')}
+                                invalid={errors.name ? true : undefined}
+                            />
+                            {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
+                        </Field>
+                    </div>
 
                     <Field>
                         <Label>{t('ui.file_label')}</Label>
@@ -160,8 +162,8 @@ export default function Create({ resourceTypes }) {
                         </div>
                     )}
 
-                    <div className="flex items-center gap-3">
-                        <Button type="submit" disabled={processing || !data.file}>
+                    <div className="flex items-center gap-3 border-t border-slate-100 pt-6">
+                        <Button type="submit" color="indigo" disabled={processing || !data.file}>
                             {processing ? t('ui.uploading') : t('ui.upload_and_process')}
                         </Button>
                         <Button plain href={index().url}>{t('common.cancel')}</Button>

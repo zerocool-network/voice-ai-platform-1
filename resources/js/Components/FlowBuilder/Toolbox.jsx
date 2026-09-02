@@ -4,7 +4,7 @@ import {
   Search, MessageSquare, HelpCircle, PhoneOff,
   GitBranch, ArrowRight, Bot, Webhook,
   PhoneForwarded, BookOpen, Mic, Activity, Brain, Cpu,
-  ChevronDown, Workflow, Building2,
+  ChevronDown, Workflow, Building2, ChevronsLeft, Plus,
 } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -68,17 +68,17 @@ const NODE_ITEMS = [
 ];
 
 const colorMap = {
-  emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300',
-  violet: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950/30 dark:text-violet-300',
-  blue: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-300',
-  amber: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300',
-  orange: 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950/30 dark:text-orange-300',
-  rose: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300',
-  cyan: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-300',
-  red: 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300',
-  teal: 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-300',
-  purple: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950/30 dark:text-purple-300',
-  indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-300',
+  emerald: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  violet: 'border-violet-500/30 bg-violet-500/10 text-violet-300',
+  blue: 'border-blue-500/30 bg-blue-500/10 text-blue-300',
+  amber: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+  orange: 'border-orange-500/30 bg-orange-500/10 text-orange-300',
+  rose: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
+  cyan: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300',
+  red: 'border-red-500/30 bg-red-500/10 text-red-300',
+  teal: 'border-teal-500/30 bg-teal-500/10 text-teal-300',
+  purple: 'border-purple-500/30 bg-purple-500/10 text-purple-300',
+  indigo: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-300',
 };
 
 const miniColorMap = {
@@ -109,7 +109,7 @@ function DraggableItem({ type, label, color, desc, isSearching }) {
       draggable
       onDragStart={onDragStart}
     >
-      <span className={`size-2.5 shrink-0 rounded-full ${miniColorMap[color]} ring-2 ring-white`} />
+      <span className={`size-2.5 shrink-0 rounded-full ${miniColorMap[color]} ring-2 ring-slate-900`} />
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[13px] font-semibold leading-tight">{label}</span>
         {!isSearching && (
@@ -124,6 +124,7 @@ function DraggableItem({ type, label, color, desc, isSearching }) {
 export default function Toolbox() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
+  const [collapsed, setCollapsed] = useState(false);
   const [openCategories, setOpenCategories] = useState(CATEGORIES.map((_, i) => i));
 
   const toggleCategory = (i) => {
@@ -149,25 +150,47 @@ export default function Toolbox() {
 
   const isSearching = search.trim().length > 0;
 
+  if (collapsed) {
+    return (
+      <button
+        type="button"
+        onClick={() => setCollapsed(false)}
+        title={t('ui.steps_toolbox')}
+        className="absolute left-4 top-4 z-10 flex size-10 items-center justify-center rounded-xl border border-slate-700/60 bg-slate-900/80 text-slate-300 shadow-elevated backdrop-blur-xl transition hover:border-indigo-500/60 hover:text-white"
+      >
+        <Plus className="size-4" />
+      </button>
+    );
+  }
+
   return (
-    <div className="flex w-[280px] shrink-0 flex-col border-r border-slate-200/80 bg-slate-50/80 p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <span className="size-1.5 rounded-full bg-cyan-500" />
+    <div className="absolute left-4 top-4 bottom-4 z-10 flex w-[280px] flex-col overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/80 shadow-elevated backdrop-blur-xl">
+      <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-3">
+        <span className="size-1.5 rounded-full bg-indigo-500" />
         <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{t('ui.steps_toolbox')}</span>
+        <button
+          type="button"
+          onClick={() => setCollapsed(true)}
+          title={t('ui.collapse')}          className="ml-auto flex size-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-800 hover:text-slate-300"
+        >
+          <ChevronsLeft className="size-3.5" />
+        </button>
       </div>
 
-      <label className="mb-5 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-3 shadow-sm focus-within:border-cyan-300 focus-within:ring-2 focus-within:ring-cyan-500/10">
-        <Search className="size-3.5 shrink-0 text-slate-400" />
-        <input
-          type="text"
-          placeholder={t('ui.search_nodes')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 bg-transparent text-[13px] text-slate-700 outline-none placeholder:text-slate-400"
-        />
-      </label>
+      <div className="p-3">
+        <label className="mb-3 flex items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-800/60 py-2.5 pl-3.5 pr-3 shadow-sm focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
+          <Search className="size-3.5 shrink-0 text-slate-500" />
+          <input
+            type="text"
+            placeholder={t('ui.search_nodes')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="flex-1 bg-transparent text-[13px] text-slate-200 outline-none placeholder:text-slate-500"
+          />
+        </label>
+      </div>
 
-      <div className="flex flex-col gap-3 overflow-y-auto">
+      <div className="flex flex-col gap-3 overflow-y-auto px-3 pb-3">
         {isSearching ? (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col gap-2">
             {filteredCategories.flatMap((cat) =>
@@ -185,7 +208,7 @@ export default function Toolbox() {
                 <button
                   type="button"
                   onClick={() => toggleCategory(i)}
-                  className="flex w-full items-center gap-1.5 rounded-lg px-1.5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 hover:bg-slate-100/80 hover:text-slate-600"
+                  className="flex w-full items-center gap-1.5 rounded-lg px-1.5 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 hover:bg-slate-800/80 hover:text-slate-300"
                 >
                   <ChevronDown className={`size-3 transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`} />
                   {cat.label}
@@ -211,7 +234,7 @@ export default function Toolbox() {
           })
         )}
         {filteredCategories.length === 0 && (
-          <p className="py-8 text-center text-xs text-slate-400">{t('ui.no_matching_nodes')}</p>
+          <p className="py-8 text-center text-xs text-slate-500">{t('ui.no_matching_nodes')}</p>
         )}
       </div>
     </div>

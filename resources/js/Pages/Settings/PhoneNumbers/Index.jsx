@@ -291,7 +291,7 @@ export default function Index({ connected, numbers, flows, error }) {
                                 </div>
                             </div>
 
-                            <Button type="submit" disabled={searching}>
+                            <Button type="submit" color="indigo" disabled={searching}>
                                 {searching && <Loader2 className="size-4 animate-spin" />}
                                 {searching ? t('ui.searching') : t('ui.search_label')}
                             </Button>

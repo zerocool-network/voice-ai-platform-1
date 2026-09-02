@@ -103,7 +103,7 @@ export default function LookerStudio({ integration, export_url, schema, studio, 
                                 <Label>{t('integrations.bq_dataset')}</Label>
                                 <Input value={data.dataset} onChange={(e) => setData('dataset', e.target.value)} />
                             </Field>
-                            <Button type="submit" disabled={processing}>{t('integrations.save_bigquery')}</Button>
+                            <Button type="submit" color="indigo" disabled={processing}>{t('integrations.save_bigquery')}</Button>
                         </form>
                     </PageSection>
                 )}

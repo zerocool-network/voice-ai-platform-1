@@ -13,7 +13,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Undo2, Redo2, LayoutGrid } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '@/hooks/useTranslation';
 
 import nodeTypes from './nodes';
@@ -52,7 +52,7 @@ const defaultEdgeOptions = {
   markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: '#94a3b8' },
 };
 
-function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
+function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, innerRef }) {
   const { t } = useTranslation();
   const reactFlowWrapper = useRef(null);
   const { screenToFlowPosition, fitView } = useReactFlow();
@@ -241,7 +241,15 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
     [setNodes, pushState, markDirty],
   );
 
-  const { errors: validationErrors } = useFlowValidation(nodes, edges);
+  const { errors: validationErrors, globalErrors, errorCount } = useFlowValidation(nodes, edges);
+
+  useEffect(() => {
+    onValidation?.({
+      globalErrors,
+      errorCount,
+      errors: validationErrors,
+    });
+  }, [globalErrors, errorCount, validationErrors, onValidation]);
 
   const displayNodes = nodes.map((n) => ({
     ...n,
@@ -253,7 +261,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
   }));
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="relative flex h-full min-h-0">
       <Toolbox />
 
       <div ref={reactFlowWrapper} className="relative min-w-0 flex-1">
@@ -262,7 +270,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
             type="button"
             onClick={doAutoLayout}
             title={t('ui.auto_layout')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[12px] font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-700/60 bg-slate-900/80 px-2.5 text-[12px] font-semibold text-slate-300 shadow-sm backdrop-blur-xl transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
           >
             <LayoutGrid className="size-3.5" />
             {t('ui.auto_layout')}
@@ -272,7 +280,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
             onClick={doUndo}
             disabled={!canUndo}
             title="Undo (Ctrl+Z)"
-            className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex size-8 items-center justify-center rounded-lg border border-slate-700/60 bg-slate-900/80 text-slate-300 shadow-sm backdrop-blur-xl transition hover:border-slate-600 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
             <Undo2 className="size-3.5" />
           </button>
@@ -281,7 +289,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
             onClick={doRedo}
             disabled={!canRedo}
             title="Redo (Ctrl+Y)"
-            className="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-30"
+            className="flex size-8 items-center justify-center rounded-lg border border-slate-700/60 bg-slate-900/80 text-slate-300 shadow-sm backdrop-blur-xl transition hover:border-slate-600 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
             <Redo2 className="size-3.5" />
           </button>
@@ -306,49 +314,62 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, innerRef }) {
           snapToGrid
           snapGrid={[16, 16]}
           deleteKeyCode={['Backspace', 'Delete']}
-          className="bg-slate-50 [background-image:radial-gradient(circle_at_12%_-4%,rgba(6,182,212,0.07),transparent_38%),radial-gradient(circle_at_92%_104%,rgba(6,182,212,0.05),transparent_36%)]"
+          style={{ backgroundColor: '#020617' }}
+          className="[background-image:radial-gradient(circle_at_12%_-4%,rgba(99,102,241,0.22),transparent_45%),radial-gradient(circle_at_92%_104%,rgba(99,102,241,0.14),transparent_40%),radial-gradient(circle_at_50%_50%,rgba(15,23,42,0.30),transparent_70%)]"
           proOptions={{ hideAttribution: true }}
         >
           <Controls
             showInteractive={false}
-            className="!bottom-4 !left-4 !m-0 !rounded-xl !border !border-slate-200 !bg-white !shadow-card [&_button]:!border-slate-100 [&_button]:!bg-white [&_button]:!text-slate-500 [&_button]:hover:!bg-slate-50 [&_svg]:!size-3.5"
+            className="!bottom-4 !left-4 !m-0 !rounded-xl !border !border-slate-700/60 !bg-slate-900/80 !shadow-elevated [&_button]:!border-slate-700 [&_button]:!bg-slate-800 [&_button]:!text-slate-300 [&_button]:hover:!bg-slate-700 [&_button]:hover:!text-white [&_svg]:!size-3.5"
           />
           <MiniMap
             nodeStrokeWidth={3}
-            nodeColor={(node) => NODE_COLORS[node.type] || '#06b6d4'}
-            maskColor="rgba(15,23,42,0.06)"
-            className="!bottom-4 !right-4 !m-0 !rounded-xl !border !border-slate-200 !bg-white !shadow-card"
+            nodeColor={(node) => NODE_COLORS[node.type] || '#6366f1'}
+            maskColor="rgba(2,6,23,0.65)"
+            position="bottom-left"
+            className="!bottom-4 !left-[4.5rem] !m-0 !rounded-xl !border !border-slate-700/60 !bg-slate-900/80 !shadow-elevated"
           />
           <Background
             id="grid"
             variant="lines"
             gap={144}
             lineWidth={1}
-            color="rgba(100,116,139,0.08)"
+            color="rgba(148,163,184,0.10)"
           />
           <Background
             id="dots"
             variant="dots"
             gap={18}
             size={1.2}
-            color="rgba(148,163,184,0.45)"
+            color="rgba(148,163,184,0.22)"
           />
         </ReactFlow>
       </div>
 
-      <motion.div key={selectedNode?.id || 'none'} initial={{ x: 10, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.15 }} className="shrink-0">
-        <PropertiesPanel
-          node={selectedNode}
-          onUpdate={onNodeUpdate}
-          nodes={nodes}
-          validationErrors={validationErrors}
-        />
-      </motion.div>
+      <AnimatePresence>
+        {selectedNode && (
+          <motion.div
+            key={selectedNode.id}
+            initial={{ x: 24, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 24, opacity: 0 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="absolute bottom-4 right-4 top-4 z-10 w-80"
+          >
+            <PropertiesPanel
+              node={selectedNode}
+              onUpdate={onNodeUpdate}
+              nodes={nodes}
+              validationErrors={validationErrors}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-const FlowBuilder = forwardRef(function FlowBuilder({ config, onConfigChange, onDirty, onSave }, ref) {
+const FlowBuilder = forwardRef(function FlowBuilder({ config, onConfigChange, onDirty, onSave, onValidation }, ref) {
   return (
     <ReactFlowProvider>
       <FlowCanvas
@@ -356,6 +377,7 @@ const FlowBuilder = forwardRef(function FlowBuilder({ config, onConfigChange, on
         onConfigChange={onConfigChange}
         onDirty={onDirty}
         onSave={onSave}
+        onValidation={onValidation}
         innerRef={ref}
       />
     </ReactFlowProvider>

@@ -114,8 +114,8 @@ export default function Index({ dataProtection }) {
                         </div>
                     </PageSection>
 
-                    <div className="flex justify-end">
-                        <Button type="submit" disabled={processing}>
+                    <div className="flex justify-end border-t border-slate-100 pt-6">
+                        <Button type="submit" color="indigo" disabled={processing}>
                             {t('ui.save_settings')}
                         </Button>
                     </div>

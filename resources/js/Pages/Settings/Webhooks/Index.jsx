@@ -260,7 +260,7 @@ export default function Index({ webhooks }) {
                                     ))}
                                 </div>
                             </div>
-                            <Button type="submit" disabled={events.length === 0 || !url}>
+                            <Button type="submit" color="indigo" disabled={events.length === 0 || !url}>
                                 {t('ui.save_webhook')}
                             </Button>
                         </form>

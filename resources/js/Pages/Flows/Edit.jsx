@@ -41,16 +41,33 @@ export default function Edit({ flow, languages = {} }) {
 
             <PageSection className="mt-8">
                 <form onSubmit={submit} className="max-w-2xl space-y-6">
-                    <Field>
-                        <Label>{t('common.name')}</Label>
-                        <Input
-                            id="name"
-                            value={data.name}
-                            onChange={(e) => setData('name', e.target.value)}
-                            invalid={errors.name ? true : undefined}
-                        />
-                        {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
-                    </Field>
+                    <div className="grid gap-6 sm:grid-cols-2">
+                        <Field>
+                            <Label>{t('common.name')}</Label>
+                            <Input
+                                id="name"
+                                value={data.name}
+                                onChange={(e) => setData('name', e.target.value)}
+                                invalid={errors.name ? true : undefined}
+                            />
+                            {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
+                        </Field>
+
+                        <Field>
+                            <Label>{t('ui.flow_language')}</Label>
+                            <Select
+                                id="language"
+                                value={data.language}
+                                onChange={(e) => setData('language', e.target.value)}
+                                invalid={errors.language ? true : undefined}
+                            >
+                                {Object.entries(languages).map(([code, label]) => (
+                                    <option key={code} value={code}>{label}</option>
+                                ))}
+                            </Select>
+                            {errors.language && <ErrorMessage>{errors.language}</ErrorMessage>}
+                        </Field>
+                    </div>
 
                     <Field>
                         <Label>{t('ui.description_optional')}</Label>
@@ -64,43 +81,30 @@ export default function Edit({ flow, languages = {} }) {
                         {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
                     </Field>
 
-                    <Field>
-                        <Label>{t('ui.phone_number_optional')}</Label>
-                        <Input
-                            id="phone_number"
-                            value={data.phone_number}
-                            onChange={(e) => setData('phone_number', e.target.value)}
-                            invalid={errors.phone_number ? true : undefined}
-                        />
-                        {errors.phone_number && <ErrorMessage>{errors.phone_number}</ErrorMessage>}
-                    </Field>
+                    <div className="grid gap-6 sm:grid-cols-2 sm:items-end">
+                        <Field>
+                            <Label>{t('ui.phone_number_optional')}</Label>
+                            <Input
+                                id="phone_number"
+                                value={data.phone_number}
+                                onChange={(e) => setData('phone_number', e.target.value)}
+                                invalid={errors.phone_number ? true : undefined}
+                            />
+                            {errors.phone_number && <ErrorMessage>{errors.phone_number}</ErrorMessage>}
+                        </Field>
 
-                    <Field>
-                        <Label>{t('ui.flow_language')}</Label>
-                        <Select
-                            id="language"
-                            value={data.language}
-                            onChange={(e) => setData('language', e.target.value)}
-                            invalid={errors.language ? true : undefined}
-                        >
-                            {Object.entries(languages).map(([code, label]) => (
-                                <option key={code} value={code}>{label}</option>
-                            ))}
-                        </Select>
-                        {errors.language && <ErrorMessage>{errors.language}</ErrorMessage>}
-                    </Field>
+                        <CheckboxField className="pb-2">
+                            <Checkbox
+                                name="is_active"
+                                checked={data.is_active}
+                                onChange={(e) => setData('is_active', e)}
+                            />
+                            <Label>{t('ui.active')}</Label>
+                        </CheckboxField>
+                    </div>
 
-                    <CheckboxField>
-                        <Checkbox
-                            name="is_active"
-                            checked={data.is_active}
-                            onChange={(e) => setData('is_active', e)}
-                        />
-                        <Label>{t('ui.active')}</Label>
-                    </CheckboxField>
-
-                    <div className="flex items-center gap-3">
-                        <Button type="submit" disabled={processing}>
+                    <div className="flex items-center gap-3 border-t border-slate-100 pt-6">
+                        <Button type="submit" color="indigo" disabled={processing}>
                             {processing ? t('common.saving') : t('ui.save_changes')}
                         </Button>
                         <Button plain href={index().url}>{t('common.cancel')}</Button>

@@ -55,7 +55,7 @@ export default function Tenant({ tenant }) {
                 <form onSubmit={submit} className="space-y-6">
                     <PageSection>
                         <Subheading>{t('ui.general')}</Subheading>
-                        <div className="mt-4 space-y-4">
+                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
                             <Field>
                                 <Label>{t('ui.tenant_name')}</Label>
                                 <Input
@@ -80,7 +80,7 @@ export default function Tenant({ tenant }) {
 
                     <PageSection>
                         <Subheading>{t('ui.localization')}</Subheading>
-                        <div className="mt-4 space-y-4">
+                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
                             <Field>
                                 <Label>{t('ui.timezone')}</Label>
                                 <Select
@@ -240,8 +240,8 @@ export default function Tenant({ tenant }) {
                         )}
                     </PageSection>
 
-                    <div className="flex justify-end gap-3">
-                        <Button type="submit" disabled={processing}>
+                    <div className="flex justify-end gap-3 border-t border-slate-100 pt-6">
+                        <Button type="submit" color="indigo" disabled={processing}>
                             {processing ? t('ui.saving') : t('ui.save_settings')}
                         </Button>
                     </div>
