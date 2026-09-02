@@ -9,6 +9,8 @@ use App\Domain\Call\ValueObjects\PhoneNumber;
 use App\Domain\Flow\Entities\Flow;
 use App\Domain\Flow\Services\AiServiceInterface;
 use App\Domain\Flow\ValueObjects\FlowConfig;
+use App\Infrastructure\Persistence\Eloquent\ConsumptionRecordModel;
+use App\Services\ConsumptionRecorder;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -104,6 +106,43 @@ class ExecuteFlowTest extends TestCase
         $result = $this->executeFlow->run($flow, $this->makeCall());
 
         $this->assertEquals('This is a mock AI response.', $result['variables']['greeting']);
+    }
+
+    public function test_run_llm_records_consumption_tokens(): void
+    {
+        $recorded = [];
+        $recorder = new class($recorded) extends ConsumptionRecorder
+        {
+            /** @param array<int, array<string, mixed>> $recorded */
+            public function __construct(private array &$recorded) {}
+
+            public function record(
+                string $tenantId,
+                string $type,
+                int $amount,
+                int $costCents = 0,
+                ?string $callId = null,
+                ?string $flowId = null,
+            ): ConsumptionRecordModel {
+                $this->recorded[] = compact('tenantId', 'type', 'amount', 'callId', 'flowId');
+
+                return new ConsumptionRecordModel;
+            }
+        };
+
+        $executeFlow = new ExecuteFlow($this->aiService, null, $recorder);
+        $flow = $this->makeFlow([
+            's1' => ['id' => 's1', 'type' => 'llm', 'config' => ['system_prompt' => 'You are a bot'], 'next' => 'hangup'],
+            'hangup' => ['id' => 'hangup', 'type' => 'hangup'],
+        ]);
+
+        $executeFlow->run($flow, $this->makeCall());
+
+        $this->assertCount(2, $recorded);
+        $this->assertEquals([$recorded[0]['type'], $recorded[1]['type']], ['llm_input_tokens', 'llm_output_tokens']);
+        $this->assertEquals($recorded[0]['tenantId'], 'tenant-1');
+        $this->assertEquals($recorded[0]['flowId'], 'flow-1');
+        $this->assertEquals($recorded[0]['callId'], 'call-1');
     }
 
     public function test_run_condition_true(): void

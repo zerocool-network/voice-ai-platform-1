@@ -731,6 +731,18 @@ return [
     'upgrade_to' => 'Upgrade to :plan',
     'manage_payment_invoices' => 'Manage Payment Methods & Invoices',
 
+    'usage_section' => 'Usage',
+    'usage_section_desc' => 'Consumption over the last 30 days.',
+    'usage_minutes' => 'Call minutes',
+    'usage_llm_input' => 'LLM input tokens',
+    'usage_llm_output' => 'LLM output tokens',
+    'usage_by_day' => 'By day',
+    'usage_by_flow' => 'By flow',
+    'usage_daily' => 'Daily usage',
+    'usage_per_flow' => 'Usage per flow',
+    'usage_no_data' => 'No consumption recorded yet.',
+    'usage_flow_unknown' => 'Unknown flow',
+
     'search_and_analyze_transcripts' => 'Search and analyze call transcripts.',
     'calls_transcribed' => 'Calls Transcribed',
     'search_transcripts' => 'Search transcripts...',

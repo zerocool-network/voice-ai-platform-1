@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import PageHeader from '@/Components/PageHeader';
-import { Head, router } from '@inertiajs/react';
+import PageSection from '@/Components/PageSection';
+import { Subheading } from '@/Components/catalyst/heading';
 import { Text } from '@/Components/catalyst/text';
+import { Head, router } from '@inertiajs/react';
 import { Button } from '@/Components/catalyst/button';
 import { Badge } from '@/Components/catalyst/badge';
 import billing from '@/routes/billing';
 import { useTranslation } from '@/hooks/useTranslation';
 
-export default function Index({ tenant, currentPlan, plans, checkout, flash = null }) {
+export default function Index({ tenant, currentPlan, plans, checkout, flash = null, consumption = null }) {
     const { t } = useTranslation();
 
     useEffect(() => {
@@ -16,6 +18,21 @@ export default function Index({ tenant, currentPlan, plans, checkout, flash = nu
             // Flash is handled by Inertia; checkout param shows success message
         }
     }, []);
+
+    const TYPE_LABELS = {
+        minutes: t('ui.usage_minutes'),
+        llm_input_tokens: t('ui.usage_llm_input'),
+        llm_output_tokens: t('ui.usage_llm_output'),
+    };
+
+    function formatNumber(value) {
+        return Number(value || 0).toLocaleString();
+    }
+
+    function rowLabel(flowId, name) {
+        if (name) return name;
+        return t('ui.usage_flow_unknown');
+    }
 
     function upgrade(planId) {
         router.post(billing.checkout().url, { plan: planId });
@@ -124,6 +141,62 @@ export default function Index({ tenant, currentPlan, plans, checkout, flash = nu
                         </div>
                     ))}
                 </div>
+
+                {consumption && (
+                    <PageSection>
+                        <Subheading>{t('ui.usage_section')}</Subheading>
+                        <Text className="mt-1">{t('ui.usage_section_desc')}</Text>
+
+                        {Object.keys(consumption.by_type).length === 0 ? (
+                            <div className="mt-6 rounded-xl border border-dashed border-slate-200 p-6 text-center">
+                                <Text className="text-sm text-slate-500">{t('ui.usage_no_data')}</Text>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                                    {Object.entries(consumption.by_type).map(([type, total]) => (
+                                        <div key={type} className="rounded-xl border border-slate-200/70 p-4">
+                                            <Text className="text-sm text-slate-500">{TYPE_LABELS[type] || type}</Text>
+                                            <p className="mt-1 text-2xl font-bold text-slate-950">
+                                                {formatNumber(total)}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                    <div>
+                                        <Subheading>{t('ui.usage_by_day')}</Subheading>
+                                        <ul className="mt-3 space-y-1">
+                                            {Object.entries(consumption.by_day).map(([date, rows]) => (
+                                                <li key={date} className="flex items-center justify-between border-b border-slate-100 pb-1 text-sm">
+                                                    <span className="text-slate-600">{date}</span>
+                                                    <span className="font-medium text-slate-900">
+                                                        {rows.map((r) => `${TYPE_LABELS[r.type] || r.type}: ${formatNumber(r.total)}`).join(' · ')}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+
+                                    <div>
+                                        <Subheading>{t('ui.usage_by_flow')}</Subheading>
+                                        <ul className="mt-3 space-y-1">
+                                            {consumption.by_flow.map((row) => (
+                                                <li key={row.flow_id + row.type} className="flex items-center justify-between border-b border-slate-100 pb-1 text-sm">
+                                                    <Badge color="zinc">{rowLabel(row.flow_id, row.flow_name)}</Badge>
+                                                    <span className="font-medium text-slate-900">
+                                                        {TYPE_LABELS[row.type] || row.type}: {formatNumber(row.total)}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </PageSection>
+                )}
 
                 <div className="text-center">
                     <Button color="zinc/25" onClick={() => manageBilling()}>

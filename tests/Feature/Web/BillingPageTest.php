@@ -4,6 +4,7 @@ namespace Tests\Feature\Web;
 
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Models\User;
+use Database\Factories\ConsumptionRecordModelFactory;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -56,6 +57,56 @@ class BillingPageTest extends TestCase
             ->has('plans')
             ->has('currentPlan')
         );
+    }
+
+    public function test_index_includes_consumption_summary(): void
+    {
+        $tenant = TenantModel::findOrFail($this->user->tenant_id);
+
+        ConsumptionRecordModelFactory::new()->create([
+            'tenant_id' => $tenant->id,
+            'type' => 'minutes',
+            'amount' => 12,
+            'cost_cents' => 24,
+        ]);
+        ConsumptionRecordModelFactory::new()->create([
+            'tenant_id' => $tenant->id,
+            'type' => 'llm_output_tokens',
+            'amount' => 500,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/billing')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Billing/Index')
+                ->has('consumption.by_type.minutes')
+                ->where('consumption.by_type.minutes', 12)
+                ->where('consumption.by_type.llm_output_tokens', 500)
+            );
+    }
+
+    public function test_index_consumption_is_scoped_to_tenant(): void
+    {
+        $tenant = TenantModel::findOrFail($this->user->tenant_id);
+        $otherTenant = TenantFactory::new()->create();
+
+        ConsumptionRecordModelFactory::new()->create([
+            'tenant_id' => $tenant->id,
+            'type' => 'minutes',
+            'amount' => 8,
+        ]);
+        ConsumptionRecordModelFactory::new()->create([
+            'tenant_id' => $otherTenant->id,
+            'type' => 'minutes',
+            'amount' => 999,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get('/billing')
+            ->assertInertia(fn ($page) => $page
+                ->where('consumption.by_type.minutes', 8)
+            );
     }
 
     public function test_update_plan(): void

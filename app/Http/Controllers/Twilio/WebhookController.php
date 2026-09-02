@@ -17,6 +17,7 @@ use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Jobs\DownloadAndEncryptRecording;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
 use App\Jobs\TranscribeRecording;
+use App\Services\ConsumptionRecorder;
 use App\Services\UsageTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,6 +33,7 @@ class WebhookController extends Controller
         private readonly FlowExecutor $flowExecutor,
         private readonly WebhookDispatcher $webhookDispatcher,
         private readonly UsageTrackingService $usageTracker,
+        private readonly ConsumptionRecorder $consumptionRecorder,
     ) {}
 
     public function inbound(Request $request): Response
@@ -184,6 +186,17 @@ class WebhookController extends Controller
                 if (in_array($callStatus, ['completed', 'failed', 'busy', 'no-answer'], true)) {
                     $call->markCompleted();
                     $this->callRepository->save($call);
+
+                    $durationSeconds = $call->getDurationSeconds();
+                    $minutes = max(1, (int) ceil($durationSeconds / 60));
+
+                    $this->consumptionRecorder->record(
+                        tenantId: $call->tenantId(),
+                        type: 'minutes',
+                        amount: $minutes,
+                        callId: $call->id(),
+                        flowId: $call->flowId(),
+                    );
                 }
 
                 $mapped = $this->mapStatusToEvent($callStatus);

@@ -10,6 +10,7 @@ use App\Domain\Knowledge\Services\RetrievalType;
 use App\Enums\IntegrationProvider;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
+use App\Services\ConsumptionRecorder;
 use App\Services\ConversationMemoryService;
 use App\Services\Integrations\HubSpot\HubSpotSyncService;
 use App\Services\Integrations\IntegrationConnectionService;
@@ -44,6 +45,7 @@ class FlowExecutor
         private readonly ConversationMemoryService $memoryService,
         private readonly ?McpToolService $mcpToolService = null,
         private readonly ?LoggerInterface $logger = null,
+        private readonly ?ConsumptionRecorder $consumptionRecorder = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -205,6 +207,7 @@ class FlowExecutor
 
         try {
             $llmText = $this->aiService->chat($messages, $temperature);
+            $this->recordLlmConsumption($flow, $call, $messages, $llmText);
         } catch (\Throwable $e) {
             $this->logger?->warning('FlowExecutor LLM failed', ['error' => $e->getMessage()]);
             $llmText = FlowSpeechLocale::speak($flow->language(), 'speech.llm_trouble');
@@ -218,6 +221,43 @@ class FlowExecutor
         }
 
         return $response;
+    }
+
+    /**
+     * @param  FlowStep  $step
+     * @param  array<int, array{role: string, content: string}>  $messages
+     */
+    private function recordLlmConsumption(Flow $flow, ?Call $call, array $messages, string $llmText): void
+    {
+        if ($this->consumptionRecorder === null) {
+            return;
+        }
+
+        $inputTokens = $this->estimateTokens($messages);
+        $outputTokens = str_word_count($llmText);
+
+        $this->consumptionRecorder->record(
+            tenantId: $flow->tenantId(),
+            type: 'llm_input_tokens',
+            amount: $inputTokens,
+            callId: $call?->id(),
+            flowId: $flow->id(),
+        );
+        $this->consumptionRecorder->record(
+            tenantId: $flow->tenantId(),
+            type: 'llm_output_tokens',
+            amount: $outputTokens,
+            callId: $call?->id(),
+            flowId: $flow->id(),
+        );
+    }
+
+    /** @param array<int, array{role: string, content: string}> $messages */
+    private function estimateTokens(array $messages): int
+    {
+        $text = implode(' ', array_column($messages, 'content'));
+
+        return str_word_count($text);
     }
 
     /** @param FlowStep $step */
@@ -330,6 +370,7 @@ class FlowExecutor
 
                 try {
                     $aiResponse = $this->aiService->chat($messages);
+                    $this->recordLlmConsumption($flow, $call, $messages, $aiResponse);
                     $this->speak($response, $aiResponse);
                 } catch (\Throwable $e) {
                     $this->logger?->warning('FlowExecutor knowledge AI failed', ['error' => $e->getMessage()]);

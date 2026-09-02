@@ -8,6 +8,7 @@ use App\Domain\Flow\Entities\Flow;
 use App\Domain\Flow\Services\AiServiceInterface;
 use App\Domain\Flow\ValueObjects\StepType;
 use App\Domain\Knowledge\Services\RetrievalType;
+use App\Services\ConsumptionRecorder;
 use Psr\Log\LoggerInterface;
 
 class ExecuteFlow
@@ -19,9 +20,14 @@ class ExecuteFlow
 
     private bool $completed = false;
 
+    private ?Flow $flow = null;
+
+    private ?Call $call = null;
+
     public function __construct(
         private readonly AiServiceInterface $aiService,
         private readonly ?LoggerInterface $logger = null,
+        private readonly ?ConsumptionRecorder $consumptionRecorder = null,
     ) {}
 
     /**
@@ -30,6 +36,9 @@ class ExecuteFlow
      */
     public function run(Flow $flow, Call $call, array $initialVariables = []): array
     {
+        $this->flow = $flow;
+        $this->call = $call;
+
         $this->variables = array_merge(
             [
                 'tenant_id' => $call->getTenantId(),
@@ -143,6 +152,8 @@ class ExecuteFlow
 
         $llmText = $this->aiService->chat($messages, $temperature);
 
+        $this->recordLlmConsumption($messages, $llmText, $temperature);
+
         $varName = $config['response_variable'] ?? 'llm_response';
         $this->variables[$varName] = $llmText;
 
@@ -158,6 +169,33 @@ class ExecuteFlow
                 'temperature' => $temperature,
                 'tokens' => str_word_count($llmText),
             ]
+        );
+    }
+
+    /**
+     * @param  array<int, array{role: string, content: string}>  $messages
+     */
+    private function recordLlmConsumption(array $messages, string $llmText, float $temperature): void
+    {
+        if ($this->consumptionRecorder === null || $this->flow === null) {
+            return;
+        }
+
+        $inputTokens = str_word_count(implode(' ', array_column($messages, 'content')));
+
+        $this->consumptionRecorder->record(
+            tenantId: $this->flow->tenantId(),
+            type: 'llm_input_tokens',
+            amount: $inputTokens,
+            callId: $this->call?->id(),
+            flowId: $this->flow->id(),
+        );
+        $this->consumptionRecorder->record(
+            tenantId: $this->flow->tenantId(),
+            type: 'llm_output_tokens',
+            amount: str_word_count($llmText),
+            callId: $this->call?->id(),
+            flowId: $this->flow->id(),
         );
     }
 
