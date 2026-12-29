@@ -1,6 +1,6 @@
 # Plan: seguridad y deuda detectada (2026-12-29)
 
-Estado: **tareas 1 y 2 hechas; resto pendiente**. Sale del cierre del [refactor IVR](2026-12-29-ivr-architect-refactor.md) (Task 12).
+Estado: **tareas 1, 2, 8 y 10 hechas; resto pendiente**. Sale del cierre del [refactor IVR](2026-12-29-ivr-architect-refactor.md) (Task 12).
 Método por tarea: test en rojo → arreglo → suite completa → marcar casilla y anotar en "Registro".
 
 ## Orden
@@ -17,6 +17,7 @@ Método por tarea: test en rojo → arreglo → suite completa → marcar casill
 | 8 | `node_modules` del worker en git | Baja | Permiso para commit |
 | 9 | `ExecuteFlow` solo lo usan los tests | Baja | Decidir si se borra |
 | 10 | `/twilio/sms/inbound` acepta SMS sin comprobar la firma de Twilio | Alta | — |
+| 12 | Las llamadas de clientes con cuenta propia de Twilio se rechazan | Media | Saber si algún cliente usa cuenta propia |
 | 11 | Cada login, logout y fallo de login se registra dos veces | Baja | — |
 
 ## Tareas
@@ -72,18 +73,23 @@ Hoy ningún cliente local tiene HubSpot conectado. Los tests usan respuestas sim
 - [ ] Repetir la sincronización para ver si duplica. Borrar los datos de prueba.
 
 ### 8. Limpiar git
-- [ ] `git rm -r --cached media-stream-worker/node_modules` e ignorarlo, en un commit separado (28.480 archivos).
+- [x] `git rm -r --cached media-stream-worker/node_modules` e ignorarlo, en un commit separado (28.480 archivos).
 
 ### 9. Decidir sobre `ExecuteFlow`
 - [ ] Borrarlo con sus tests o unificarlo con `FlowExecutor`.
 
 ### 10. Validar la firma en los SMS entrantes
 Es la única ruta de Twilio sin `twilio.verify`: cualquiera puede simular un SMS y disparar respuestas automáticas de pago.
-- [ ] Validar con el token del cliente dueño del número. `ValidateTwilioRequest` solo usa el token global, así que añadirlo sin más rechazaría a clientes con cuenta propia.
-- [ ] Comprobar el mismo límite en las rutas de voz.
+- [x] Validar con el token del cliente dueño del número. `ValidateTwilioRequest` solo usa el token global, así que añadirlo sin más rechazaría a clientes con cuenta propia.
+- [x] Comprobar el mismo límite en las rutas de voz. Existe: pasa a la tarea 12.
 
 ### 11. Duplicados de sesión en el registro
 - [ ] `UserActivitySubscriber` parece registrarse por `Event::subscribe` y por autodescubrimiento. Dejar una sola vía.
+
+### 12. Llamadas de clientes con cuenta propia de Twilio
+Las rutas de voz solo aceptan la firma del token global. Una llamada firmada por la cuenta de un cliente recibe 403.
+- [ ] Aceptar solo el token del dueño del flujo que se ejecuta. No basta con el número de origen: un cliente podría firmar llamadas hacia el flujo de otro.
+- [ ] Incluir ConversationRelay, que también usa el token global.
 
 ## Fuera de este plan
 Renovar la clave de Zen y certificar 500 llamadas simultáneas.
@@ -93,3 +99,5 @@ Renovar la clave de Zen y certificar 500 llamadas simultáneas.
 - 2026-12-29 — Segunda causa de la pantalla en blanco: `tests/js/flowConfig.test.mjs` borraba la caché del Vite en marcha (504 Outdated Optimize Dep). Ahora usa una caché propia. Si reaparece un 504, reiniciar `pnpm run dev`.
 - 2026-12-29 — Tarea 1: `ActivityModel` asigna `tenant_id` a cada registro (propiedad explícita, objeto o autor) y `ActivityLogController` filtra por cliente. `PrivacyController` tenía el mismo fallo con los consentimientos, también corregido. Los registros sin cliente no se muestran a nadie. `settings` ya no se registra; en su lugar queda `settings_updated` con los nombres de los campos, sin valores. Las migraciones `160000` y `160100` atribuyen lo antiguo y borran los ajustes registrados.
 - 2026-12-29 — Tarea 2: `twilio_auth_token` se guarda cifrado y se lee por el accessor de `TenantModel`. `twilio_oauth` ya estaba cifrado. La migración `160200` cifra lo existente y no tiene vuelta atrás a propósito. Al desplegar, ejecutar las migraciones junto con el código: hasta entonces los tokens antiguos en texto plano no se leen.
+- 2026-12-29 — Tarea 10: `/twilio/sms/inbound` exige firma válida del token global o del cliente dueño del número de destino. Un token vacío ya no valida en ninguna ruta de Twilio.
+- 2026-12-29 — Tarea 8: `media-stream-worker/node_modules` fuera de git, en commit separado.

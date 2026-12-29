@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Twilio;
 
+use App\Http\Middleware\ValidateTwilioRequest;
 use App\Infrastructure\Persistence\Eloquent\Sms\SmsCampaignModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Jobs\DownloadAndEncryptRecording;
@@ -26,6 +27,7 @@ class TenantTwilioCredentialsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutMiddleware(ValidateTwilioRequest::class);
 
         config([
             'twilio.auth_token' => 'platform-token',

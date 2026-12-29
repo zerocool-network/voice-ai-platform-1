@@ -122,6 +122,21 @@ class TenantModel extends Model
         $this->settings = $settings;
     }
 
+    /**
+     * Tenant that receives an inbound SMS or WhatsApp message.
+     */
+    public static function findByMessagingNumber(string $from, string $to): ?self
+    {
+        $isWhatsApp = str_starts_with($from, 'whatsapp:') || str_starts_with($to, 'whatsapp:');
+        $number = str_replace('whatsapp:', '', $to);
+
+        if ($number === '') {
+            return null;
+        }
+
+        return self::where($isWhatsApp ? 'settings->whatsapp_phone_number' : 'settings->twilio_phone_number', $number)->first();
+    }
+
     /** @return HasMany<User, $this> */
     public function users(): HasMany
     {

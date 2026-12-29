@@ -26,14 +26,12 @@ class SmsController extends Controller
         if ($isWhatsApp) {
             $fromNumber = $waId ?: str_replace('whatsapp:', '', $rawFrom);
             $toNumber = str_replace('whatsapp:', '', $rawTo);
-
-            $tenant = TenantModel::where('settings->whatsapp_phone_number', $toNumber)->first();
         } else {
             $fromNumber = $rawFrom;
             $toNumber = $rawTo;
-
-            $tenant = TenantModel::where('settings->twilio_phone_number', $rawTo)->first();
         }
+
+        $tenant = TenantModel::findByMessagingNumber((string) $rawFrom, (string) $rawTo);
 
         if ($tenant !== null) {
             SmsMessageModel::create([

@@ -82,7 +82,7 @@ Route::post('twilio/recording', [WebhookController::class, 'recording'])->middle
 Route::post('twilio/consent-callback', [WebhookController::class, 'consentCallback'])
     ->middleware('twilio.verify')
     ->name('twilio.consent-callback');
-Route::post('twilio/sms/inbound', [TwilioSmsController::class, 'inbound'])->middleware('throttle:twilio');
+Route::post('twilio/sms/inbound', [TwilioSmsController::class, 'inbound'])->middleware(['throttle:twilio', 'twilio.verify:sms']);
 
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])->name('stripe.webhook');
 Route::post('/webhooks/n8n/{tenant}', N8nWebhookController::class)

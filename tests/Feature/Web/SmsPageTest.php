@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Web;
 
+use App\Http\Middleware\ValidateTwilioRequest;
 use App\Infrastructure\Persistence\Eloquent\Sms\SmsAutoReplyModel;
 use App\Models\User;
 use Database\Factories\SmsMessageModelFactory;
@@ -20,6 +21,7 @@ class SmsPageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutMiddleware(ValidateTwilioRequest::class);
         $tenant = TenantFactory::new()->create([
             'settings' => [
                 'twilio_phone_number' => '+15551234567',
