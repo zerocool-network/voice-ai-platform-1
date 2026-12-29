@@ -73,7 +73,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - run: npm install -g pnpm
 
@@ -86,6 +86,12 @@ jobs:
       - run: composer install --no-progress --no-interaction --prefer-dist
 
       - run: pnpm install --frozen-lockfile
+
+      - run: composer audit --locked --abandoned=report
+
+      - run: pnpm audit
+
+      - run: pnpm --dir media-stream-worker audit --prod
 
       - run: pnpm run build
 

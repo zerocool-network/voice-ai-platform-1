@@ -9,7 +9,7 @@ Método por tarea: test en rojo → arreglo → suite completa → marcar casill
 |---|---|---|---|
 | 1 | El registro de actividad muestra datos de otros clientes | Crítica | — |
 | 2 | Token de Twilio en texto plano | Crítica | — |
-| 3 | Avisos de seguridad en dependencias | Alta | Permiso para actualizar |
+| 3 | Avisos de seguridad en dependencias (queda `vitest` del worker) | Media | Permiso para el salto de versión mayor |
 | 4 | `.env` dentro de la imagen Docker | Alta | Saber si la imagen se publicó |
 | 5 | Bucle de IA sin límite cuando el cliente calla | Media | Confirmar el límite (propuesta: 3 silencios) |
 | 6 | Lo que dice el cliente puede romper el JSON de las herramientas MCP | Media | — |
@@ -42,9 +42,10 @@ Hecho cuando: SMS, grabaciones y llamadas programadas pasan sus tests con el tok
 
 ### 3. Actualizar dependencias
 PHP: 107 avisos en 17 paquetes. `laravel/framework` 34 (1 crítico), `league/commonmark` 17, `symfony/http-foundation` 14. JavaScript: 21 (14 altos).
-- [ ] Actualizar solo versiones menores y parches, PHP y JS por separado.
-- [ ] Suite, PHPStan, build y repaso visual tras cada bloque.
-- [ ] Añadir `composer audit` y `pnpm audit` a CI.
+- [x] Actualizar solo versiones menores y parches, PHP y JS por separado.
+- [x] Suite, PHPStan, build y repaso visual tras cada bloque.
+- [x] Añadir `composer audit` y `pnpm audit` a CI.
+- [ ] Subir `vitest` del worker de la 2 a una versión corregida (cambio de versión mayor).
 
 Hecho cuando: 0 avisos críticos o altos, o cada excepción queda justificada aquí.
 
@@ -101,3 +102,4 @@ Renovar la clave de Zen y certificar 500 llamadas simultáneas.
 - 2026-12-29 — Tarea 2: `twilio_auth_token` se guarda cifrado y se lee por el accessor de `TenantModel`. `twilio_oauth` ya estaba cifrado. La migración `160200` cifra lo existente y no tiene vuelta atrás a propósito. Al desplegar, ejecutar las migraciones junto con el código: hasta entonces los tokens antiguos en texto plano no se leen.
 - 2026-12-29 — Tarea 10: `/twilio/sms/inbound` exige firma válida del token global o del cliente dueño del número de destino. Un token vacío ya no valida en ninguna ruta de Twilio.
 - 2026-12-29 — Tarea 8: `media-stream-worker/node_modules` fuera de git, en commit separado.
+- 2026-12-29 — Tarea 3: PHP pasa de 107 avisos a 0 y el JavaScript principal a 0, solo con versiones menores y parches. Se retuvieron `brick/math`, `guzzlehttp/uri-template`, `hamcrest` (saltos mayores) y `textalk/websocket` 1.6 (obligaba a bajar `psr/http-message`); un `composer update` sin restricciones los subirá. El worker queda a 0 en producción. Excepción: `vitest` 2 y sus dependencias conservan avisos, 4 críticos, solo en desarrollo; no entran en la imagen. CI audita las dependencias y usa Node 22, que piden algunas herramientas nuevas. `phpunit.xml` fija 512 MB: la suite ya usaba 127 de 128.
