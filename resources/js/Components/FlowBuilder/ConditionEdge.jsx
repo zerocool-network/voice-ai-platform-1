@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BaseEdge, getSmoothStepPath, EdgeLabelRenderer } from '@xyflow/react';
 import { X } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function ConditionEdge({
   id,
@@ -12,21 +13,26 @@ export default function ConditionEdge({
   label,
   data,
   selected,
+  sourcePosition,
+  targetPosition,
 }) {
+  const { t } = useTranslation();
   const [hover, setHover] = useState(false);
   const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
     targetX,
     targetY,
+    sourcePosition,
+    targetPosition,
     borderRadius: 16,
   });
 
   const branchLabel = data?.branchLabel;
   const displayLabel = branchLabel === 'else'
-    ? 'No'
-    : branchLabel?.startsWith('digit:') ? branchLabel.slice('digit:'.length) : branchLabel || label || '';
-  const isElse = displayLabel === 'No';
+    ? t('ui.condition_no')
+    : branchLabel?.startsWith('digit:') ? branchLabel.slice('digit:'.length) : (branchLabel === 'Yes' ? t('ui.condition_yes') : (branchLabel || label || ''));
+  const isElse = branchLabel === 'else';
 
   const badgeColor = isElse
     ? 'border-slate-200 bg-white text-slate-500'
@@ -66,7 +72,7 @@ export default function ConditionEdge({
               <button
                 type="button"
                 className="ml-0.5 hidden text-current opacity-60 hover:opacity-100 group-hover:inline-flex"
-                title="Delete edge"
+                title={t('ui.delete_edge')}
                 onClick={(e) => {
                   e.stopPropagation();
                   const deleteKey = new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true });

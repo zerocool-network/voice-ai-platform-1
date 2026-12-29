@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Domain\Tenant\Repositories\TenantRepositoryInterface;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Eloquent\Sms\SmsCampaignModel;
+use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Jobs\SendSmsCampaign;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,7 @@ class SmsCampaignController extends Controller
         $recipients = array_values(array_filter($recipients));
 
         if (empty($recipients)) {
-            return redirect()->back()->with('error', 'At least one recipient is required.');
+            return redirect()->back()->with('error', __('ui.flash_recipient_required'));
         }
 
         SmsCampaignModel::create([
@@ -53,7 +54,7 @@ class SmsCampaignController extends Controller
         ]);
 
         return redirect()->route('sms.campaigns.index')
-            ->with('success', 'Campaign created.');
+            ->with('success', __('ui.flash_campaign_created'));
     }
 
     public function send(Request $request, SmsCampaignModel $smsCampaign): RedirectResponse
@@ -63,7 +64,7 @@ class SmsCampaignController extends Controller
         }
 
         if (! in_array($smsCampaign->status, ['draft', 'failed'], true)) {
-            return redirect()->back()->with('error', 'Campaign cannot be sent in its current state.');
+            return redirect()->back()->with('error', __('ui.flash_campaign_invalid_state'));
         }
 
         $tenant = $this->tenantRepository->findById($request->user()->tenant_id);
@@ -71,10 +72,10 @@ class SmsCampaignController extends Controller
 
         $settings = $tenant->settings();
         $accountSid = $settings['twilio_account_sid'] ?? null;
-        $authToken = $settings['twilio_auth_token'] ?? null;
+        $authToken = TenantModel::find($tenant->id())?->twilio_auth_token;
 
         if (empty($accountSid) || empty($authToken)) {
-            return redirect()->back()->with('error', 'Twilio credentials not configured.');
+            return redirect()->back()->with('error', __('ui.flash_twilio_not_configured'));
         }
 
         $smsCampaign->update(['status' => 'sending']);
@@ -82,7 +83,7 @@ class SmsCampaignController extends Controller
         SendSmsCampaign::dispatch($smsCampaign);
 
         return redirect()->route('sms.campaigns.index')
-            ->with('success', 'Campaign sending started.');
+            ->with('success', __('ui.flash_campaign_sending'));
     }
 
     public function destroy(Request $request, SmsCampaignModel $smsCampaign): RedirectResponse
@@ -92,12 +93,12 @@ class SmsCampaignController extends Controller
         }
 
         if ($smsCampaign->status !== 'draft') {
-            return redirect()->back()->with('error', 'Only draft campaigns can be deleted.');
+            return redirect()->back()->with('error', __('ui.flash_only_draft_delete'));
         }
 
         $smsCampaign->delete();
 
         return redirect()->route('sms.campaigns.index')
-            ->with('success', 'Campaign deleted.');
+            ->with('success', __('ui.flash_campaign_deleted'));
     }
 }

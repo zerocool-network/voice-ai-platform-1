@@ -8,6 +8,7 @@ use Database\Factories\CallModelFactory;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -30,7 +31,7 @@ class TranscribeRecordingTest extends TestCase
         $tenant = TenantFactory::new()->create([
             'settings' => [
                 'twilio_account_sid' => 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-                'twilio_auth_token' => 'auth_token',
+                'twilio_auth_token' => Crypt::encryptString('auth_token'),
             ],
         ]);
         $call = CallModelFactory::new()->create([
@@ -101,7 +102,7 @@ class TranscribeRecordingTest extends TestCase
         $tenant = TenantFactory::new()->create([
             'settings' => [
                 'twilio_account_sid' => 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-                'twilio_auth_token' => 'auth_token',
+                'twilio_auth_token' => Crypt::encryptString('auth_token'),
             ],
         ]);
         $call = CallModelFactory::new()->create([
@@ -173,7 +174,7 @@ class TranscribeRecordingTest extends TestCase
         $tenant = TenantFactory::new()->create([
             'settings' => [
                 'twilio_account_sid' => 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-                'twilio_auth_token' => 'auth_token',
+                'twilio_auth_token' => Crypt::encryptString('auth_token'),
             ],
         ]);
         $call = CallModelFactory::new()->create([
@@ -197,7 +198,7 @@ class TranscribeRecordingTest extends TestCase
         $tenant = TenantFactory::new()->create([
             'settings' => [
                 'twilio_account_sid' => 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-                'twilio_auth_token' => 'auth_token',
+                'twilio_auth_token' => Crypt::encryptString('auth_token'),
             ],
         ]);
         $call = CallModelFactory::new()->create([

@@ -66,7 +66,7 @@ class TeamMemberController extends Controller
             ->exists();
 
         if ($existing) {
-            return back()->withErrors(['email' => 'User is already a member.']);
+            return back()->withErrors(['email' => __('ui.flash_already_member')]);
         }
 
         $pending = TenantInvitationModel::where('tenant_id', $tenantId)
@@ -75,7 +75,7 @@ class TeamMemberController extends Controller
             ->exists();
 
         if ($pending) {
-            return back()->withErrors(['email' => 'Invitation already pending for this email.']);
+            return back()->withErrors(['email' => __('ui.flash_invitation_pending')]);
         }
 
         TenantInvitationModel::create([
@@ -100,7 +100,7 @@ class TeamMemberController extends Controller
             'invite',
         );
 
-        return back()->with('success', 'Invitation sent to '.$request->email.'.');
+        return back()->with('success', __('ui.flash_invitation_sent', ['email' => $request->email]));
     }
 
     public function update(Request $request, User $user): RedirectResponse
@@ -132,7 +132,7 @@ class TeamMemberController extends Controller
             'role_change',
         );
 
-        return back()->with('success', 'Member role updated.');
+        return back()->with('success', __('ui.flash_member_role_updated'));
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
@@ -153,7 +153,7 @@ class TeamMemberController extends Controller
             ->withProperties(['user' => $userName])
             ->log(":causer.name eliminó a {$userName} del equipo");
 
-        return back()->with('success', 'Member removed from tenant.');
+        return back()->with('success', __('ui.flash_member_removed'));
     }
 
     public function permissions(Request $request, User $user): JsonResponse

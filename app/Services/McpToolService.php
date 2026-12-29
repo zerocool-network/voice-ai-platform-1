@@ -15,7 +15,7 @@ class McpToolService
     /** @var array<string, Collection<string, Tool>> */
     private array $toolsCache = [];
 
-    /** @return array<int, array{server: string, name: string, title: ?string, description: ?string, inputSchema: array}> */
+    /** @return array<int, array{server: string, name: string, title: ?string, description: ?string, inputSchema: array<string, mixed>}> */
     public function getDispatcherTools(): array
     {
         $all = [];
@@ -57,7 +57,10 @@ class McpToolService
         return $this->toolsCache[$serverName];
     }
 
-    /** @param array<string, mixed> $arguments */
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array{content: array<int, mixed>, isError: bool, text: string}
+     */
     public function callTool(string $serverName, string $toolName, array $arguments = []): array
     {
         try {

@@ -13,6 +13,13 @@ class WebhookStepTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['twilio.webhook_allowed_hosts' => ['example.com']]);
+    }
+
     private function makeFlow(array $steps): Flow
     {
         return new Flow(
@@ -51,6 +58,25 @@ class WebhookStepTest extends TestCase
                 && $request->method() === 'POST'
                 && $request->body() === '{"test":true}';
         });
+    }
+
+    public function test_disallowed_webhook_url_is_not_requested_and_continues(): void
+    {
+        config(['twilio.webhook_allowed_hosts' => ['allowed.example.test']]);
+
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $flow = $this->makeFlow([
+            's1' => ['id' => 's1', 'type' => 'webhook', 'config' => ['url' => 'https://example.com/hook', 'method' => 'POST', 'body' => '{"test":true}'], 'next' => 'hangup'],
+            'hangup' => ['id' => 'hangup', 'type' => 'hangup'],
+        ]);
+        $executor = $this->app->make(FlowExecutor::class);
+        $response = $executor->executeStep('s1', $flow);
+
+        $xml = (string) $response;
+        $this->assertStringContainsString('<Redirect>', $xml);
+        Http::assertNothingSent();
     }
 
     public function test_webhook_step_handles_failure_status(): void

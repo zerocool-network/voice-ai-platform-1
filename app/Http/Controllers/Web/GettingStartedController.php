@@ -67,6 +67,6 @@ class GettingStartedController extends Controller
             ->log(':causer.name completó el asistente de configuración');
 
         return redirect()->route('dashboard')
-            ->with('message', 'You are all set! Start building your voice flows.');
+            ->with('message', __('ui.flash_all_set'));
     }
 }

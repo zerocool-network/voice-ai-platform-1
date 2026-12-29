@@ -6,8 +6,10 @@ use App\Infrastructure\Persistence\Eloquent\ElevenLabs\ElevenLabsAgentModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Models\User;
 use Database\Factories\TenantFactory;
+use Database\Seeders\LanguageLinesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -82,7 +84,7 @@ class ElevenLabsAgentPageTest extends TestCase
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -104,6 +106,38 @@ class ElevenLabsAgentPageTest extends TestCase
         $this->assertEquals('agent_987', $agent->elevenlabs_agent_id);
     }
 
+    public function test_agent_requests_send_the_decrypted_api_key(): void
+    {
+        $tenant = TenantModel::find($this->user->tenant_id);
+        $tenant->setElevenLabsApiKey('test-key-123');
+        $tenant->save();
+        $agent = ElevenLabsAgentModel::create([
+            'tenant_id' => $tenant->id,
+            'name' => 'Agent',
+            'elevenlabs_agent_id' => 'agent_123',
+            'config' => [],
+        ]);
+
+        Http::fake(['api.elevenlabs.io/*' => Http::response([
+            'agent_id' => 'agent_new',
+            'agents' => [],
+            'documents' => [],
+            'signed_url' => 'wss://example.test',
+        ])]);
+
+        $this->actingAs($this->user);
+        $this->post('/settings/agents', ['name' => 'New'])->assertRedirect();
+        $this->patch("/settings/agents/{$agent->id}", ['name' => 'Renamed'])->assertRedirect();
+        $this->post(route('settings.agents.sync'))->assertRedirect();
+        $this->postJson(route('settings.agents.signed-url', $agent->id))->assertOk();
+        $this->delete("/settings/agents/{$agent->id}")->assertRedirect();
+
+        $this->assertCount(5, Http::recorded());
+        foreach (Http::recorded() as [$sent]) {
+            $this->assertSame(['test-key-123'], $sent->header('xi-api-key'), $sent->method().' '.$sent->url());
+        }
+    }
+
     public function test_update_agent(): void
     {
         $agent = ElevenLabsAgentModel::create([
@@ -115,7 +149,7 @@ class ElevenLabsAgentPageTest extends TestCase
 
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -158,7 +192,7 @@ class ElevenLabsAgentPageTest extends TestCase
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -190,7 +224,7 @@ class ElevenLabsAgentPageTest extends TestCase
 
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -219,7 +253,7 @@ class ElevenLabsAgentPageTest extends TestCase
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -285,7 +319,7 @@ class ElevenLabsAgentPageTest extends TestCase
 
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -317,7 +351,7 @@ class ElevenLabsAgentPageTest extends TestCase
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -333,7 +367,7 @@ class ElevenLabsAgentPageTest extends TestCase
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -370,7 +404,7 @@ class ElevenLabsAgentPageTest extends TestCase
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -394,11 +428,22 @@ class ElevenLabsAgentPageTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_knowledge_base_index_returns_spanish_missing_key_message(): void
+    {
+        (new LanguageLinesSeeder)->run();
+
+        $this->actingAs($this->user)
+            ->withSession(['locale' => 'es'])
+            ->getJson('/settings/agents/knowledge-base')
+            ->assertStatus(422)
+            ->assertJsonPath('message', trans('ui.flash_configure_elevenlabs', [], 'es'));
+    }
+
     public function test_knowledge_base_store_url_creates_document(): void
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -417,7 +462,7 @@ class ElevenLabsAgentPageTest extends TestCase
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([
@@ -436,7 +481,7 @@ class ElevenLabsAgentPageTest extends TestCase
     {
         $tenant = TenantModel::find($this->user->tenant_id);
         $tenant->update(['settings' => array_merge($tenant->settings ?? [], [
-            'elevenlabs_api_key' => 'test-key-123',
+            'elevenlabs_api_key' => Crypt::encryptString('test-key-123'),
         ])]);
 
         Http::fake([

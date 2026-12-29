@@ -3,10 +3,12 @@ import { Head } from '@inertiajs/react';
 import { login, register } from '@/routes';
 import { Button } from '@/Components/catalyst/button';
 import { Badge } from '@/Components/catalyst/badge';
+import LanguageSwitcher from '@/Components/LanguageSwitcher';
+import { useTranslation } from '@/hooks/useTranslation';
 import {
   GitBranch, Mic, Radio, MessageCircle, FileText, BarChart3,
   Check, ArrowRight, Menu, X, Rocket, Eye, Layers, Building2,
-  Store, Sparkles, Shield, Zap, Globe, Cpu, ChevronDown,
+  Store, Shield, Zap, Globe, Cpu, ChevronDown,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -65,53 +67,12 @@ function GlowCard({ children, className = '' }) {
   );
 }
 
-const navItems = ['Platform', 'How It Works', 'Features', 'Pricing', 'FAQ'];
-const sectionIds = {
-  platform: 'platform', 'how it works': 'how-it-works', features: 'features',
-  pricing: 'pricing', faq: 'faq',
-};
-
-const platformCards = [
-  { icon: Layers, title: 'SaaS Teams', text: 'Embed voice AI into your product. REST API, embeddable widgets, usage-based pricing. Ship voice features without hiring VoIP engineers.', tags: ['REST API', 'Embeddable widget', 'Usage-based pricing', 'Multi-tenant'] },
-  { icon: Building2, title: 'Enterprise', text: 'White-label everything — domains, branding, voice personality. Visual flow builder, CRM integration, enterprise compliance.', tags: ['White-label', 'Custom domain', 'SLA 99.9%', 'SOC 2 / HIPAA'] },
-  { icon: Store, title: 'SMB', text: 'Launch an AI phone agent in minutes. No telephony infrastructure needed. Connect your number, pick a flow template, go live.', tags: ['Quick setup', 'Flow templates', 'Pay-as-you-go', 'Email support'] },
-];
-
-const steps = [
-  { icon: GitBranch, title: 'Build Flow', text: 'Drag and drop steps in the visual editor — say, ask, LLM, condition, transfer. Mustache templates for dynamic context.' },
-  { icon: Rocket, title: 'Deploy', text: 'Connect a Twilio number or SIP trunk in one click. WebSocket streaming, audio codec conversion, and call tracking.' },
-  { icon: Eye, title: 'Monitor', text: 'Watch calls live with streaming transcripts. Post-call analytics, quality scoring, and full audit trail.' },
-];
-
-const features = [
-  { icon: GitBranch, title: 'Visual Flow Builder', text: 'Drag-and-drop step editor with real-time validation, versioned configs, and publish workflow.' },
-  { icon: Mic, title: 'AI Voice Synthesis', text: 'ElevenLabs ultra-realistic voices with sub-300ms streaming latency. Per-flow voice configuration.' },
-  { icon: Radio, title: 'Real-time Monitoring', text: 'Live call tracking via Reverb WebSockets. Streaming transcripts and agent state visibility.' },
-  { icon: MessageCircle, title: 'SMS + WhatsApp', text: 'Multi-channel messaging on the same platform. Trigger flows from SMS, send follow-ups.' },
-  { icon: FileText, title: 'Knowledge Base RAG', text: 'Upload documents as agent knowledge. Retrieval-augmented generation for accurate, grounded responses.' },
-  { icon: BarChart3, title: 'Analytics + Insights', text: 'Call volume trends, duration analysis, completion rates. Exportable reports and dashboards.' },
-];
-
-const tiers = [
-  { name: 'Free', price: '$0.08', unit: '/min', features: ['1 phone number', '5 flows', 'Deepgram STT + OpenAI LLM', 'Real-time monitoring', 'Email support'], cta: 'Start Free', highlighted: false },
-  { name: 'Pro', price: '$0.05', unit: '/min', features: ['10 phone numbers', 'Unlimited flows', 'ElevenLabs TTS', 'Custom LLM support', 'Priority support', 'SSO + RBAC'], cta: 'Start Free Trial', highlighted: true },
-  { name: 'Enterprise', price: 'Custom', unit: '', features: ['Unlimited numbers', 'White-label + custom domain', 'Multi-tenant', 'SLA 99.9%', 'Dedicated engineer', 'SOC 2 / HIPAA'], cta: 'Contact Sales', highlighted: false },
-];
-
-const faqs = [
-  { q: 'What telephony providers do you support?', a: 'ZeroVoice integrates with Twilio SIP and PSTN. Inbound calls connect via Media Streams WebSocket. Additional providers available per tenant.' },
-  { q: 'Can I use my own LLM?', a: 'Yes. Supports OpenAI GPT-4o by default, plus any OpenAI-compatible provider — Anthropic Claude, Llama, others. Configurable per flow with custom system prompts.' },
-  { q: 'Is it white-label?', a: 'Enterprise plans include custom domains, branding (logo, colors, favicon), and isolated auth per tenant. Your clients see your brand, not ours.' },
-  { q: 'How fast can I deploy?', a: 'Basic voice agent live in minutes via Quickstart. Production with custom flows typically takes 2–4 weeks.' },
-  { q: 'Do you offer on-premise?', a: 'Yes — available for Enterprise plans. Deploy behind your firewall with full data isolation and air-gapped operation.' },
-  { q: 'What compliance certifications?', a: 'SOC 2 Type II in progress. HIPAA-ready architecture. BAA for Enterprise. GDPR-compliant by design.' },
-];
-
-const stats = [
-  { icon: Zap, value: '99.9%', label: 'Uptime SLA' },
-  { icon: Globe, value: '30+', label: 'Countries' },
-  { icon: Shield, value: 'SOC 2', label: 'In Progress' },
-  { icon: Cpu, value: '<300ms', label: 'Voice Latency' },
+const NAV_ITEMS = [
+  { id: 'platform', labelKey: 'ui.welcome_nav_platform' },
+  { id: 'how-it-works', labelKey: 'ui.welcome_nav_how' },
+  { id: 'features', labelKey: 'ui.welcome_nav_features' },
+  { id: 'pricing', labelKey: 'ui.welcome_nav_pricing' },
+  { id: 'faq', labelKey: 'ui.welcome_nav_faq' },
 ];
 
 function SectionHeading({ label, title, subtitle }) {
@@ -125,9 +86,53 @@ function SectionHeading({ label, title, subtitle }) {
 }
 
 export default function Welcome({ canLogin, canRegister }) {
+  const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
+
+  const platformCards = [
+    { icon: Layers, title: t('ui.welcome_saas_title'), text: t('ui.welcome_saas_text'), tags: [t('ui.welcome_saas_tag_api'), t('ui.welcome_saas_tag_widget'), t('ui.welcome_saas_tag_usage'), t('ui.welcome_saas_tag_tenant')] },
+    { icon: Building2, title: t('ui.welcome_enterprise_title'), text: t('ui.welcome_enterprise_text'), tags: [t('ui.welcome_enterprise_tag_wl'), t('ui.welcome_enterprise_tag_domain'), t('ui.welcome_enterprise_tag_sla'), t('ui.welcome_enterprise_tag_soc')] },
+    { icon: Store, title: t('ui.welcome_smb_title'), text: t('ui.welcome_smb_text'), tags: [t('ui.welcome_smb_tag_setup'), t('ui.welcome_smb_tag_templates'), t('ui.welcome_smb_tag_pay'), t('ui.welcome_smb_tag_email')] },
+  ];
+
+  const steps = [
+    { icon: GitBranch, title: t('ui.welcome_step_build_title'), text: t('ui.welcome_step_build_text') },
+    { icon: Rocket, title: t('ui.welcome_step_deploy_title'), text: t('ui.welcome_step_deploy_text') },
+    { icon: Eye, title: t('ui.welcome_step_monitor_title'), text: t('ui.welcome_step_monitor_text') },
+  ];
+
+  const features = [
+    { icon: GitBranch, title: t('ui.welcome_feat_builder_title'), text: t('ui.welcome_feat_builder_text') },
+    { icon: Mic, title: t('ui.welcome_feat_voice_title'), text: t('ui.welcome_feat_voice_text') },
+    { icon: Radio, title: t('ui.welcome_feat_monitor_title'), text: t('ui.welcome_feat_monitor_text') },
+    { icon: MessageCircle, title: t('ui.welcome_feat_sms_title'), text: t('ui.welcome_feat_sms_text') },
+    { icon: FileText, title: t('ui.welcome_feat_kb_title'), text: t('ui.welcome_feat_kb_text') },
+    { icon: BarChart3, title: t('ui.welcome_feat_analytics_title'), text: t('ui.welcome_feat_analytics_text') },
+  ];
+
+  const tiers = [
+    { name: t('ui.welcome_tier_free'), price: '$0.08', unit: '/min', features: [t('ui.welcome_free_f1'), t('ui.welcome_free_f2'), t('ui.welcome_free_f3'), t('ui.welcome_free_f4'), t('ui.welcome_free_f5')], cta: t('ui.welcome_free_cta'), highlighted: false },
+    { name: t('ui.welcome_tier_pro'), price: '$0.05', unit: '/min', features: [t('ui.welcome_pro_f1'), t('ui.welcome_pro_f2'), t('ui.welcome_pro_f3'), t('ui.welcome_pro_f4'), t('ui.welcome_pro_f5'), t('ui.welcome_pro_f6')], cta: t('ui.welcome_pro_cta'), highlighted: true },
+    { name: t('ui.welcome_tier_enterprise'), price: t('ui.welcome_tier_custom'), unit: '', features: [t('ui.welcome_ent_f1'), t('ui.welcome_ent_f2'), t('ui.welcome_ent_f3'), t('ui.welcome_ent_f4'), t('ui.welcome_ent_f5'), t('ui.welcome_ent_f6')], cta: t('ui.welcome_ent_cta'), highlighted: false },
+  ];
+
+  const faqs = [
+    { q: t('ui.welcome_faq1_q'), a: t('ui.welcome_faq1_a') },
+    { q: t('ui.welcome_faq2_q'), a: t('ui.welcome_faq2_a') },
+    { q: t('ui.welcome_faq3_q'), a: t('ui.welcome_faq3_a') },
+    { q: t('ui.welcome_faq4_q'), a: t('ui.welcome_faq4_a') },
+    { q: t('ui.welcome_faq5_q'), a: t('ui.welcome_faq5_a') },
+    { q: t('ui.welcome_faq6_q'), a: t('ui.welcome_faq6_a') },
+  ];
+
+  const stats = [
+    { icon: Zap, value: '99.9%', label: t('ui.welcome_stat_uptime') },
+    { icon: Globe, value: '30+', label: t('ui.welcome_stat_countries') },
+    { icon: Shield, value: 'SOC 2', label: t('ui.welcome_stat_soc') },
+    { icon: Cpu, value: '<300ms', label: t('ui.welcome_stat_latency') },
+  ];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
@@ -135,15 +140,16 @@ export default function Welcome({ canLogin, canRegister }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const scrollTo = useCallback((label) => {
+  const scrollTo = useCallback((id) => {
     setMobileOpen(false);
-    const id = sectionIds[label.toLowerCase()];
-    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    if (id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, []);
 
   return (
     <div className="bg-zinc-950 font-sans text-zinc-100 antialiased selection:bg-indigo-500/30">
-      <Head title="ZeroVoice — White-label Voice AI for BPOs and SaaS Teams" />
+      <Head title={t('ui.welcome_head')} />
       <Waveform />
 
       <nav className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${scrolled ? 'border-b border-white/10 bg-zinc-950/80 shadow-lg shadow-black/20 backdrop-blur-2xl' : 'border-transparent bg-transparent'}`}>
@@ -165,30 +171,34 @@ export default function Welcome({ canLogin, canRegister }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
-            {navItems.map((item) => (
+            {NAV_ITEMS.map((item) => (
               <button
-                key={item}
-                onClick={() => scrollTo(item)}
+                key={item.id}
+                onClick={() => scrollTo(item.id)}
                 className="text-sm text-zinc-400 transition hover:text-white"
               >
-                {item}
+                {t(item.labelKey)}
               </button>
             ))}
+            <LanguageSwitcher variant="dark" />
             {canLogin && (
               <Button href={login().url} plain className="text-sm text-zinc-400 hover:text-white">
-                Log in
+                {t('ui.welcome_login')}
               </Button>
             )}
             {canRegister && (
               <Button href={register().url} color="dark">
-                Start building
+                {t('ui.welcome_start_building')}
               </Button>
             )}
           </motion.div>
 
-          <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2 lg:hidden">
-            {mobileOpen ? <X className="h-6 w-6 text-zinc-400" /> : <Menu className="h-6 w-6 text-zinc-400" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <LanguageSwitcher variant="dark" />
+            <button onClick={() => setMobileOpen(!mobileOpen)} className="p-2">
+              {mobileOpen ? <X className="h-6 w-6 text-zinc-400" /> : <Menu className="h-6 w-6 text-zinc-400" />}
+            </button>
+          </div>
         </div>
 
         <AnimatePresence>
@@ -200,23 +210,23 @@ export default function Welcome({ canLogin, canRegister }) {
               className="overflow-hidden border-t border-white/10 bg-zinc-950/95 backdrop-blur-xl"
             >
               <div className="flex flex-col gap-3 px-4 pb-6 pt-4">
-                {navItems.map((item) => (
+                {NAV_ITEMS.map((item) => (
                   <button
-                    key={item}
-                    onClick={() => scrollTo(item)}
+                    key={item.id}
+                    onClick={() => scrollTo(item.id)}
                     className="text-left text-sm text-zinc-400"
                   >
-                    {item}
+                    {t(item.labelKey)}
                   </button>
                 ))}
                 {canLogin && (
                   <Button href={login().url} plain className="justify-start text-sm text-zinc-400">
-                    Log in
+                    {t('ui.welcome_login')}
                   </Button>
                 )}
                 {canRegister && (
                   <Button href={register().url} color="dark" className="justify-center">
-                    Start building
+                    {t('ui.welcome_start_building')}
                   </Button>
                 )}
               </div>
@@ -243,7 +253,7 @@ export default function Welcome({ canLogin, canRegister }) {
                     <span className="absolute inline-flex h-2 w-2 animate-ping rounded-full bg-indigo-400 opacity-75" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-500" />
                   </span>
-                  B2B Voice AI Platform
+                  {t('ui.welcome_eyebrow')}
                 </span>
               </span>
             </motion.div>
@@ -253,11 +263,11 @@ export default function Welcome({ canLogin, canRegister }) {
               variants={itemVariants}
             >
               <span className="bg-gradient-to-b from-white via-white to-zinc-400 bg-clip-text text-transparent">
-                White-label voice AI for
+                {t('ui.welcome_hero_lead')}
               </span>
               <br />
               <span className="bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
-                BPOs and SaaS teams
+                {t('ui.welcome_hero_accent')}
               </span>
             </motion.h1>
 
@@ -265,8 +275,7 @@ export default function Welcome({ canLogin, canRegister }) {
               className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-zinc-400"
               variants={itemVariants}
             >
-              Deploy intelligent voice agents under your brand. Connect any phone number,
-              build flows visually, and go live in days — not months.
+              {t('ui.welcome_hero_body')}
             </motion.p>
 
             <motion.div
@@ -275,11 +284,11 @@ export default function Welcome({ canLogin, canRegister }) {
             >
               {canRegister && (
                 <Button href={register().url} color="dark">
-                  Start Free <ArrowRight className="ml-2 size-4" />
+                  {t('ui.welcome_start_free')} <ArrowRight className="ml-2 size-4" />
                 </Button>
               )}
               <Button href="#pricing" outline>
-                View Pricing
+                {t('ui.welcome_view_pricing')}
               </Button>
             </motion.div>
 
@@ -287,7 +296,7 @@ export default function Welcome({ canLogin, canRegister }) {
               className="mt-6 text-xs text-zinc-500"
               variants={itemVariants}
             >
-              No credit card required · Zero to live call in minutes
+              {t('ui.welcome_no_card')}
             </motion.p>
 
             <motion.div
@@ -319,9 +328,9 @@ export default function Welcome({ canLogin, canRegister }) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,oklch(0.511_0.262_276.966/0.04),transparent_70%)]" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            label="Platform"
-            title="Built for every team"
-            subtitle="Whether you're embedding voice into your SaaS, running BPO operations, or just getting started."
+            label={t('ui.welcome_platform_label')}
+            title={t('ui.welcome_platform_title')}
+            subtitle={t('ui.welcome_platform_subtitle')}
           />
           <motion.div className="mt-16 grid gap-6 lg:grid-cols-3" variants={containerVariants}>
             {platformCards.map((p) => (
@@ -359,9 +368,9 @@ export default function Welcome({ canLogin, canRegister }) {
       >
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            label="How It Works"
-            title="From zero to live call"
-            subtitle="No telephony experience needed. Just connect, configure, and deploy."
+            label={t('ui.welcome_how_label')}
+            title={t('ui.welcome_how_title')}
+            subtitle={t('ui.welcome_how_subtitle')}
           />
           <motion.div className="mt-16 grid gap-8 sm:grid-cols-3" variants={containerVariants}>
             {steps.map((s, i) => (
@@ -394,9 +403,9 @@ export default function Welcome({ canLogin, canRegister }) {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.511_0.262_276.966/0.03),transparent_70%)]" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            label="Features"
-            title="Everything you need to ship voice"
-            subtitle="Every component swappable. Change STT, LLM, or TTS providers per flow."
+            label={t('ui.welcome_features_label')}
+            title={t('ui.welcome_features_title')}
+            subtitle={t('ui.welcome_features_subtitle')}
           />
           <motion.div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" variants={containerVariants}>
             {features.map((f) => (
@@ -408,7 +417,7 @@ export default function Welcome({ canLogin, canRegister }) {
                   <h3 className="mt-4 text-base font-semibold text-white">{f.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-zinc-400">{f.text}</p>
                   <div className="mt-4 flex items-center gap-1 text-xs font-medium text-indigo-400 opacity-0 transition group-hover:opacity-100">
-                    Learn more <ArrowRight className="size-3" />
+                    {t('ui.welcome_learn_more')} <ArrowRight className="size-3" />
                   </div>
                 </GlowCard>
               </motion.div>
@@ -427,9 +436,9 @@ export default function Welcome({ canLogin, canRegister }) {
       >
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            label="Pricing"
-            title="Transparent per-minute pricing"
-            subtitle="One price covers telephony, STT, LLM, and TTS. No hidden fees."
+            label={t('ui.welcome_pricing_label')}
+            title={t('ui.welcome_pricing_title')}
+            subtitle={t('ui.welcome_pricing_subtitle')}
           />
           <motion.div className="mt-16 grid gap-8 lg:grid-cols-3" variants={containerVariants}>
             {tiers.map((tier) => (
@@ -445,7 +454,7 @@ export default function Welcome({ canLogin, canRegister }) {
                     <>
                       <div className="absolute -inset-px -z-10 rounded-2xl bg-gradient-to-b from-indigo-500/20 via-transparent to-transparent opacity-50" />
                       <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-1 text-xs font-semibold text-white shadow-lg shadow-indigo-500/25">
-                        Most popular
+                        {t('ui.welcome_tier_popular')}
                       </span>
                     </>
                   )}
@@ -456,7 +465,7 @@ export default function Welcome({ canLogin, canRegister }) {
                     </span>
                     {tier.unit && <span className="ml-1 text-sm text-zinc-500">{tier.unit}</span>}
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500">Includes STT + LLM + TTS</p>
+                  <p className="mt-1 text-xs text-zinc-500">{t('ui.welcome_tier_includes')}</p>
                   <ul className="mt-8 space-y-3">
                     {tier.features.map((f) => (
                       <li key={f} className="flex items-center gap-3 text-sm text-zinc-400">
@@ -489,9 +498,9 @@ export default function Welcome({ canLogin, canRegister }) {
       >
         <div className="relative mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <motion.div className="text-center" variants={itemVariants}>
-            <Badge color="indigo">FAQ</Badge>
+            <Badge color="indigo">{t('ui.welcome_nav_faq')}</Badge>
             <h2 className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
-              Frequently asked questions
+              {t('ui.welcome_faq_title')}
             </h2>
           </motion.div>
           <motion.div className="mt-12 space-y-3" variants={containerVariants}>
@@ -546,26 +555,26 @@ export default function Welcome({ canLogin, canRegister }) {
             className="font-display text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl"
             variants={itemVariants}
           >
-            Ready to deploy your{' '}
+            {t('ui.welcome_cta_lead')}{' '}
             <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
-              first voice agent
+              {t('ui.welcome_cta_accent')}
             </span>
             ?
           </motion.h2>
           <motion.p className="mt-4 text-zinc-400" variants={itemVariants}>
-            No credit card required. Zero to live call in minutes.
+            {t('ui.welcome_cta_body')}
           </motion.p>
           <motion.div className="mt-10 flex flex-wrap justify-center gap-4" variants={itemVariants}>
             {canRegister && (
               <Button href={register().url} color="dark">
-                Get started free <ArrowRight className="ml-2 size-4" />
+                {t('ui.welcome_get_started')} <ArrowRight className="ml-2 size-4" />
               </Button>
             )}
             <a
               href="#pricing"
               className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-6 py-3 text-sm font-semibold text-zinc-300 shadow-lg backdrop-blur-sm transition hover:border-white/20 hover:text-white"
             >
-              View pricing
+              {t('ui.welcome_view_pricing_lower')}
             </a>
           </motion.div>
         </div>
@@ -578,22 +587,22 @@ export default function Welcome({ canLogin, canRegister }) {
             <span className="text-white">Voice</span>
           </a>
           <div className="flex flex-wrap justify-center gap-6 text-sm text-zinc-500">
-            {navItems.map((item) => (
+            {NAV_ITEMS.map((item) => (
               <button
-                key={item}
-                onClick={() => scrollTo(item)}
+                key={item.id}
+                onClick={() => scrollTo(item.id)}
                 className="transition hover:text-zinc-300"
               >
-                {item}
+                {t(item.labelKey)}
               </button>
             ))}
             {canLogin && (
               <a href={login().url} className="transition hover:text-zinc-300">
-                Log in
+                {t('ui.welcome_login')}
               </a>
             )}
           </div>
-          <p className="text-sm text-zinc-600">&copy; {new Date().getFullYear()} ZeroVoice. All rights reserved.</p>
+          <p className="text-sm text-zinc-600">&copy; {new Date().getFullYear()} ZeroVoice. {t('ui.welcome_rights')}</p>
         </div>
       </footer>
     </div>

@@ -10,6 +10,7 @@ use App\Application\Flow\Services\TwilioPublicUrl;
 use App\Application\Webhook\Services\WebhookDispatcher;
 use App\Domain\Call\Repositories\CallRepositoryInterface;
 use App\Domain\Flow\Repositories\FlowRepositoryInterface;
+use App\Domain\Flow\Services\PromptInputCapture;
 use App\Events\CallUpdated;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
@@ -34,6 +35,7 @@ class WebhookController extends Controller
         private readonly WebhookDispatcher $webhookDispatcher,
         private readonly UsageTrackingService $usageTracker,
         private readonly ConsumptionRecorder $consumptionRecorder,
+        private readonly PromptInputCapture $promptInputCapture,
     ) {}
 
     public function inbound(Request $request): Response
@@ -75,7 +77,7 @@ class WebhookController extends Controller
             }
 
             $startStep = $flow->config()->startStep();
-            $twiml = $this->flowExecutor->executeStep($startStep, $flow, $call);
+            $twiml = $this->flowExecutor->executeStepXml($startStep, $flow, $call);
             $this->callRepository->save($call);
 
             return $this->toResponse($twiml);
@@ -130,17 +132,7 @@ class WebhookController extends Controller
 
             $digits = $request->input('Digits');
             $speech = $request->input('SpeechResult');
-            $variables = $call->context();
-
-            if ($digits !== null && $digits !== '') {
-                $variables['digits'] = $digits;
-                $variables['input'] = $digits;
-            }
-
-            if ($speech !== null && $speech !== '') {
-                $variables['speech'] = $speech;
-                $variables['input'] = $speech;
-            }
+            $variables = $this->promptInputCapture->capture($currentStep, $digits, $speech, $call->context());
 
             $call->setContext($variables);
             $this->callRepository->save($call);
@@ -160,7 +152,7 @@ class WebhookController extends Controller
             $call->setCurrentStep($nextStepId);
             $this->callRepository->save($call);
 
-            $twiml = $this->flowExecutor->executeStep($nextStepId, $flow, $call);
+            $twiml = $this->flowExecutor->executeStepXml($nextStepId, $flow, $call);
             $this->callRepository->save($call);
 
             return $this->toResponse($twiml);
@@ -285,6 +277,7 @@ class WebhookController extends Controller
             activity()
                 ->event('consent_granted')
                 ->withProperties([
+                    'tenant_id' => $tenantModel?->id,
                     'caller' => $request->input('From'),
                     'call_sid' => $request->input('CallSid'),
                 ])
@@ -300,7 +293,7 @@ class WebhookController extends Controller
             }
 
             $startStep = $flow->config()->startStep();
-            $twiml = $this->flowExecutor->executeStep($startStep, $flow, $call);
+            $twiml = $this->flowExecutor->executeStepXml($startStep, $flow, $call);
             $this->callRepository->save($call);
 
             return $this->toResponse($twiml);
@@ -309,6 +302,7 @@ class WebhookController extends Controller
         activity()
             ->event('consent_declined')
             ->withProperties([
+                'tenant_id' => $tenantModel?->id,
                 'caller' => $request->input('From'),
                 'call_sid' => $request->input('CallSid'),
             ])
@@ -404,13 +398,13 @@ class WebhookController extends Controller
             }
         }
 
-        $settings = $tenantModel?->settings ?? [];
+        $settings = $tenantModel->settings ?? [];
         $tenantLang = $settings['default_language'] ?? null;
 
         return FlowSpeechLocale::bcp47(is_string($tenantLang) ? $tenantLang : null);
     }
 
-    private function toResponse(VoiceResponse $response): Response
+    private function toResponse(VoiceResponse|string $response): Response
     {
         // Twilio 12100: no leading whitespace before <?xml
         return response(ltrim((string) $response))->header('Content-Type', 'text/xml');

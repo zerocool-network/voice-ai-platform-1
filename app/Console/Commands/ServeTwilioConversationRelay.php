@@ -5,9 +5,9 @@ namespace App\Console\Commands;
 use App\Application\Flow\Services\ConversationRelayDisconnect;
 use App\Application\Flow\Services\ConversationRelayHandler;
 use App\Application\Flow\Services\ConversationRelayUrl;
+use App\Application\Flow\Services\TwilioSignedConversationRelayServer;
 use Illuminate\Console\Command;
 use WebSocket\ConnectionException;
-use WebSocket\Server;
 
 class ServeTwilioConversationRelay extends Command
 {
@@ -27,7 +27,7 @@ class ServeTwilioConversationRelay extends Command
 
         // Do not set textalk "timeout": it also stream_set_timeout()s the active
         // socket and can drop live Twilio sessions after idle silence (error 64105).
-        $server = new Server([
+        $server = new TwilioSignedConversationRelayServer([
             'port' => $port,
         ]);
 
@@ -36,7 +36,7 @@ class ServeTwilioConversationRelay extends Command
             $sawTwilioMessage = false;
 
             try {
-                while (true) {
+                for (; ;) {
                     $raw = $server->receive();
 
                     if (! is_string($raw) || $raw === '') {

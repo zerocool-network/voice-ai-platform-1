@@ -5,7 +5,7 @@ import { ArrowUpRight, Inbox } from 'lucide-react'
  * Mission Control DataTable — column-driven list UI with i18n-ready headers.
  *
  * Column shape:
- *   { id, header, cell: (row) => ReactNode, className?, headerClassName?, meta?: { mono?: boolean, align?: 'left'|'right' } }
+ *   { id, header, cell: (row) => ReactNode, className?, headerClassName?, meta?: { mono?: boolean, align?: 'left'|'right', wrap?: boolean } }
  */
 export default function DataTable({
     columns = [],
@@ -49,7 +49,7 @@ export default function DataTable({
                 />
             ) : (
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[720px] table-fixed text-left text-[13px] text-slate-900 sm:table-auto">
+                    <table className="w-full text-left text-[13px] text-slate-900">
                         <thead>
                             <tr className="border-b border-slate-200/80 bg-slate-50/90">
                                 {columns.map((col, i) => {
@@ -84,12 +84,13 @@ export default function DataTable({
                                             {columns.map((col, i) => {
                                                 const align = col.meta?.align === 'right' ? 'text-right' : 'text-left'
                                                 const mono = col.meta?.mono ? 'font-mono text-[12px] tabular-nums' : ''
+                                                const wrap = col.meta?.wrap ? 'min-w-[12rem] sm:min-w-0' : 'max-sm:whitespace-nowrap'
                                                 const edge =
                                                     i === 0 ? 'pl-5 sm:pl-6' : i === lastIdx ? 'pr-5 sm:pr-6' : ''
                                                 return (
                                                     <td
                                                         key={col.id}
-                                                        className={`px-4 ${cellY} align-middle ${align} ${mono} ${edge} ${col.className ?? ''}`}
+                                                        className={`px-4 ${cellY} align-middle ${align} ${mono} ${wrap} ${edge} ${col.className ?? ''}`}
                                                     >
                                                         {col.cell(row)}
                                                     </td>

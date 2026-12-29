@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:22
+* @see app/Http/Controllers/Api/FlowController.php:27
 * @route '/api/v1/flows'
 */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:22
+* @see app/Http/Controllers/Api/FlowController.php:27
 * @route '/api/v1/flows'
 */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:22
+* @see app/Http/Controllers/Api/FlowController.php:27
 * @route '/api/v1/flows'
 */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::index
-* @see app/Http/Controllers/Api/FlowController.php:22
+* @see app/Http/Controllers/Api/FlowController.php:27
 * @route '/api/v1/flows'
 */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:30
+* @see app/Http/Controllers/Api/FlowController.php:35
 * @route '/api/v1/flows'
 */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -60,7 +60,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:30
+* @see app/Http/Controllers/Api/FlowController.php:35
 * @route '/api/v1/flows'
 */
 store.url = (options?: RouteQueryOptions) => {
@@ -69,7 +69,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::store
-* @see app/Http/Controllers/Api/FlowController.php:30
+* @see app/Http/Controllers/Api/FlowController.php:35
 * @route '/api/v1/flows'
 */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -79,7 +79,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:59
+* @see app/Http/Controllers/Api/FlowController.php:69
 * @route '/api/v1/flows/{flow}'
 */
 export const show = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:59
+* @see app/Http/Controllers/Api/FlowController.php:69
 * @route '/api/v1/flows/{flow}'
 */
 show.url = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -121,7 +121,7 @@ show.url = (args: { flow: string | number } | [flow: string | number ] | string 
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:59
+* @see app/Http/Controllers/Api/FlowController.php:69
 * @route '/api/v1/flows/{flow}'
 */
 show.get = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -131,7 +131,7 @@ show.get = (args: { flow: string | number } | [flow: string | number ] | string 
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::show
-* @see app/Http/Controllers/Api/FlowController.php:59
+* @see app/Http/Controllers/Api/FlowController.php:69
 * @route '/api/v1/flows/{flow}'
 */
 show.head = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -141,7 +141,7 @@ show.head = (args: { flow: string | number } | [flow: string | number ] | string
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:70
+* @see app/Http/Controllers/Api/FlowController.php:80
 * @route '/api/v1/flows/{flow}'
 */
 export const update = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -156,7 +156,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:70
+* @see app/Http/Controllers/Api/FlowController.php:80
 * @route '/api/v1/flows/{flow}'
 */
 update.url = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -183,7 +183,7 @@ update.url = (args: { flow: string | number } | [flow: string | number ] | strin
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:70
+* @see app/Http/Controllers/Api/FlowController.php:80
 * @route '/api/v1/flows/{flow}'
 */
 update.put = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -193,7 +193,7 @@ update.put = (args: { flow: string | number } | [flow: string | number ] | strin
 
 /**
 * @see \App\Http\Controllers\Api\FlowController::update
-* @see app/Http/Controllers/Api/FlowController.php:70
+* @see app/Http/Controllers/Api/FlowController.php:80
 * @route '/api/v1/flows/{flow}'
 */
 update.patch = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({

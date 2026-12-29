@@ -150,6 +150,33 @@ class WebhookFlowTest extends TestCase
         ]);
     }
 
+    public function test_analyze_with_successor_only_redirects(): void
+    {
+        $flow = FlowModelFactory::new()
+            ->withPhone('+14155550099')
+            ->create([
+                'tenant_id' => $this->flow->tenant_id,
+                'config' => [
+                    'start_step' => 'analyze',
+                    'steps' => [
+                        'analyze' => ['id' => 'analyze', 'type' => 'analyze', 'config' => [], 'next' => 'hangup'],
+                        'hangup' => ['id' => 'hangup', 'type' => 'hangup'],
+                    ],
+                ],
+            ]);
+
+        $response = $this->post('/twilio/inbound', [
+            'CallSid' => 'CA'.str_repeat('1', 32),
+            'From' => '+15551234567',
+            'To' => '+14155550099',
+        ]);
+
+        $response->assertOk();
+        $response->assertSee('<Redirect>'.TwilioPublicUrl::to('/twilio/step').'</Redirect>', false);
+        $response->assertDontSee('<Say', false);
+        $this->assertNotNull($flow->id);
+    }
+
     public function test_step_advances_to_hangup(): void
     {
         $callSid = 'CA'.str_repeat('f', 32);

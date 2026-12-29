@@ -73,6 +73,6 @@ class ApiTokenController extends Controller
             ->log(":causer.name revocó el token «{$name}»");
 
         return redirect()->route('api-tokens.index')
-            ->with('success', 'Token revoked.');
+            ->with('success', __('ui.flash_token_revoked'));
     }
 }

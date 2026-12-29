@@ -121,7 +121,7 @@ export default function Index({ twilioConnected, elevenlabsConnected, hasPhone, 
 
             <div className="w-full max-w-lg">
                 <div className="mb-8 text-center">
-                    <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{t('ui.getting_started_title')}</h1>
+                    <h1 className="break-words text-xl font-semibold tracking-tight text-slate-950 sm:text-[22px]">{t('ui.getting_started_title')}</h1>
                     <Text className="mt-2">{t('ui.getting_started_subtitle')}</Text>
                 </div>
 

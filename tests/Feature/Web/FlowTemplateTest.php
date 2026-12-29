@@ -55,6 +55,22 @@ class FlowTemplateTest extends TestCase
         $this->assertEquals('welcome', $flow->config['start_step']);
     }
 
+    public function test_create_from_ai_assistant_template_includes_hangup_terminal(): void
+    {
+        $response = $this->actingAs($this->user)->post('/flows', [
+            'name' => 'My AI Assistant',
+            'template_id' => 'ai-assistant',
+            'is_active' => true,
+        ]);
+
+        $response->assertRedirect();
+
+        $flow = FlowModel::where('name', 'My AI Assistant')->first();
+        $this->assertNotNull($flow);
+        $this->assertSame('hangup', $flow->config['steps']['hangup_step']['type'] ?? null);
+        $this->assertSame('continue_check', $flow->config['steps']['gather_input']['next'] ?? null);
+    }
+
     public function test_create_without_template_uses_default_config(): void
     {
         $response = $this->actingAs($this->user)->post('/flows', [

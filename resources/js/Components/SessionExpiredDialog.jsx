@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Dialog, DialogTitle, DialogDescription, DialogActions } from '@/Components/catalyst/dialog';
 import { Button } from '@/Components/catalyst/button';
 import { SESSION_EXPIRED_EVENT } from '@/lib/sessionExpiry';
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function SessionExpiredDialog() {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
 
     useEffect(() => {
@@ -18,17 +20,16 @@ export default function SessionExpiredDialog() {
 
     return (
         <Dialog open={open} onClose={() => setOpen(false)} size="sm">
-            <DialogTitle>Session expired</DialogTitle>
+            <DialogTitle>{t('ui.session_expired_title')}</DialogTitle>
             <DialogDescription>
-                Your session has expired due to inactivity. Reload the page to continue
-                working securely.
+                {t('ui.session_expired_body')}
             </DialogDescription>
             <DialogActions>
                 <Button outline onClick={() => setOpen(false)}>
-                    Dismiss
+                    {t('ui.session_expired_dismiss')}
                 </Button>
                 <Button onClick={() => window.location.reload()}>
-                    Reload now
+                    {t('ui.session_expired_reload')}
                 </Button>
             </DialogActions>
         </Dialog>

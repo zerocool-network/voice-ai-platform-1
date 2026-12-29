@@ -64,6 +64,6 @@ class NotificationController extends Controller
             ->update(['read_at' => now()]);
 
         return redirect()->route('notifications.index')
-            ->with('success', 'All notifications marked as read.');
+            ->with('success', __('ui.flash_notifications_read'));
     }
 }

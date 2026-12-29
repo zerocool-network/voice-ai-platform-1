@@ -11,7 +11,7 @@ class StepTypeTest extends TestCase
     {
         $cases = StepType::cases();
 
-        $this->assertCount(12, $cases);
+        $this->assertCount(16, $cases);
     }
 
     public function test_say_case(): void
@@ -67,6 +67,26 @@ class StepTypeTest extends TestCase
     public function test_memory_case(): void
     {
         $this->assertEquals('memory', StepType::Memory->value);
+    }
+
+    public function test_gather_case(): void
+    {
+        $this->assertEquals('gather', StepType::Gather->value);
+    }
+
+    public function test_webhook_case(): void
+    {
+        $this->assertEquals('webhook', StepType::Webhook->value);
+    }
+
+    public function test_n8n_trigger_case(): void
+    {
+        $this->assertEquals('n8n_trigger', StepType::N8nTrigger->value);
+    }
+
+    public function test_hubspot_case(): void
+    {
+        $this->assertEquals('hubspot', StepType::Hubspot->value);
     }
 
     public function test_from_string(): void

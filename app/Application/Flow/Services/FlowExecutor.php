@@ -7,6 +7,7 @@ use App\Domain\Flow\Entities\Flow;
 use App\Domain\Flow\Services\AiServiceInterface;
 use App\Domain\Knowledge\Services\KnowledgeRetrievalService;
 use App\Domain\Knowledge\Services\RetrievalType;
+use App\Domain\Voice\Services\VoiceAgentGateway;
 use App\Enums\IntegrationProvider;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
@@ -46,7 +47,28 @@ class FlowExecutor
         private readonly ?McpToolService $mcpToolService = null,
         private readonly ?LoggerInterface $logger = null,
         private readonly ?ConsumptionRecorder $consumptionRecorder = null,
+        private readonly ?WebhookDestinationGuard $webhookDestinationGuard = null,
+        private readonly ?VoiceAgentGateway $voiceAgentGateway = null,
+        private readonly ?VoiceAgentCallContext $voiceAgentCallContext = null,
     ) {}
+
+    public function executeStepXml(string $stepId, Flow $flow, ?Call $call = null): string
+    {
+        $this->sayAttributes = FlowSpeechLocale::sayAttributes($flow->language());
+        $this->bindRuntimeContext($flow, $call);
+
+        $step = $flow->config()->getStep($stepId);
+
+        if ($step === null) {
+            return (string) $this->errorResponse('Sorry, step not found.');
+        }
+
+        if (($step['type'] ?? '') === 'voice_agent') {
+            return $this->voiceAgentTwiml($step, $flow, $call);
+        }
+
+        return (string) $this->executeStep($stepId, $flow, $call);
+    }
 
     /** @return array<string, mixed> */
     protected function sharedVariables(): array
@@ -87,7 +109,7 @@ class FlowExecutor
             'n8n_trigger' => $this->n8nTriggerStep($step, $flow, $call),
             'hubspot' => $this->hubspotStep($step, $flow, $call),
             'hangup' => $this->hangupStep(),
-            'voice_agent' => $this->voiceAgentStep($step, $flow, $call),
+            'voice_agent' => $this->voiceAgentUnavailable($flow),
             'analyze' => $this->analyzeStep($step, $flow, $call),
             'memory' => $this->memoryStep($step, $flow, $call),
             default => throw new \RuntimeException("Unknown step type: {$stepType}"),
@@ -108,7 +130,7 @@ class FlowExecutor
         return match ($stepType) {
             'condition' => $this->evaluateCondition($config),
             'goto' => $config['target'] ?? $step['next'] ?? null,
-            'transfer' => null,
+            'transfer', 'hangup', 'voice_agent' => null,
             default => $this->resolveNextByDigits($step, $digits),
         };
     }
@@ -224,7 +246,6 @@ class FlowExecutor
     }
 
     /**
-     * @param  FlowStep  $step
      * @param  array<int, array{role: string, content: string}>  $messages
      */
     private function recordLlmConsumption(Flow $flow, ?Call $call, array $messages, string $llmText): void
@@ -405,6 +426,18 @@ class FlowExecutor
         if ($url === '') {
             $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.webhook_not_configured'));
             $response->redirect(TwilioPublicUrl::to('/twilio/step'));
+
+            return $response;
+        }
+
+        $guard = $this->webhookDestinationGuard ?? new WebhookDestinationGuard;
+
+        if (! $guard->allows($url)) {
+            $this->logger?->warning('FlowExecutor webhook destination denied', [
+                'url' => $url,
+            ]);
+            $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.webhook_blocked'));
+            $this->redirectIfNext($response, $step);
 
             return $response;
         }
@@ -692,7 +725,7 @@ class FlowExecutor
         $arguments = json_decode((string) $parametersJson, true) ?? [];
 
         $result = $this->mcpToolService->callTool($server, $tool, $arguments);
-        $text = (string) ($result['text'] ?? '');
+        $text = $result['text'];
 
         if ($call !== null && $variable !== '') {
             $context = $call->context();
@@ -701,7 +734,7 @@ class FlowExecutor
             $this->runtimeVariables[$variable] = $text;
         }
 
-        if ($result['isError'] ?? false) {
+        if ($result['isError']) {
             $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.mcp_failed'));
         } else {
             $spoken = $text !== '' ? mb_substr($text, 0, 240) : FlowSpeechLocale::speak($flow->language(), 'speech.mcp_success');
@@ -724,64 +757,43 @@ class FlowExecutor
         return $response;
     }
 
-    /** @param FlowStep $step */
-    private function voiceAgentStep(array $step, Flow $flow, ?Call $call): VoiceResponse
+    /**
+     * @param  FlowStep  $step
+     */
+    private function voiceAgentTwiml(array $step, Flow $flow, ?Call $call): string
     {
-        $response = new VoiceResponse;
-        $config = $step['config'];
-        $wsUrl = ConversationRelayUrl::websocket();
-        $ttsProvider = $this->normalizeTtsProvider($config['tts_provider'] ?? $config['ttsProvider'] ?? null);
-        $language = FlowSpeechLocale::bcp47($flow->language());
+        $agentId = $step['config']['agent_id'] ?? '';
+        $agentId = is_string($agentId) ? trim($agentId) : '';
 
-        $welcomeGreeting = $config['welcome_greeting'] ?? $config['welcomeGreeting'] ?? null;
-        if (! is_string($welcomeGreeting) || trim($welcomeGreeting) === '') {
-            $welcomeGreeting = FlowSpeechLocale::speak($flow->language(), 'speech.welcome_greeting');
+        if ($agentId === '' || $call === null) {
+            return (string) $this->voiceAgentUnavailable($flow);
         }
 
-        $connect = $response->connect(['action' => TwilioPublicUrl::to('/twilio/step')]);
-        $relay = $connect->conversationRelay([
-            'url' => $wsUrl,
-            'welcomeGreeting' => $welcomeGreeting,
-            'ttsProvider' => $ttsProvider,
-            'language' => $language,
-        ]);
+        $gateway = $this->voiceAgentGateway ?? app(VoiceAgentGateway::class);
+        $context = $this->voiceAgentCallContext ?? app(VoiceAgentCallContext::class);
+        $context->tenantId = $flow->tenantId();
 
-        $voice = $config['voice'] ?? null;
-        if (is_string($voice) && trim($voice) !== '') {
-            $relay->setVoice($voice);
+        try {
+            return $gateway->registerCall(
+                $agentId,
+                $call->fromNumber()->value(),
+                $call->toNumber()->value(),
+                'inbound',
+            );
+        } catch (\Throwable $e) {
+            $this->logger?->warning('Voice agent Register Call failed', [
+                'error' => $e->getMessage(),
+                'flow_id' => $flow->id(),
+                'step_id' => $step['id'],
+            ]);
+
+            return (string) $this->voiceAgentUnavailable($flow);
         }
+    }
 
-        if ($intelligenceService = $config['intelligence_service'] ?? null) {
-            if ($intelligenceService !== '') {
-                $relay->setIntelligenceService($intelligenceService);
-            }
-        }
-
-        if ($interruptible = $config['interruptible'] ?? null) {
-            $relay->setInterruptible($interruptible);
-        }
-
-        if ($welcomeGreetingInterruptible = $config['welcome_greeting_interruptible'] ?? null) {
-            $relay->setWelcomeGreetingInterruptible($welcomeGreetingInterruptible);
-        }
-
-        if ($interruptSensitivity = $config['interrupt_sensitivity'] ?? null) {
-            $relay->setInterruptSensitivity($interruptSensitivity);
-        }
-
-        if ($debug = $config['debug'] ?? null) {
-            $relay->setDebug($debug);
-        }
-
-        $systemPrompt = $config['system_prompt'] ?? $config['systemPrompt'] ?? 'You are a helpful voice assistant.';
-        $relay->parameter(['name' => 'systemPrompt', 'value' => $systemPrompt]);
-        $relay->parameter(['name' => 'language', 'value' => $language]);
-
-        if ($call !== null) {
-            $relay->parameter(['name' => 'callSid', 'value' => $call->getCallSid()->value()]);
-        }
-
-        return $response;
+    private function voiceAgentUnavailable(Flow $flow): VoiceResponse
+    {
+        return $this->errorResponse(FlowSpeechLocale::speak($flow->language(), 'speech.voice_agent_unavailable'));
     }
 
     /** @param FlowStep $step */
@@ -814,21 +826,40 @@ class FlowExecutor
             return $this->sayAndContinue($response, FlowSpeechLocale::speak($flow->language(), 'speech.memory_unavailable'));
         }
 
+        $accountSid = config('twilio.account_sid');
+        $authToken = config('twilio.auth_token');
+
+        if (! $this->memoryService->isConfigured(accountSid: $accountSid, authToken: $authToken)) {
+            $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.memory_unavailable'));
+            $this->redirectIfNext($response, $step);
+
+            return $response;
+        }
+
         $profile = $this->memoryService->searchProfile(
             (string) $phoneNumber,
-            accountSid: config('twilio.account_sid'),
-            authToken: config('twilio.auth_token'),
+            accountSid: $accountSid,
+            authToken: $authToken,
         );
 
         if ($profile) {
             $recall = $this->memoryService->recallProfile(
                 $profile['id'],
-                accountSid: config('twilio.account_sid'),
-                authToken: config('twilio.auth_token'),
+                accountSid: $accountSid,
+                authToken: $authToken,
             );
 
             $traits = $profile['traits'] ?? [];
-            $observations = collect($recall['observations'] ?? [])->take(5)->pluck('text')->join('; ');
+            $observationRows = is_array($recall['observations'] ?? null) ? $recall['observations'] : [];
+            $observationTexts = [];
+
+            foreach (array_slice($observationRows, 0, 5) as $observation) {
+                if (is_array($observation) && isset($observation['text']) && is_string($observation['text'])) {
+                    $observationTexts[] = $observation['text'];
+                }
+            }
+
+            $observations = implode('; ', $observationTexts);
 
             if ($call) {
                 $context = $call->context();
@@ -839,17 +870,9 @@ class FlowExecutor
             }
         }
 
-        return $response;
-    }
+        $this->redirectIfNext($response, $step);
 
-    private function normalizeTtsProvider(mixed $provider): string
-    {
-        return match (strtolower((string) ($provider ?? ''))) {
-            'google' => 'Google',
-            'amazon' => 'Amazon',
-            'elevenlabs', '' => 'ElevenLabs',
-            default => (string) $provider,
-        };
+        return $response;
     }
 
     /** @param FlowStep $step */

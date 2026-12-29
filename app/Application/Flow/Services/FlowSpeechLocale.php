@@ -60,7 +60,7 @@ final class FlowSpeechLocale
             }
         }
 
-        $primary = strtolower(explode('-', $normalized)[0] ?? '');
+        $primary = strtolower(explode('-', $normalized)[0]);
 
         if (isset(self::SHORT_TO_BCP47[$primary])) {
             return self::SHORT_TO_BCP47[$primary];
@@ -111,7 +111,7 @@ final class FlowSpeechLocale
     public static function appLocale(?string $stored): string
     {
         $bcp47 = self::bcp47($stored);
-        $primary = strtolower(explode('-', $bcp47)[0] ?? 'en');
+        $primary = strtolower(explode('-', $bcp47)[0]);
 
         return $primary !== '' ? $primary : 'en';
     }
@@ -147,6 +147,7 @@ final class FlowSpeechLocale
             'speech.mcp_failed' => 'MCP tool call failed.',
             'speech.mcp_success' => 'MCP tool completed successfully.',
             'speech.webhook_not_configured' => 'Webhook URL not configured.',
+            'speech.webhook_blocked' => 'Webhook destination is not allowed.',
             'speech.webhook_failed' => 'Webhook returned status :status',
             'speech.n8n_not_configured' => 'n8n is not configured.',
             'speech.n8n_triggered' => 'n8n workflow triggered.',
@@ -155,6 +156,7 @@ final class FlowSpeechLocale
             'speech.hubspot_synced' => 'HubSpot sync completed.',
             'speech.hubspot_failed' => 'HubSpot sync failed.',
             'speech.memory_unavailable' => 'Unable to load your profile.',
+            'speech.voice_agent_unavailable' => 'The voice agent is not available. Goodbye.',
         ];
 
         $text = $lines[$key] ?? $key;

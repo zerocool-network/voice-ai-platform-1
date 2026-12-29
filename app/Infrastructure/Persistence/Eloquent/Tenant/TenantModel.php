@@ -26,6 +26,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property string $plan
  * @property string|null $stripe_customer_id
  * @property string|null $encryption_key
+ * @property-read string|null $elevenlabs_api_key Decrypted from settings.
+ * @property-read string|null $twilio_auth_token Decrypted from settings.
  * @property array<string, mixed>|null $data_protection
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -45,7 +47,7 @@ class TenantModel extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'slug', 'settings', 'plan'])
+            ->logOnly(['name', 'slug', 'plan'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }
@@ -88,12 +90,22 @@ class TenantModel extends Model
 
     public function getElevenLabsApiKeyAttribute(): ?string
     {
-        $key = $this->settings['elevenlabs_api_key'] ?? null;
-        if ($key === null) {
+        return $this->decryptSetting('elevenlabs_api_key');
+    }
+
+    public function getTwilioAuthTokenAttribute(): ?string
+    {
+        return $this->decryptSetting('twilio_auth_token');
+    }
+
+    private function decryptSetting(string $name): ?string
+    {
+        $value = $this->settings[$name] ?? null;
+        if ($value === null) {
             return null;
         }
         try {
-            return Crypt::decryptString($key);
+            return Crypt::decryptString($value);
         } catch (\Throwable) {
             return null;
         }

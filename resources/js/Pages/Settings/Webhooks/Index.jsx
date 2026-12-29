@@ -19,6 +19,13 @@ const STATUS_COLORS = {
     dead: 'zinc',
 };
 
+function deliveryStatusLabel(status, t) {
+    const key = `ui.${status}`;
+    const translated = t(key);
+
+    return translated === key ? status : translated;
+}
+
 function DeliveriesTable({ deliveries, t, locale }) {
     const [bodyId, setBodyId] = useState(null);
 
@@ -26,7 +33,7 @@ function DeliveriesTable({ deliveries, t, locale }) {
         {
             id: 'status',
             header: t('ui.status_label'),
-            cell: (d) => <Badge color={STATUS_COLORS[d.status] || 'zinc'}>{d.status}</Badge>,
+            cell: (d) => <Badge color={STATUS_COLORS[d.status] || 'zinc'}>{deliveryStatusLabel(d.status, t)}</Badge>,
         },
         { id: 'event', header: t('ui.event'), cell: (d) => d.event },
         { id: 'response_code', header: t('ui.response_code'), cell: (d) => d.response_code },
@@ -221,8 +228,8 @@ export default function Index({ webhooks }) {
 
                 {showForm && (
                     <PageSection>
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div>
+                        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div className="sm:col-span-2">
                                 <label className="mb-1 block text-sm font-medium text-slate-700">{t('ui.url')}</label>
                                 <Input
                                     value={url}
@@ -241,7 +248,7 @@ export default function Index({ webhooks }) {
                                 <label className="mb-1 block text-sm font-medium text-slate-700">{t('ui.signing_secret')}</label>
                                 <Input type="password" value={signingSecret} onChange={(e) => setSigningSecret(e.target.value)} placeholder={t('ui.hmac_secret')} />
                             </div>
-                            <div>
+                            <div className="sm:col-span-2">
                                 <label className="mb-1 block text-sm font-medium text-slate-700">{t('ui.events')}</label>
                                 <div className="flex flex-wrap gap-2">
                                     {eventOptions.map((opt) => (
@@ -260,9 +267,11 @@ export default function Index({ webhooks }) {
                                     ))}
                                 </div>
                             </div>
-                            <Button type="submit" color="indigo" disabled={events.length === 0 || !url}>
-                                {t('ui.save_webhook')}
-                            </Button>
+                            <div className="sm:col-span-2">
+                                <Button type="submit" color="indigo" disabled={events.length === 0 || !url}>
+                                    {t('ui.save_webhook')}
+                                </Button>
+                            </div>
                         </form>
                     </PageSection>
                 )}

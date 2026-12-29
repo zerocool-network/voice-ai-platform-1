@@ -11,11 +11,19 @@ class ConversationMemoryService
         private readonly ?LoggerInterface $logger = null,
     ) {}
 
+    public function isConfigured(?string $storeId = null, ?string $accountSid = null, ?string $authToken = null): bool
+    {
+        $storeId ??= config('twilio.conversation_memory_store_id');
+
+        return (bool) $storeId && (bool) $accountSid && (bool) $authToken;
+    }
+
+    /** @return array<string, mixed>|null */
     public function searchProfile(string $phoneNumber, ?string $storeId = null, ?string $accountSid = null, ?string $authToken = null): ?array
     {
         $storeId ??= config('twilio.conversation_memory_store_id');
 
-        if (! $storeId || ! $accountSid || ! $authToken) {
+        if (! $this->isConfigured($storeId, $accountSid, $authToken)) {
             $this->logger?->warning('Conversation Memory not configured');
 
             return null;
@@ -39,6 +47,7 @@ class ConversationMemoryService
         return $profiles[0] ?? null;
     }
 
+    /** @return array<string, mixed>|null */
     public function recallProfile(string $profileId, ?string $storeId = null, ?string $accountSid = null, ?string $authToken = null): ?array
     {
         $storeId ??= config('twilio.conversation_memory_store_id');

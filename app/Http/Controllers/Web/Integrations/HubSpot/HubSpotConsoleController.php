@@ -144,10 +144,7 @@ class HubSpotConsoleController extends Controller
             ];
         }
 
-        return array_values(array_filter(
-            $groups,
-            fn (array $group): bool => $group['items'] !== [],
-        ));
+        return array_values($groups);
     }
 
     /**

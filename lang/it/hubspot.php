@@ -2,7 +2,7 @@
 
 return [
     'console_subtitle' => 'Gestisci HubSpot CRM, marketing, CMS, conversazioni e sync voce da ZeroVoice.',
-    'auth_source' => 'Auth',
+    'auth_source' => 'Autenticazione',
     'not_connected_title' => 'HubSpot non connesso',
     'not_connected_body' => 'Connetti OAuth per caricare i dati HubSpot in questa console.',
     'scope_missing_title' => 'Scope o piano HubSpot mancante',

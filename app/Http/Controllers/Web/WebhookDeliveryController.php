@@ -82,7 +82,7 @@ class WebhookDeliveryController extends Controller
         )->with('webhookDestination')->findOrFail($id);
 
         if ($delivery->status !== 'failed') {
-            return redirect()->back()->with('error', 'Only failed deliveries can be retried.');
+            return redirect()->back()->with('error', __('ui.flash_delivery_retry'));
         }
 
         DispatchWebhookJob::dispatch(
@@ -91,6 +91,6 @@ class WebhookDeliveryController extends Controller
             $delivery->event,
         );
 
-        return redirect()->back()->with('success', 'Webhook retry dispatched.');
+        return redirect()->back()->with('success', __('ui.flash_webhook_retry'));
     }
 }

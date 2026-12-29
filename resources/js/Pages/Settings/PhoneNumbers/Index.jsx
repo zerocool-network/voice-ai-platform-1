@@ -16,11 +16,11 @@ import { useTranslation } from '@/hooks/useTranslation'
 import { tenant as settingsTenant } from '@/routes/settings'
 
 const COUNTRIES = [
-    { code: 'US', label: 'United States' },
-    { code: 'MX', label: 'Mexico' },
-    { code: 'GB', label: 'United Kingdom' },
-    { code: 'CA', label: 'Canada' },
-    { code: 'AU', label: 'Australia' },
+    { code: 'US', labelKey: 'ui.country_us' },
+    { code: 'MX', labelKey: 'ui.country_mx' },
+    { code: 'GB', labelKey: 'ui.country_gb' },
+    { code: 'CA', labelKey: 'ui.country_ca' },
+    { code: 'AU', labelKey: 'ui.country_au' },
 ]
 
 function CapabilityIcon({ enabled }) {
@@ -271,7 +271,7 @@ export default function Index({ connected, numbers, flows, error }) {
                                         onChange={(e) => setSearchCountry(e.target.value)}
                                     >
                                         {COUNTRIES.map((c) => (
-                                            <option key={c.code} value={c.code}>{c.label}</option>
+                                            <option key={c.code} value={c.code}>{t(c.labelKey)}</option>
                                         ))}
                                     </Select>
                                 </div>

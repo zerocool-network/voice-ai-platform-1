@@ -57,7 +57,7 @@ export default function Register() {
                         value={data.name}
                         onChange={(e) => setData('name', e.target.value)}
                         autoComplete="name"
-                        placeholder="Jane Smith"
+                        placeholder={t('ui.placeholder_full_name')}
                         invalid={errors.name ? true : undefined}
                     />
                     {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
@@ -71,7 +71,7 @@ export default function Register() {
                         value={data.email}
                         onChange={(e) => setData('email', e.target.value)}
                         autoComplete="email"
-                        placeholder="jane@company.com"
+                        placeholder={t('ui.placeholder_register_email')}
                         invalid={errors.email ? true : undefined}
                     />
                     {errors.email && <ErrorMessage>{errors.email}</ErrorMessage>}

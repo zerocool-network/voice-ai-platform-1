@@ -54,6 +54,7 @@ class BillingController extends Controller
             ->select(DB::raw('DATE(created_at) as date'), 'type', DB::raw('SUM(amount) as total'))
             ->groupBy('date', 'type')
             ->orderBy('date')
+            ->toBase()
             ->get()
             ->map(fn ($row) => ['date' => $row->date, 'type' => $row->type, 'total' => (int) $row->total])
             ->groupBy('date')
@@ -65,6 +66,7 @@ class BillingController extends Controller
             ->whereNotNull('flow_id')
             ->select('flow_id', 'type', DB::raw('SUM(amount) as total'))
             ->groupBy('flow_id', 'type')
+            ->toBase()
             ->get()
             ->map(fn ($row) => [
                 'flow_id' => $row->flow_id,
@@ -79,7 +81,7 @@ class BillingController extends Controller
             ->all();
 
         $byFlow = $byFlow->map(function (array $row) use ($flowNames) {
-            $row['flow_name'] = $flowNames[$row['flow_id']] ?? 'Unknown';
+            $row['flow_name'] = $flowNames[$row['flow_id']] ?? __('ui.comment_unknown');
 
             return $row;
         })->values()->toArray();
@@ -110,6 +112,6 @@ class BillingController extends Controller
             ->log(":causer.name cambió el plan de {$previousPlan} a {$validated['plan']}");
 
         return redirect()->route('billing.index')
-            ->with('success', 'Plan updated to '.ucfirst($validated['plan']).'.');
+            ->with('success', __('ui.flash_plan_updated', ['plan' => ucfirst($validated['plan'])]));
     }
 }

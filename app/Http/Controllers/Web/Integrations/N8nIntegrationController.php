@@ -82,7 +82,7 @@ class N8nIntegrationController extends Controller
 
         if (! $test['ok']) {
             return redirect()->route('settings.integrations.n8n')
-                ->with('error', 'n8n connection test failed. Check base URL and API key.');
+                ->with('error', __('ui.flash_n8n_test_failed'));
         }
 
         $webhookSecret = $this->connections->generateWebhookSecret();
@@ -111,7 +111,7 @@ class N8nIntegrationController extends Controller
         $request->session()->flash('n8n_webhook_secret', $webhookSecret);
 
         return redirect()->route('settings.integrations.n8n')
-            ->with('success', 'n8n connected successfully. Copy the inbound webhook secret now — it will not be shown again.');
+            ->with('success', __('ui.flash_n8n_connected'));
     }
 
     public function disconnect(Request $request): RedirectResponse
@@ -129,7 +129,7 @@ class N8nIntegrationController extends Controller
             ->log('n8n integration disconnected');
 
         return redirect()->route('settings.integrations.n8n')
-            ->with('success', 'n8n disconnected.');
+            ->with('success', __('ui.flash_n8n_disconnected'));
     }
 
     public function test(Request $request): JsonResponse
@@ -142,14 +142,14 @@ class N8nIntegrationController extends Controller
         $client = $this->clientFor($tenant);
 
         if ($client === null) {
-            return response()->json(['ok' => false, 'error' => 'Not connected'], 422);
+            return response()->json(['ok' => false, 'error' => __('ui.flash_n8n_not_connected')], 422);
         }
 
         $result = $client->testConnection();
         $this->connections->put($tenant, IntegrationProvider::N8n, [
             'status' => $result['ok'] ? IntegrationStatus::Connected->value : IntegrationStatus::Error->value,
             'last_test_at' => now()->toIso8601String(),
-            'last_error' => $result['ok'] ? null : 'Connection test failed',
+            'last_error' => $result['ok'] ? null : __('ui.flash_n8n_test_failed'),
         ]);
 
         return response()->json($result);
@@ -174,7 +174,7 @@ class N8nIntegrationController extends Controller
         $tenant = TenantModel::findOrFail($request->user()->tenant_id);
         $client = $this->clientFor($tenant);
         if ($client === null) {
-            return redirect()->route('settings.integrations.n8n')->with('error', 'n8n not connected.');
+            return redirect()->route('settings.integrations.n8n')->with('error', __('ui.flash_n8n_not_connected'));
         }
 
         $response = $action === 'activate'
@@ -182,10 +182,10 @@ class N8nIntegrationController extends Controller
             : $client->deactivateWorkflow($workflowId);
 
         if (! $response->successful()) {
-            return redirect()->route('settings.integrations.n8n')->with('error', 'Workflow action failed.');
+            return redirect()->route('settings.integrations.n8n')->with('error', __('ui.flash_n8n_workflow_failed'));
         }
 
-        return redirect()->route('settings.integrations.n8n')->with('success', 'Workflow updated.');
+        return redirect()->route('settings.integrations.n8n')->with('success', __('ui.flash_n8n_workflow_updated'));
     }
 
     private function clientFor(TenantModel $tenant): ?N8nPublicApiClient

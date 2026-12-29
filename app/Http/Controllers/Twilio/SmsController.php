@@ -66,7 +66,7 @@ class SmsController extends Controller
 
         $settings = $tenant->settings;
         $accountSid = $settings['twilio_account_sid'] ?? null;
-        $authToken = $settings['twilio_auth_token'] ?? null;
+        $authToken = $tenant->twilio_auth_token;
 
         if (empty($accountSid) || empty($authToken)) {
             return;

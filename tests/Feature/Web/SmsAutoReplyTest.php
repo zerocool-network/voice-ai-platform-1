@@ -6,6 +6,7 @@ use App\Infrastructure\Persistence\Eloquent\Sms\SmsAutoReplyModel;
 use App\Models\User;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 class SmsAutoReplyTest extends TestCase
@@ -21,7 +22,7 @@ class SmsAutoReplyTest extends TestCase
             'settings' => [
                 'twilio_phone_number' => '+15551234567',
                 'twilio_account_sid' => 'ACtest',
-                'twilio_auth_token' => 'test-token',
+                'twilio_auth_token' => Crypt::encryptString('test-token'),
             ],
         ]);
         $this->user = User::factory()->create(['tenant_id' => $tenant->id]);

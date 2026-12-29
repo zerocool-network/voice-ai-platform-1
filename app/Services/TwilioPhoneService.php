@@ -17,7 +17,7 @@ class TwilioPhoneService
         $sid = $tenant->settings['twilio_account_sid']
             ?? config('twilio.account_sid')
             ?? '';
-        $token = $tenant->settings['twilio_auth_token']
+        $token = $tenant->twilio_auth_token
             ?? config('twilio.auth_token')
             ?? '';
 

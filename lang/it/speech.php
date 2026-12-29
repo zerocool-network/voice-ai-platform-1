@@ -14,6 +14,7 @@ return [
     'mcp_failed' => 'La chiamata allo strumento MCP non è riuscita.',
     'mcp_success' => 'Lo strumento MCP è stato completato correttamente.',
     'webhook_not_configured' => 'L\'URL del webhook non è configurato.',
+    'webhook_blocked' => 'La destinazione del webhook non è consentita.',
     'webhook_failed' => 'Il webhook ha restituito lo stato :status',
     'n8n_not_configured' => 'n8n is not configured.',
     'n8n_triggered' => 'n8n workflow triggered.',
@@ -22,4 +23,5 @@ return [
     'hubspot_synced' => 'HubSpot sync completed.',
     'hubspot_failed' => 'HubSpot sync failed.',
     'memory_unavailable' => 'Impossibile caricare il tuo profilo.',
+    'voice_agent_unavailable' => 'L’agente vocale non è disponibile. Arrivederci.',
 ];

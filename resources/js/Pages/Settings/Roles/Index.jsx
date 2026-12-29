@@ -47,6 +47,23 @@ export default function Index({ roles, allPermissions }) {
         return count === 1 ? `1 ${t('ui.user_count')}` : `${count} ${t('ui.users_count')}`;
     }
 
+    function groupLabel(group) {
+        if (group === 'audit') {
+            return t('ui.permission_group_audit');
+        }
+
+        const translated = t(`navigation.${group}`);
+
+        return translated === `navigation.${group}` ? group : translated;
+    }
+
+    function permissionLabel(permission) {
+        const key = `ui.permission_${permission.replace('.', '_')}`;
+        const translated = t(key);
+
+        return translated === key ? permission : translated;
+    }
+
     return (
         <AuthenticatedLayout>
             <Head title={t('ui.roles_permissions_title')} />
@@ -69,7 +86,7 @@ export default function Index({ roles, allPermissions }) {
                             </div>
                             <div className="mt-3 flex flex-wrap gap-1.5">
                                 {role.permissions.map((p) => (
-                                    <Badge key={p} color="zinc">{p}</Badge>
+                                    <Badge key={p} color="zinc">{permissionLabel(p)}</Badge>
                                 ))}
                             </div>
                         </PageSection>
@@ -85,19 +102,19 @@ export default function Index({ roles, allPermissions }) {
                         : t('ui.select_permissions_note')}
                 </DialogDescription>
                 <DialogBody>
-                    <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         {Object.entries(groups).map(([group, perms]) => (
-                            <div key={group}>
-                                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">{group}</h4>
+                            <div key={group} className="rounded-xl border border-zinc-950/10 p-3 dark:border-white/10">
+                                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">{groupLabel(group)}</h4>
                                 <div className="space-y-1">
                                     {perms.map((perm) => (
-                                        <label key={perm} className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-slate-50">
+                                        <label key={perm} className="flex cursor-pointer items-center gap-2 rounded-md p-2 hover:bg-slate-50 dark:hover:bg-white/5">
                                             <Checkbox
                                                 checked={selectedPermissions.includes(perm)}
                                                 onChange={() => togglePermission(perm)}
                                                 disabled={editingRole?.name === 'owner'}
                                             />
-                                            <span className="text-sm">{perm}</span>
+                                            <span className="text-sm">{permissionLabel(perm)}</span>
                                         </label>
                                     ))}
                                 </div>

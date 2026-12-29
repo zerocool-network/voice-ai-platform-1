@@ -9,6 +9,9 @@ import { Input } from '@/Components/catalyst/input';
 import { Select } from '@/Components/catalyst/select';
 import { Badge } from '@/Components/catalyst/badge';
 import { Button } from '@/Components/catalyst/button';
+import { Field, Label } from '@/Components/catalyst/fieldset';
+import { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/Components/catalyst/dialog';
+import { store as storeScheduledCall } from '@/routes/calls/scheduled';
 import { Pagination, PaginationList, PaginationPage, PaginationGap, PaginationNext, PaginationPrevious } from '@/Components/catalyst/pagination';
 import { useTranslation } from '@/hooks/useTranslation';
 import { callStatusLabel } from '@/utils/callStatusLabel';
@@ -36,7 +39,7 @@ export default function Index({ calls, flows, stats }) {
 
     function handleSubmit(e) {
         e.preventDefault();
-        post('/calls/scheduled', {
+        post(storeScheduledCall().url, {
             onSuccess: () => {
                 setShowModal(false);
                 reset();
@@ -147,7 +150,7 @@ export default function Index({ calls, flows, stats }) {
                     )}
                 />
 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {[
                         { label: t('ui.pending'), value: stats.pending },
                         { label: t('ui.due_today'), value: stats.dueToday },
@@ -190,94 +193,92 @@ export default function Index({ calls, flows, stats }) {
                 />
             </div>
 
-            {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                    <PageSection className="w-full max-w-md shadow-xl">
-                        <h2 className="text-lg font-semibold text-slate-950">{t('ui.schedule_a_call')}</h2>
-                        <Text className="mt-1 mb-4">{t('ui.set_up_automated_call')}</Text>
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-slate-950">{t('calls.flow')}</label>
-                                <Select
-                                    className="mt-1 w-full"
-                                    value={data.flow_id}
-                                    onChange={(e) => setData('flow_id', e.target.value)}
-                                    required
-                                >
-                                    <option value="">{t('ui.select_flow')}</option>
-                                    {flows.map((flow) => (
-                                        <option key={flow.id} value={flow.id}>
-                                            {flow.name}{flow.phone_number ? ` (${flow.phone_number})` : ''}
-                                        </option>
-                                    ))}
-                                </Select>
-                                {errors.flow_id && <Text className="mt-1 text-sm text-red-600">{errors.flow_id}</Text>}
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-slate-950">{t('ui.phone_number')}</label>
-                                <Input
-                                    className="mt-1 w-full"
-                                    value={data.phone_number}
-                                    onChange={(e) => setData('phone_number', e.target.value)}
-                                    placeholder="+1234567890"
-                                    required
-                                />
-                                {errors.phone_number && <Text className="mt-1 text-sm text-red-600">{errors.phone_number}</Text>}
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-slate-950">{t('ui.scheduled_at')}</label>
-                                <Input
-                                    className="mt-1 w-full"
-                                    type="datetime-local"
-                                    value={data.scheduled_at}
-                                    onChange={(e) => setData('scheduled_at', e.target.value)}
-                                    required
-                                />
-                                {errors.scheduled_at && <Text className="mt-1 text-sm text-red-600">{errors.scheduled_at}</Text>}
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-slate-950">{t('ui.frequency')}</label>
-                                <Select
-                                    className="mt-1 w-full"
-                                    value={data.frequency}
-                                    onChange={(e) => setData('frequency', e.target.value)}
-                                >
-                                    <option value="once">{t('ui.once')}</option>
-                                    <option value="daily">{t('ui.daily')}</option>
-                                    <option value="weekly">{t('ui.weekly')}</option>
-                                    <option value="monthly">{t('ui.monthly')}</option>
-                                </Select>
-                                {errors.frequency && <Text className="mt-1 text-sm text-red-600">{errors.frequency}</Text>}
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-slate-950">{t('ui.timezone')}</label>
-                                <Select
-                                    className="mt-1 w-full"
-                                    value={data.timezone}
-                                    onChange={(e) => setData('timezone', e.target.value)}
-                                >
-                                    {timezones.map((tz) => (
-                                        <option key={tz} value={tz}>{tz}</option>
-                                    ))}
-                                </Select>
-                                {errors.timezone && <Text className="mt-1 text-sm text-red-600">{errors.timezone}</Text>}
-                            </div>
-                            <div className="flex justify-end gap-3 pt-2">
-                                <Button
-                                    outline
-                                    type="button"
-                                    onClick={() => { setShowModal(false); reset(); }}
-                                >
-                                    {t('ui.cancel')}
-                                </Button>
-                                <Button type="submit" disabled={processing}>
-                                    {processing ? t('ui.scheduling') : t('ui.schedule_call')}
-                                </Button>
-                            </div>
-                        </form>
-                    </PageSection>
-                </div>
-            )}
+            <Dialog open={showModal} onClose={() => { setShowModal(false); reset(); }} size="lg">
+                <DialogTitle>{t('ui.schedule_a_call')}</DialogTitle>
+                <DialogDescription>{t('ui.set_up_automated_call')}</DialogDescription>
+                <DialogBody>
+                    <form id="schedule-call-form" onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <Field className="sm:col-span-2">
+                            <Label>{t('calls.flow')}</Label>
+                            <Select
+                                value={data.flow_id}
+                                onChange={(e) => setData('flow_id', e.target.value)}
+                                required
+                                invalid={errors.flow_id ? true : undefined}
+                            >
+                                <option value="">{t('ui.select_flow')}</option>
+                                {flows.map((flow) => (
+                                    <option key={flow.id} value={flow.id}>
+                                        {flow.name}{flow.phone_number ? ` (${flow.phone_number})` : ''}
+                                    </option>
+                                ))}
+                            </Select>
+                            {errors.flow_id && <Text className="mt-1 text-sm text-red-600">{errors.flow_id}</Text>}
+                        </Field>
+                        <Field>
+                            <Label>{t('ui.phone_number')}</Label>
+                            <Input
+                                value={data.phone_number}
+                                onChange={(e) => setData('phone_number', e.target.value)}
+                                placeholder="+1234567890"
+                                required
+                                invalid={errors.phone_number ? true : undefined}
+                            />
+                            {errors.phone_number && <Text className="mt-1 text-sm text-red-600">{errors.phone_number}</Text>}
+                        </Field>
+                        <Field>
+                            <Label>{t('ui.scheduled_at')}</Label>
+                            <Input
+                                type="datetime-local"
+                                value={data.scheduled_at}
+                                onChange={(e) => setData('scheduled_at', e.target.value)}
+                                required
+                                invalid={errors.scheduled_at ? true : undefined}
+                            />
+                            {errors.scheduled_at && <Text className="mt-1 text-sm text-red-600">{errors.scheduled_at}</Text>}
+                        </Field>
+                        <Field>
+                            <Label>{t('ui.frequency')}</Label>
+                            <Select
+                                value={data.frequency}
+                                onChange={(e) => setData('frequency', e.target.value)}
+                                invalid={errors.frequency ? true : undefined}
+                            >
+                                <option value="once">{t('ui.once')}</option>
+                                <option value="daily">{t('ui.daily')}</option>
+                                <option value="weekly">{t('ui.weekly')}</option>
+                                <option value="monthly">{t('ui.monthly')}</option>
+                            </Select>
+                            {errors.frequency && <Text className="mt-1 text-sm text-red-600">{errors.frequency}</Text>}
+                        </Field>
+                        <Field>
+                            <Label>{t('ui.timezone')}</Label>
+                            <Select
+                                value={data.timezone}
+                                onChange={(e) => setData('timezone', e.target.value)}
+                                invalid={errors.timezone ? true : undefined}
+                            >
+                                {timezones.map((tz) => (
+                                    <option key={tz} value={tz}>{tz}</option>
+                                ))}
+                            </Select>
+                            {errors.timezone && <Text className="mt-1 text-sm text-red-600">{errors.timezone}</Text>}
+                        </Field>
+                    </form>
+                </DialogBody>
+                <DialogActions>
+                    <Button
+                        outline
+                        type="button"
+                        onClick={() => { setShowModal(false); reset(); }}
+                    >
+                        {t('ui.cancel')}
+                    </Button>
+                    <Button type="submit" form="schedule-call-form" disabled={processing}>
+                        {processing ? t('ui.scheduling') : t('ui.schedule_call')}
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </AuthenticatedLayout>
     );
 }

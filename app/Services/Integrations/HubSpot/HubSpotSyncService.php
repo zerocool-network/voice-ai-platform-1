@@ -30,7 +30,7 @@ class HubSpotSyncService
     public function syncCall(TenantModel $tenant, CallModel $call): array
     {
         if ($this->connections->status($tenant, IntegrationProvider::HubSpot) !== IntegrationStatus::Connected) {
-            return ['ok' => false, 'contact_id' => null, 'error' => 'HubSpot not connected'];
+            return ['ok' => false, 'contact_id' => null, 'error' => __('ui.flash_hubspot_not_connected')];
         }
 
         $config = $this->connections->get($tenant, IntegrationProvider::HubSpot);
@@ -78,7 +78,7 @@ class HubSpotSyncService
                 ->withProperties(['call_id' => $call->id])
                 ->log('HubSpot sync failed');
 
-            return ['ok' => false, 'contact_id' => null, 'error' => 'Sync failed'];
+            return ['ok' => false, 'contact_id' => null, 'error' => __('ui.flash_hubspot_sync_failed')];
         }
     }
 

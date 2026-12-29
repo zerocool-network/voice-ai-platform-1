@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Twilio;
 
+use App\Domain\Flow\Services\AiServiceInterface;
 use App\Http\Middleware\ValidateTwilioRequest;
+use App\Infrastructure\Services\ElevenLabsAgentService;
 use Database\Factories\FlowModelFactory;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,6 +27,11 @@ class ElevenLabsAcceptanceTest extends TestCase
         }
 
         $this->withoutMiddleware(ValidateTwilioRequest::class);
+
+        $this->app->instance(AiServiceInterface::class, new ElevenLabsAgentService(
+            apiKey: (string) $apiKey,
+            agentId: (string) $agentId,
+        ));
     }
 
     public function test_llm_step_returns_real_elevenlabs_response(): void

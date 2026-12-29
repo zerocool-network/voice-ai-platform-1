@@ -52,7 +52,7 @@ class ExecuteScheduledCalls extends Command
         $settings = $tenant ? ($tenant->settings ?? []) : [];
 
         $accountSid = $settings['twilio_account_sid'] ?? config('twilio.account_sid');
-        $authToken = $settings['twilio_auth_token'] ?? config('twilio.auth_token');
+        $authToken = $tenant->twilio_auth_token ?? config('twilio.auth_token');
 
         if (empty($accountSid) || empty($authToken)) {
             throw new \RuntimeException('Twilio credentials not configured');

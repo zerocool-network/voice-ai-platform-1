@@ -6,6 +6,7 @@ import {
     BookOpen, Webhook, Settings, Bell, LogOut, User, Users, Key, Smartphone,
     Globe, CreditCard, Activity, Bot, Server, Shield, Award, AlertTriangle,
     UserCheck, MessageSquare, MessageSquareText, ChevronDown, Hexagon, Plug,
+    Menu, X,
 } from 'lucide-react'
 import CommandPalette from '@/Components/CommandPalette'
 import LanguageSwitcher from '@/Components/LanguageSwitcher'
@@ -104,6 +105,7 @@ export default function AuthenticatedLayout({ children }) {
     const impersonatedUser = page.props.impersonatedUser
     const [unreadCount, setUnreadCount] = useState(0)
     const [userMenuOpen, setUserMenuOpen] = useState(false)
+    const [sidebarOpen, setSidebarOpen] = useState(false)
 
     const [openGroups, setOpenGroups] = useState(() => {
         const open = {}
@@ -125,6 +127,10 @@ export default function AuthenticatedLayout({ children }) {
             })
             return changed ? next : prev
         })
+    }, [page.url])
+
+    useEffect(() => {
+        setSidebarOpen(false)
     }, [page.url])
 
     function handleStopImpersonating() {
@@ -175,13 +181,24 @@ export default function AuthenticatedLayout({ children }) {
 
     return (
         <div className="min-h-screen bg-surface">
-            <aside className="fixed left-0 top-0 z-[110] flex h-full w-[248px] flex-col border-r border-white/5 bg-sidebar">
+            {sidebarOpen && (
+                <button
+                    type="button"
+                    className="fixed inset-0 z-[105] bg-slate-950/50 lg:hidden"
+                    aria-label={t('navigation.close_menu')}
+                    onClick={() => setSidebarOpen(false)}
+                />
+            )}
+
+            <aside className={`fixed left-0 top-0 z-[110] flex h-full w-[248px] flex-col border-r border-white/5 bg-sidebar transition-transform duration-200 lg:translate-x-0 ${
+                sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}>
                 <div className="flex items-center gap-3 border-b border-white/5 px-5 py-4">
                     <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400/20 to-cyan-600/10 ring-1 ring-cyan-400/30">
                         <Hexagon className="size-4 text-cyan-300" strokeWidth={2.25} />
                     </div>
                     <div className="min-w-0">
-                        <Link href={dashboard().url} className="block truncate text-[15px] font-semibold tracking-tight text-white">
+                        <Link href={dashboard().url} onClick={() => setSidebarOpen(false)} className="block truncate text-[15px] font-semibold tracking-tight text-white">
                             {t('ui.app_name')}
                         </Link>
                         <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
@@ -220,6 +237,7 @@ export default function AuthenticatedLayout({ children }) {
                                                 <Link
                                                     key={item.labelKey}
                                                     href={item.href}
+                                                    onClick={() => setSidebarOpen(false)}
                                                     className={`group relative flex items-center gap-3 rounded-lg px-2.5 py-2 transition-all duration-150 ${
                                                         active
                                                             ? 'bg-cyan-500/10 text-cyan-300'
@@ -249,9 +267,20 @@ export default function AuthenticatedLayout({ children }) {
                 </nav>
             </aside>
 
-            <header className="fixed left-0 right-0 top-0 z-40 flex h-[60px] items-center justify-between border-b border-slate-200/70 bg-white/85 pl-[248px] pr-5 shadow-[0_1px_0_rgba(15,23,42,0.02)] backdrop-blur-xl">
-                <div className="flex flex-1 items-center pl-5">
-                    <CommandPalette />
+            <header className="fixed left-0 right-0 top-0 z-40 flex h-[60px] items-center justify-between border-b border-slate-200/70 bg-white/85 pl-3 pr-3 shadow-[0_1px_0_rgba(15,23,42,0.02)] backdrop-blur-xl lg:pl-[248px] lg:pr-5">
+                <div className="flex min-w-0 flex-1 items-center gap-2 lg:pl-5">
+                    <button
+                        type="button"
+                        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 lg:hidden"
+                        aria-label={sidebarOpen ? t('navigation.close_menu') : t('navigation.open_menu')}
+                        aria-expanded={sidebarOpen}
+                        onClick={() => setSidebarOpen((open) => !open)}
+                    >
+                        {sidebarOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                        <CommandPalette />
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -321,7 +350,7 @@ export default function AuthenticatedLayout({ children }) {
                 </div>
             </header>
 
-            <main className="ml-[248px] mt-[60px] min-h-[calc(100vh-60px)] p-6 sm:p-8 lg:p-10">
+            <main className="ml-0 mt-[60px] min-h-[calc(100vh-60px)] p-4 sm:p-6 lg:ml-[248px] lg:p-10">
                 <div className="mx-auto max-w-[1280px]">
                     {isImpersonating && (
                         <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">

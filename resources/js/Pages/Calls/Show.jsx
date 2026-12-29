@@ -30,7 +30,7 @@ const statusIcon = {
 }
 
 export default function CallShow({ call }) {
-    const { t } = useTranslation()
+    const { t, locale } = useTranslation()
     const { data, setData, patch, processing } = useForm({
         notes: call.notes ?? '',
     })
@@ -116,7 +116,7 @@ export default function CallShow({ call }) {
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-medium capitalize text-slate-500">{entry.speaker ?? t('ui.role_system')}</span>
                                             <span className="text-xs text-slate-400">
-                                                {entry.created_at ? new Date(entry.created_at).toLocaleTimeString() : ''}
+                                                {entry.created_at ? new Date(entry.created_at).toLocaleTimeString(locale || undefined) : ''}
                                             </span>
                                         </div>
                                         <p className="mt-1 text-sm text-slate-700">{entry.content ?? entry.text ?? entry.transcript ?? ''}</p>

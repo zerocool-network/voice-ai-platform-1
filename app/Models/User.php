@@ -24,7 +24,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $name
  * @property string $email
  * @property string $role
- * @property string $tenant_id
+ * @property string|null $tenant_id
  * @property Carbon|null $email_verified_at
  */
 #[Fillable(['name', 'email', 'password', 'tenant_id', 'role'])]

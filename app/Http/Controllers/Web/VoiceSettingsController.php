@@ -65,6 +65,6 @@ class VoiceSettingsController extends Controller
         $this->tenantRepository->save($updated);
 
         return redirect()->route('settings.voice')
-            ->with('success', 'Voice settings saved.');
+            ->with('success', __('ui.flash_voice_settings_saved'));
     }
 }

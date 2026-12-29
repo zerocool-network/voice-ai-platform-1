@@ -66,7 +66,7 @@ class LookerStudioIntegrationController extends Controller
         $request->session()->flash('looker_studio_plain_token', $token);
 
         return redirect()->route('settings.integrations.looker-studio')
-            ->with('success', 'Looker Studio connector token generated. Copy it now — it will not be shown again.');
+            ->with('success', __('ui.flash_looker_token'));
     }
 
     public function rotateToken(Request $request): RedirectResponse
@@ -89,7 +89,7 @@ class LookerStudioIntegrationController extends Controller
             ->log('Looker Studio connector disabled');
 
         return redirect()->route('settings.integrations.looker-studio')
-            ->with('success', 'Looker Studio connector disconnected.');
+            ->with('success', __('ui.flash_looker_disconnected'));
     }
 
     public function updateBigQuery(Request $request): RedirectResponse
@@ -110,6 +110,6 @@ class LookerStudioIntegrationController extends Controller
         ]);
 
         return redirect()->route('settings.integrations.looker-studio')
-            ->with('success', 'BigQuery settings saved.');
+            ->with('success', __('ui.flash_bigquery_saved'));
     }
 }

@@ -3,24 +3,25 @@ import axios from 'axios';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { RotateCcw, Eye } from 'lucide-react';
-import { Heading } from '@/Components/catalyst/heading';
 import { Text } from '@/Components/catalyst/text';
 import { Button } from '@/Components/catalyst/button';
 import { Alert, AlertTitle, AlertDescription, AlertActions, AlertBody } from '@/Components/catalyst/alert';
+import { useTranslation } from '@/hooks/useTranslation';
 
-function timeAgo(date) {
+function timeAgo(date, t, locale) {
   const seconds = Math.floor((new Date() - new Date(date)) / 1000);
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return t('ui.just_now');
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return t('ui.time_minutes_ago', { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t('ui.time_hours_ago', { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(date).toLocaleDateString();
+  if (days < 30) return t('ui.time_days_ago', { count: days });
+  return new Date(date).toLocaleDateString(locale || undefined);
 }
 
 export default function FlowVersionPanel({ flowId }) {
+  const { t, locale } = useTranslation();
   const [versions, setVersions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [previewVersion, setPreviewVersion] = useState(null);
@@ -32,11 +33,11 @@ export default function FlowVersionPanel({ flowId }) {
       const { data } = await axios.get(`/flows/${flowId}/versions`);
       setVersions(data);
     } catch {
-      toast.error('Failed to load version history');
+      toast.error(t('ui.version_load_failed'));
     } finally {
       setLoading(false);
     }
-  }, [flowId]);
+  }, [flowId, t]);
 
   useEffect(() => {
     fetchVersions();
@@ -47,12 +48,12 @@ export default function FlowVersionPanel({ flowId }) {
     setRestoring(true);
     router.post(`/flows/${flowId}/versions/${restoreVersion.id}/restore`, {}, {
       onSuccess: () => {
-        toast.success(`Restored to version ${restoreVersion.version}`);
+        toast.success(t('ui.version_restored', { version: restoreVersion.version }));
         setRestoreVersion(null);
         setRestoring(false);
       },
       onError: () => {
-        toast.error('Failed to restore version');
+        toast.error(t('ui.version_restore_failed'));
         setRestoring(false);
       },
     });
@@ -74,7 +75,7 @@ export default function FlowVersionPanel({ flowId }) {
   return (
     <div className="flex flex-col h-full overflow-y-auto">
       {versions.length === 0 ? (
-        <Text className="py-8 text-center text-sm text-zinc-400">No version history yet.</Text>
+        <Text className="py-8 text-center text-sm text-zinc-400">{t('ui.version_empty')}</Text>
       ) : (
         <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
           {versions.map((version) => (
@@ -92,17 +93,17 @@ export default function FlowVersionPanel({ flowId }) {
                 </div>
                 <div className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
                   {version.user?.name && <span>{version.user.name}</span>}
-                  <span>{timeAgo(version.created_at)}</span>
+                  <span>{timeAgo(version.created_at, t, locale)}</span>
                 </div>
               </div>
               <div className="flex items-center gap-1">
                 <Button outline onClick={() => setPreviewVersion(version)}>
                   <Eye className="size-3" />
-                  Preview
+                  {t('ui.version_preview')}
                 </Button>
                 <Button outline onClick={() => setRestoreVersion(version)}>
                   <RotateCcw className="size-3" />
-                  Restore
+                  {t('ui.version_restore')}
                 </Button>
               </div>
             </div>
@@ -111,9 +112,9 @@ export default function FlowVersionPanel({ flowId }) {
       )}
 
       <Alert open={previewVersion !== null} onClose={() => setPreviewVersion(null)}>
-        <AlertTitle>Version {previewVersion?.version} Preview</AlertTitle>
+        <AlertTitle>{t('ui.version_preview_title', { version: previewVersion?.version ?? '' })}</AlertTitle>
         <AlertDescription>
-          {previewVersion?.change_description || 'No description'}
+          {previewVersion?.change_description || t('ui.version_no_description')}
         </AlertDescription>
         <AlertBody>
           <pre className="max-h-96 overflow-y-auto rounded bg-zinc-50 p-3 text-xs dark:bg-zinc-800">
@@ -121,20 +122,19 @@ export default function FlowVersionPanel({ flowId }) {
           </pre>
         </AlertBody>
         <AlertActions>
-          <Button plain onClick={() => setPreviewVersion(null)}>Close</Button>
+          <Button plain onClick={() => setPreviewVersion(null)}>{t('ui.close')}</Button>
         </AlertActions>
       </Alert>
 
       <Alert open={restoreVersion !== null} onClose={() => setRestoreVersion(null)}>
-        <AlertTitle>Restore Version {restoreVersion?.version}</AlertTitle>
+        <AlertTitle>{t('ui.version_restore_title', { version: restoreVersion?.version ?? '' })}</AlertTitle>
         <AlertDescription>
-          This will create a new version with the configuration from version {restoreVersion?.version}.
-          Your current configuration will be saved as a snapshot.
+          {t('ui.version_restore_body', { version: restoreVersion?.version ?? '' })}
         </AlertDescription>
         <AlertActions>
-          <Button plain onClick={() => setRestoreVersion(null)}>Cancel</Button>
+          <Button plain onClick={() => setRestoreVersion(null)}>{t('ui.cancel')}</Button>
           <Button onClick={handleRestore} disabled={restoring}>
-            {restoring ? 'Restoring...' : 'Restore'}
+            {restoring ? t('ui.version_restoring') : t('ui.version_restore')}
           </Button>
         </AlertActions>
       </Alert>

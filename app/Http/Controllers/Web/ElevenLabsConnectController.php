@@ -30,14 +30,14 @@ class ElevenLabsConnectController extends Controller
         if ($voicesResponse->status() === 401) {
             return response()->json([
                 'success' => false,
-                'error' => 'Invalid API key. Please check and try again.',
+                'error' => __('ui.elevenlabs_invalid_key'),
             ], 422);
         }
 
         if (! $voicesResponse->successful()) {
             return response()->json([
                 'success' => false,
-                'error' => 'Could not connect to ElevenLabs. Please try again.',
+                'error' => __('ui.elevenlabs_connect_failed'),
             ], 422);
         }
 

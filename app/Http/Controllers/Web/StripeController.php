@@ -24,7 +24,7 @@ class StripeController extends Controller
 
         if (! $priceId) {
             return redirect()->route('billing.index')
-                ->with('error', 'Stripe price not configured for this plan.');
+                ->with('error', __('ui.flash_stripe_not_configured'));
         }
 
         /** @var TenantModel $tenant */

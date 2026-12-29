@@ -9,6 +9,7 @@ import {
   useEdgesState,
   addEdge,
   useReactFlow,
+  useNodesInitialized,
   MarkerType,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -31,7 +32,10 @@ const edgeTypes = {
 const NODE_COLORS = {
   say: '#10b981',
   ask: '#8b5cf6',
+  gather: '#8b5cf6',
   llm: '#3b82f6',
+  n8n_trigger: '#f97316',
+  hubspot: '#f97316',
   condition: '#f59e0b',
   goto: '#f97316',
   transfer: '#f43f5e',
@@ -52,10 +56,31 @@ const defaultEdgeOptions = {
   markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: '#94a3b8' },
 };
 
-function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, innerRef }) {
+const READABLE_ZOOM = 0.9;
+
+function applyReadableViewport(reactFlow, nodes, startStepId) {
+  const start = nodes.find((node) => node.id === startStepId) || nodes[0];
+  if (!start) {
+    return;
+  }
+
+  const width = start.measured?.width || start.width || 220;
+  const height = start.measured?.height || start.height || 80;
+  reactFlow.setCenter(start.position.x + width / 2, start.position.y + height / 2, {
+    zoom: READABLE_ZOOM,
+    duration: 0,
+  });
+}
+
+const EMPTY_AGENTS = [];
+
+function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, agents = EMPTY_AGENTS, innerRef }) {
   const { t } = useTranslation();
   const reactFlowWrapper = useRef(null);
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const reactFlow = useReactFlow();
+  const { screenToFlowPosition } = reactFlow;
+  const nodesInitialized = useNodesInitialized();
+  const fittedConfigRef = useRef(null);
   const [selectedNode, setSelectedNode] = useState(null);
 
   const { nodes: initialNodes, edges: initialEdges } = configToReactFlow(config);
@@ -74,7 +99,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
   }, [onDirty]);
 
   const doSyncToConfig = useCallback(() => {
-    const startNodeId = config?.start_step || (nodesRef.current.length > 0 ? nodesRef.current[0].id : '');
+    const startNodeId = config?.start_step || '';
     const newConfig = reactFlowToConfig(nodesRef.current, edgesRef.current, startNodeId);
     onConfigChange(newConfig);
     return newConfig;
@@ -103,9 +128,9 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
     setNodes(laidOut);
     markDirty();
     requestAnimationFrame(() => {
-      fitView({ padding: 0.2, duration: 300 });
+      applyReadableViewport(reactFlow, laidOut, startId);
     });
-  }, [pushState, setNodes, config?.start_step, fitView, markDirty]);
+  }, [pushState, setNodes, config?.start_step, reactFlow, markDirty]);
 
   useImperativeHandle(innerRef, () => ({
     syncToConfig: doSyncToConfig,
@@ -122,6 +147,17 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
     setNodes(n);
     setEdges(e);
   }, [config]);
+
+  useEffect(() => {
+    if (!nodesInitialized || fittedConfigRef.current === config) {
+      return;
+    }
+    fittedConfigRef.current = config;
+    const frame = requestAnimationFrame(() => {
+      applyReadableViewport(reactFlow, nodesRef.current, config?.start_step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [nodesInitialized, config, reactFlow]);
 
   useEffect(() => {
     pushState(initialNodes, initialEdges);
@@ -184,7 +220,23 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
   const onConnect = useCallback(
     (params) => {
       pushState(nodesRef.current, edgesRef.current);
-      setEdges((eds) => addEdge({ ...params, ...defaultEdgeOptions }, eds));
+      const sourceNode = nodesRef.current.find((node) => node.id === params.source);
+      let branchLabel = params.data?.branchLabel;
+
+      if (sourceNode?.type === 'condition') {
+        if (params.sourceHandle === 'else') {
+          branchLabel = 'else';
+        } else if (typeof params.sourceHandle === 'string' && params.sourceHandle.startsWith('branch-')) {
+          const index = Number.parseInt(params.sourceHandle.slice('branch-'.length), 10);
+          branchLabel = sourceNode.data?.branches?.[index]?.label || branchLabel;
+        }
+      }
+
+      setEdges((eds) => addEdge({
+        ...params,
+        ...defaultEdgeOptions,
+        data: { ...(params.data || {}), ...(branchLabel ? { branchLabel } : {}) },
+      }, eds));
       markDirty();
     },
     [setEdges, pushState, markDirty],
@@ -204,11 +256,15 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
       const type = event.dataTransfer.getData('application/reactflow');
       if (!type) return;
 
+      const defaults = NODE_DEFAULTS[type];
+      if (!defaults) {
+        return;
+      }
+
       pushState(nodesRef.current, edgesRef.current);
 
       const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
       const id = generateId();
-      const defaults = NODE_DEFAULTS[type];
       const label = type.charAt(0).toUpperCase() + type.slice(1);
 
       const newNode = {
@@ -241,7 +297,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
     [setNodes, pushState, markDirty],
   );
 
-  const { errors: validationErrors, globalErrors, errorCount } = useFlowValidation(nodes, edges);
+  const { errors: validationErrors, globalErrors, errorCount } = useFlowValidation(nodes, edges, config?.start_step);
 
   useEffect(() => {
     onValidation?.({
@@ -273,13 +329,13 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-700/60 bg-slate-900/80 px-2.5 text-[12px] font-semibold text-slate-300 shadow-sm backdrop-blur-xl transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
           >
             <LayoutGrid className="size-3.5" />
-            {t('ui.auto_layout')}
+            <span className="hidden sm:inline">{t('ui.auto_layout')}</span>
           </button>
           <button
             type="button"
             onClick={doUndo}
             disabled={!canUndo}
-            title="Undo (Ctrl+Z)"
+            title={t('ui.undo_shortcut')}
             className="flex size-8 items-center justify-center rounded-lg border border-slate-700/60 bg-slate-900/80 text-slate-300 shadow-sm backdrop-blur-xl transition hover:border-slate-600 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
             <Undo2 className="size-3.5" />
@@ -288,7 +344,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
             type="button"
             onClick={doRedo}
             disabled={!canRedo}
-            title="Redo (Ctrl+Y)"
+            title={t('ui.redo_shortcut')}
             className="flex size-8 items-center justify-center rounded-lg border border-slate-700/60 bg-slate-900/80 text-slate-300 shadow-sm backdrop-blur-xl transition hover:border-slate-600 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
           >
             <Redo2 className="size-3.5" />
@@ -309,8 +365,8 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           defaultEdgeOptions={defaultEdgeOptions}
-          fitView
-          fitViewOptions={{ padding: 0.2 }}
+          minZoom={0.25}
+          maxZoom={1.5}
           snapToGrid
           snapGrid={[16, 16]}
           deleteKeyCode={['Backspace', 'Delete']}
@@ -327,7 +383,7 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
             nodeColor={(node) => NODE_COLORS[node.type] || '#6366f1'}
             maskColor="rgba(2,6,23,0.65)"
             position="bottom-left"
-            className="!bottom-4 !left-[4.5rem] !m-0 !rounded-xl !border !border-slate-700/60 !bg-slate-900/80 !shadow-elevated"
+            className="!bottom-4 !left-[4.5rem] !m-0 hidden !rounded-xl !border !border-slate-700/60 !bg-slate-900/80 !shadow-elevated md:!block"
           />
           <Background
             id="grid"
@@ -344,32 +400,33 @@ function FlowCanvas({ config, onConfigChange, onDirty, onSave, onValidation, inn
             color="rgba(148,163,184,0.22)"
           />
         </ReactFlow>
-      </div>
 
-      <AnimatePresence>
-        {selectedNode && (
-          <motion.div
-            key={selectedNode.id}
-            initial={{ x: 24, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: 24, opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="absolute bottom-4 right-4 top-4 z-10 w-80"
-          >
-            <PropertiesPanel
-              node={selectedNode}
-              onUpdate={onNodeUpdate}
-              nodes={nodes}
-              validationErrors={validationErrors}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <AnimatePresence>
+          {selectedNode && (
+            <motion.div
+              key={selectedNode.id}
+              initial={{ x: 24, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: 24, opacity: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="absolute inset-x-3 bottom-3 top-16 z-10 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-4 sm:w-80"
+            >
+              <PropertiesPanel
+                node={selectedNode}
+                onUpdate={onNodeUpdate}
+                nodes={nodes}
+                validationErrors={validationErrors}
+                agents={agents}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
 
-const FlowBuilder = forwardRef(function FlowBuilder({ config, onConfigChange, onDirty, onSave, onValidation }, ref) {
+const FlowBuilder = forwardRef(function FlowBuilder({ config, onConfigChange, onDirty, onSave, onValidation, agents = EMPTY_AGENTS }, ref) {
   return (
     <ReactFlowProvider>
       <FlowCanvas
@@ -378,6 +435,7 @@ const FlowBuilder = forwardRef(function FlowBuilder({ config, onConfigChange, on
         onDirty={onDirty}
         onSave={onSave}
         onValidation={onValidation}
+        agents={agents}
         innerRef={ref}
       />
     </ReactFlowProvider>

@@ -163,11 +163,11 @@ export default function Index({ campaigns }) {
                 />
             </div>
 
-            <Dialog open={showForm} onClose={() => setShowForm(false)} size="md">
+            <Dialog open={showForm} onClose={() => setShowForm(false)} size="lg">
                 <DialogTitle>{t('ui.new_campaign')}</DialogTitle>
                 <DialogBody>
-                    <form id="campaign-form" onSubmit={handleSubmit} className="space-y-4">
-                        <Field>
+                    <form id="campaign-form" onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <Field className="sm:col-span-2">
                             <Label>{t('ui.campaign_name')}</Label>
                             <Input
                                 value={data.name}
@@ -184,7 +184,7 @@ export default function Index({ campaigns }) {
                                 value={data.message}
                                 onChange={(e) => setData('message', e.target.value)}
                                 placeholder={t('ui.campaign_message_placeholder')}
-                                rows={4}
+                                rows={6}
                                 invalid={errors.message ? true : undefined}
                             />
                             <Text className="mt-1 text-right text-xs text-slate-500">
@@ -199,7 +199,7 @@ export default function Index({ campaigns }) {
                                 value={data.recipients}
                                 onChange={(e) => setData('recipients', e.target.value)}
                                 placeholder="+12345678900, +19876543210"
-                                rows={4}
+                                rows={6}
                                 invalid={errors.recipients ? true : undefined}
                             />
                             <Text className="mt-1 text-xs text-slate-500">

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Domain\Tenant\Repositories\TenantRepositoryInterface;
 use App\Infrastructure\Persistence\Eloquent\Sms\SmsCampaignModel;
 use App\Infrastructure\Persistence\Eloquent\Sms\SmsMessageModel;
+use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -33,7 +34,7 @@ class SendSmsCampaign implements ShouldQueue
 
         $settings = $tenant->settings();
         $accountSid = $settings['twilio_account_sid'] ?? null;
-        $authToken = $settings['twilio_auth_token'] ?? null;
+        $authToken = TenantModel::find($tenant->id())?->twilio_auth_token;
         $fromNumber = $settings['twilio_phone_number'] ?? null;
 
         if (empty($accountSid) || empty($authToken) || empty($fromNumber)) {

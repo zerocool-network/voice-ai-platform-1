@@ -40,4 +40,18 @@ class PrivacyPageTest extends TestCase
         $this->get('/settings/privacy')
             ->assertRedirect('login');
     }
+
+    public function test_consent_logs_only_include_the_current_tenant(): void
+    {
+        $other = TenantFactory::new()->create();
+        activity()->event('consent_granted')->withProperties(['tenant_id' => $this->user->tenant_id, 'caller' => '+34111'])->log('Own consent');
+        activity()->event('consent_granted')->withProperties(['tenant_id' => $other->id, 'caller' => '+34222'])->log('Foreign consent');
+
+        $this->actingAs($this->user)
+            ->get('/settings/privacy')
+            ->assertInertia(fn ($page) => $page
+                ->has('consentLogs.data', 1)
+                ->where('consentLogs.data.0.description', 'Own consent')
+            );
+    }
 }

@@ -16,6 +16,7 @@ import { useState, useCallback } from 'react';
 import { motion } from 'motion/react';
 import { formatDuration } from '@/utils/format';
 import { useTranslation } from '@/hooks/useTranslation';
+import { callStatusLabel } from '@/utils/callStatusLabel';
 
 const PRESETS = [
   { label: '7d', days: 7 },
@@ -63,10 +64,10 @@ function todayStr() {
   return new Date().toISOString().split('T')[0];
 }
 
-function shortDate(iso) {
+function shortDate(iso, locale) {
   if (!iso) return '';
   const d = new Date(iso.replace(/-/g, '/'));
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(locale || undefined, { month: 'short', day: 'numeric' });
 }
 
 function EmptyVisual({ variant = 'line' }) {
@@ -156,7 +157,7 @@ export default function Dashboard({
   stats, range, callsByDay, callsByStatus, avgDurationByDay,
   callsByFlow, callsByFlowWithMetrics,
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { url } = usePage();
   const [loading, setLoading] = useState(false);
   const params = new URLSearchParams(
@@ -200,8 +201,12 @@ export default function Dashboard({
   }
 
   const activePreset = getActivePreset();
-  const rangeLabel = `${shortDate(range.start)} – ${shortDate(range.end)}`;
+  const rangeLabel = `${shortDate(range.start, locale)} – ${shortDate(range.end, locale)}`;
   const isEmpty = callsByDay.length === 0;
+  const statusChartData = callsByStatus.map((entry) => ({
+    ...entry,
+    statusLabel: callStatusLabel(t, entry.status),
+  }));
 
   const tooltipStyle = {
     borderRadius: '12px',
@@ -218,14 +223,14 @@ export default function Dashboard({
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between"
+        className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
       >
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-cyan-200/70 bg-cyan-50/80 px-2.5 py-1 text-[11px] font-semibold text-cyan-700">
             <span className="size-1.5 animate-pulse rounded-full bg-cyan-500" />
             {t('ui.live_ops')}
           </div>
-          <h1 className="text-[28px] font-semibold tracking-tight text-slate-950">{t('ui.dashboard_title')}</h1>
+          <h1 className="break-words text-xl font-semibold tracking-tight text-slate-950 sm:text-[22px]">{t('ui.dashboard_title')}</h1>
           <p className="mt-1 text-sm text-slate-500">
             {t('ui.dashboard_subtitle')} — {rangeLabel}
           </p>
@@ -327,10 +332,10 @@ export default function Dashboard({
               {s.live && <span className="absolute inset-y-0 left-0 w-1 bg-cyan-500" />}
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                  <p className="break-words text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 sm:tracking-[0.14em]">
                     {t(s.labelKey)}
                   </p>
-                  <p className="font-metric mt-2 text-[26px] font-semibold leading-none tracking-tight text-slate-950">
+                  <p className="font-metric mt-2 whitespace-nowrap text-[22px] font-semibold leading-none tracking-tight text-slate-950 sm:text-[26px]">
                     {s.format ? s.format(stats[s.key]) : stats[s.key]}
                   </p>
                   {s.live && (
@@ -363,7 +368,7 @@ export default function Dashboard({
             <ResponsiveContainer width="100%" height={250}>
               <LineChart data={callsByDay}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="#94a3b8" tickFormatter={(value) => shortDate(value, locale)} />
                 <YAxis tick={{ fontSize: 12 }} stroke="#94a3b8" allowDecimals={false} />
                 <Tooltip contentStyle={tooltipStyle} />
                 <Legend />
@@ -386,7 +391,7 @@ export default function Dashboard({
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={avgDurationByDay}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="#94a3b8" tickFormatter={(value) => shortDate(value, locale)} />
                 <YAxis tick={{ fontSize: 12 }} stroke="#94a3b8" />
                 <Tooltip
                   contentStyle={tooltipStyle}
@@ -414,23 +419,23 @@ export default function Dashboard({
             <ResponsiveContainer width="100%" height={250}>
               <PieChart>
                 <Pie
-                  data={callsByStatus}
+                  data={statusChartData}
                   dataKey="count"
-                  nameKey="status"
+                  nameKey="statusLabel"
                   cx="50%"
                   cy="50%"
                   innerRadius={50}
                   outerRadius={80}
-                  label={({ status, percent }) => `${status} (${(percent * 100).toFixed(0)}%)`}
+                  label={({ statusLabel, percent }) => `${statusLabel} (${(percent * 100).toFixed(0)}%)`}
                 >
-                  {callsByStatus.map((entry) => (
+                  {statusChartData.map((entry) => (
                     <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || '#94a3b8'} />
                   ))}
                 </Pie>
                 <Tooltip
                   contentStyle={tooltipStyle}
                   formatter={(value, name) => {
-                    const total = callsByStatus.reduce((s, i) => s + i.count, 0);
+                    const total = statusChartData.reduce((s, i) => s + i.count, 0);
                     const pct = total ? ((value / total) * 100).toFixed(1) : 0;
                     return [`${value} (${pct}%)`, name];
                   }}

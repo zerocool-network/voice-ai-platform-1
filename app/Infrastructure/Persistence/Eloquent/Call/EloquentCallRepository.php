@@ -174,6 +174,7 @@ class EloquentCallRepository implements CallRepositoryInterface
             ")
             ->groupBy('flows.name')
             ->orderBy('total_calls', 'desc')
+            ->toBase()
             ->get()
             ->map(fn ($row) => [
                 'flow_name' => (string) $row->flow_name,

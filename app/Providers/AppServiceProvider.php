@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Application\Flow\Services\VoiceAgentCallContext;
 use App\Domain\Call\Repositories\CallRepositoryInterface;
 use App\Domain\Flow\Repositories\FlowRepositoryInterface;
 use App\Domain\Flow\Services\AiServiceInterface;
@@ -12,6 +13,7 @@ use App\Domain\Knowledge\Services\EmbeddingServiceInterface;
 use App\Domain\Knowledge\Services\KnowledgeRetrievalService;
 use App\Domain\Tenant\Repositories\TenantRepositoryInterface;
 use App\Domain\Voice\Repositories\CustomVoiceRepositoryInterface;
+use App\Domain\Voice\Services\VoiceAgentGateway;
 use App\Infrastructure\Persistence\Eloquent\Call\EloquentCallRepository;
 use App\Infrastructure\Persistence\Eloquent\Flow\EloquentFlowRepository;
 use App\Infrastructure\Persistence\Eloquent\Knowledge\EloquentChunkRepository;
@@ -20,6 +22,7 @@ use App\Infrastructure\Persistence\Eloquent\Tenant\EloquentTenantRepository;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Infrastructure\Persistence\Eloquent\Voice\CustomVoiceModel;
 use App\Infrastructure\Persistence\Eloquent\Voice\EloquentCustomVoiceRepository;
+use App\Infrastructure\Services\ElevenLabs\ElevenLabsRegisterCallAdapter;
 use App\Infrastructure\Services\ElevenLabsAgentService;
 use App\Infrastructure\Services\FakeAiService;
 use App\Infrastructure\Services\Knowledge\OpenAIEmbeddingService;
@@ -79,6 +82,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(KnowledgeRetrievalService::class);
         $this->app->singleton(TwilioOAuthService::class);
         $this->app->singleton(TenantEncryptionService::class);
+        $this->app->scoped(VoiceAgentCallContext::class);
+        $this->app->bind(VoiceAgentGateway::class, ElevenLabsRegisterCallAdapter::class);
 
         $this->app->bind(Client::class, function () {
             return new Client(

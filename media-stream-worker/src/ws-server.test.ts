@@ -94,6 +94,12 @@ describe("ws-server", () => {
     await wsExpectClose("/stream/test-call", 4000);
   });
 
+  it("ignores elevenlabs_api_key query parameter", async () => {
+    delete process.env.ELEVENLABS_API_KEY;
+    await createTestServer();
+    await wsExpectClose("/stream/query-key?elevenlabs_api_key=from-query", 4000);
+  });
+
   it("rejects websocket without callSid", async () => {
     await createTestServer();
     await wsExpectClose("/", 4000);

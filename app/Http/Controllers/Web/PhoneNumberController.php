@@ -72,7 +72,7 @@ class PhoneNumberController extends Controller
         $service = TwilioPhoneService::forTenant($tenant);
 
         if (! $service->hasCredentials()) {
-            return response()->json(['error' => 'Twilio credentials not configured.'], 422);
+            return response()->json(['error' => __('ui.flash_twilio_not_configured')], 422);
         }
 
         $options = [];
@@ -106,7 +106,7 @@ class PhoneNumberController extends Controller
 
         if (! $service->hasCredentials()) {
             return redirect()->route('settings.phone-numbers')
-                ->with('error', 'Twilio credentials not configured.');
+                ->with('error', __('ui.flash_twilio_not_configured'));
         }
 
         try {
@@ -131,7 +131,7 @@ class PhoneNumberController extends Controller
             ->log("Phone number {$result['phone_number']} purchased");
 
         return redirect()->route('settings.phone-numbers')
-            ->with('success', "Phone number {$result['phone_number']} purchased.");
+            ->with('success', __('ui.flash_phone_purchased', ['number' => $result['phone_number']]));
     }
 
     public function release(Request $request): RedirectResponse
@@ -151,7 +151,7 @@ class PhoneNumberController extends Controller
 
         if (! $service->hasCredentials()) {
             return redirect()->route('settings.phone-numbers')
-                ->with('error', 'Twilio credentials not configured.');
+                ->with('error', __('ui.flash_twilio_not_configured'));
         }
 
         try {
@@ -182,6 +182,6 @@ class PhoneNumberController extends Controller
             ->log("Phone number {$validated['sid']} released");
 
         return redirect()->route('settings.phone-numbers')
-            ->with('success', 'Phone number released.');
+            ->with('success', __('ui.flash_phone_released'));
     }
 }

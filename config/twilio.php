@@ -20,4 +20,18 @@ return [
     'relay_url' => env('TWILIO_RELAY_URL'),
     'relay_path' => env('TWILIO_RELAY_PATH', '/twilio/relay'),
     'relay_port' => (int) env('TWILIO_RELAY_PORT', 9091),
+
+    /*
+    | Twilio Conversation Memory store id. Empty means lookup is unconfigured.
+    */
+    'conversation_memory_store_id' => env('TWILIO_CONVERSATION_MEMORY_STORE_ID'),
+
+    /*
+    | Hosts that IVR webhook steps may call. Empty denies all webhook egress.
+    | Comma-separated hostnames or IPs from TWILIO_WEBHOOK_ALLOWED_HOSTS.
+    */
+    'webhook_allowed_hosts' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('TWILIO_WEBHOOK_ALLOWED_HOSTS', '')),
+    ))),
 ];

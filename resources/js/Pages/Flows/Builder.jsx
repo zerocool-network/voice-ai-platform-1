@@ -13,14 +13,20 @@ import { Text } from '@/Components/catalyst/text';
 import { Button } from '@/Components/catalyst/button';
 import { Badge } from '@/Components/catalyst/badge';
 import { Input } from '@/Components/catalyst/input';
+import { Textarea } from '@/Components/catalyst/textarea';
+import { Field, Fieldset, Label } from '@/Components/catalyst/fieldset';
 import { Select } from '@/Components/catalyst/select';
 import { Alert, AlertTitle, AlertDescription, AlertActions, AlertBody } from '@/Components/catalyst/alert';
+import { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/Components/catalyst/dialog';
 import { update } from '@/actions/App/Http/Controllers/Web/FlowController';
+import { simulate } from '@/actions/App/Http/Controllers/Web/FlowTestController';
 import { useTranslation } from '@/hooks/useTranslation';
 
 const TAB_KEYS = ['builder', 'comments', 'history'];
 
-export default function Builder({ flow, languages = {}, speechVoices = {} }) {
+const EMPTY_AGENTS = [];
+
+export default function Builder({ flow, languages = {}, speechVoices = {}, agents = EMPTY_AGENTS }) {
   const { t } = useTranslation();
   const [config, setConfig] = useState(flow.config);
   const [language, setLanguage] = useState(flow.language ?? 'en-US');
@@ -30,6 +36,10 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
   const [showTestModal, setShowTestModal] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [simulateResults, setSimulateResults] = useState(null);
+  const [showSimulateModal, setShowSimulateModal] = useState(false);
+  const [simulateDigits, setSimulateDigits] = useState('');
+  const [simulateSpeech, setSimulateSpeech] = useState('');
+  const [simulateVariables, setSimulateVariables] = useState('{}');
   const [dirty, setDirty] = useState(false);
   const [activeTab, setActiveTab] = useState('builder');
   const dirtyRef = useRef(false);
@@ -78,7 +88,7 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
         onSuccess?.();
       },
       onError: () => {
-        toast.error(t('ui.flow_save_failed') || 'Failed to save flow');
+        toast.error(t('ui.flow_save_failed'));
         onError?.();
       },
       onFinish: () => setSaving(false),
@@ -91,12 +101,12 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
       toast.error(t('ui.flow_error_save_blocked', { count: validation.errorCount }));
       return;
     }
-    persistFlow(() => toast.success(t('ui.flow_saved') || 'Flow saved'));
+    persistFlow(() => toast.success(t('ui.flow_saved')));
   }, [persistFlow, t, validation.errorCount]);
 
   const handleTestFlow = useCallback(() => {
     if (!testPhone || testPhone.trim() === '') {
-      toast.error('Please enter a phone number');
+      toast.error(t('ui.test_phone_required'));
       return;
     }
 
@@ -106,11 +116,11 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
         await axios.post(`/flows/${flow.id}/test`, {
           phone_number: testPhone,
         });
-        toast.success('Test call initiated');
+        toast.success(t('ui.test_call_initiated'));
         setShowTestModal(false);
         setTestPhone('');
       } catch (err) {
-        toast.error(err.response?.data?.error || 'Failed to initiate test call');
+        toast.error(err.response?.data?.error || t('ui.test_call_failed'));
       } finally {
         setTesting(false);
       }
@@ -118,10 +128,10 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
 
     if (dirtyRef.current) {
       setTesting(true);
-      toast.message(t('ui.test_flow_saving_first') || 'Saving changes before test call…');
+      toast.message(t('ui.test_flow_saving_first'));
       persistFlow(
         () => {
-          toast.success(t('ui.flow_saved') || 'Flow saved');
+          toast.success(t('ui.flow_saved'));
           runTest();
         },
         () => setTesting(false),
@@ -133,16 +143,32 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
   }, [flow.id, testPhone, persistFlow, t]);
 
   const handleSimulate = useCallback(async () => {
+    let variables = {};
+    try {
+      variables = simulateVariables.trim() === '' ? {} : JSON.parse(simulateVariables);
+      if (variables === null || Array.isArray(variables) || typeof variables !== 'object') {
+        throw new Error('invalid');
+      }
+    } catch {
+      toast.error(t('ui.simulation_variables_invalid'));
+      return;
+    }
+
     setSimulating(true);
     try {
-      const res = await axios.get(`/flows/${flow.id}/simulate`);
+      const res = await axios.post(simulate({ flow: flow.id }).url, {
+        digits: simulateDigits,
+        speech: simulateSpeech,
+        variables,
+      });
+      setShowSimulateModal(false);
       setSimulateResults(res.data);
     } catch {
-      toast.error('Simulation failed');
+      toast.error(t('ui.simulation_failed'));
     } finally {
       setSimulating(false);
     }
-  }, [flow.id]);
+  }, [flow.id, simulateDigits, simulateSpeech, simulateVariables, t]);
 
   return (
     <AuthenticatedLayout>
@@ -181,25 +207,46 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
                   {t('ui.flow_errors')}: {validation.errorCount}
                 </span>
               )}
-              <Select
-                aria-label={t('ui.flow_language')}
-                value={language}
-                onChange={(e) => {
-                  setLanguage(e.target.value);
-                  dirtyRef.current = true;
-                  setDirty(true);
-                }}
-                className="min-w-[10rem]"
-              >
-                {Object.entries(languages).map(([code, label]) => (
-                  <option key={code} value={code}>{label}</option>
-                ))}
-              </Select>
+              <label className="flex min-w-0 w-full flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:w-48">
+                {t('ui.flow_language')}
+                <Select
+                  aria-label={t('ui.flow_language')}
+                  value={language}
+                  onChange={(e) => {
+                    setLanguage(e.target.value);
+                    dirtyRef.current = true;
+                    setDirty(true);
+                  }}
+                  className="w-full sm:w-48"
+                >
+                  {Object.entries(languages).map(([code, label]) => (
+                    <option key={code} value={code}>{label}</option>
+                  ))}
+                </Select>
+              </label>
+              <label className="flex min-w-0 w-full flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:w-48">
+                {t('ui.flow_start_step')}
+                <Select
+                  aria-label={t('ui.flow_start_step')}
+                  value={config?.start_step || ''}
+                  onChange={(e) => {
+                    setConfig((current) => ({ ...current, start_step: e.target.value }));
+                    dirtyRef.current = true;
+                    setDirty(true);
+                  }}
+                  className="w-full sm:w-48"
+                >
+                  <option value="">{t('ui.flow_start_step')}</option>
+                  {Object.keys(config?.steps || {}).map((stepId) => (
+                    <option key={stepId} value={stepId}>{stepId}</option>
+                  ))}
+                </Select>
+              </label>
               <Button outline color="zinc" onClick={() => setShowTestModal(true)}>
                 <Phone className="size-4" />
                 {t('ui.test_flow')}
               </Button>
-              <Button outline color="zinc" onClick={handleSimulate} disabled={simulating}>
+              <Button outline color="zinc" onClick={() => setShowSimulateModal(true)} disabled={simulating}>
                 <Play className="size-4" />
                 {simulating ? t('ui.simulating') : t('ui.simulate')}
               </Button>
@@ -237,16 +284,16 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
         <div className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border shadow-elevated ${
           activeTab === 'builder' ? 'border-slate-800 bg-slate-950' : 'border-slate-200/80 bg-white'
         }`}>
-          <div className={`flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2.5 ${
+          <div className={`flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5 ${
             activeTab === 'builder' ? 'border-slate-800 bg-slate-900' : 'border-slate-100 bg-white'
           }`}>
-            <div className="inline-flex items-center gap-1 rounded-xl p-1 ${activeTab === 'builder' ? 'bg-slate-800/70' : 'bg-slate-100/80'}">
+            <div className={`inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl p-1 ${activeTab === 'builder' ? 'bg-slate-800/70' : 'bg-slate-100/80'}`}>
               {TAB_KEYS.map((key) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setActiveTab(key)}
-                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:px-4 sm:text-sm ${
                     activeTab === key
                       ? activeTab === 'builder'
                         ? 'bg-slate-950 text-white shadow-sm ring-1 ring-slate-700'
@@ -262,7 +309,7 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
             </div>
 
             {activeTab === 'builder' && (
-              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-400">
+              <div className="hidden items-center gap-2 text-[11px] font-medium text-slate-400 sm:flex">
                 <span className="inline-flex items-center gap-1.5">
                   <span className={`size-1.5 rounded-full ${dirty ? 'bg-amber-400' : validation.errorCount > 0 ? 'bg-red-400' : 'bg-emerald-400'}`} />
                   {dirty ? t('ui.unsaved') : validation.errorCount > 0 ? t('ui.flow_errors') : t('ui.flow_ready')}
@@ -291,6 +338,7 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
                   onDirty={handleDirty}
                   onSave={handleSave}
                   onValidation={setValidation}
+                  agents={agents}
                 />
               </motion.div>
             )}
@@ -339,8 +387,7 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
               </AlertDescription>
               <AlertBody>
                 <Text className="mb-3 text-sm text-slate-600">
-                  {t('ui.test_flow_will_speak', { language, voice: speechVoice })
-                    || `Will speak: ${language} · ${speechVoice}`}
+                  {t('ui.test_flow_will_speak', { language, voice: speechVoice })}
                 </Text>
                 <Input
                   type="tel"
@@ -360,41 +407,82 @@ export default function Builder({ flow, languages = {}, speechVoices = {} }) {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {simulateResults && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="max-h-[80vh] w-full max-w-lg overflow-auto rounded-xl bg-white p-6 shadow-xl dark:bg-zinc-900"
-            >
-            <h3 className="text-lg font-semibold">{t('ui.simulation_results')}</h3>
-            <Text className="mt-1">{t('ui.simulation_steps_simulated', { count: simulateResults.steps_count })}</Text>
-            <div className="mt-4 space-y-2">
-              {simulateResults.results.map((r, i) => (
-                <div key={i} className={`rounded-lg border p-3 ${
-                  r.status === 'error' ? 'border-red-200 bg-red-50 dark:border-red-800/50 dark:bg-red-900/20' :
-                  'border-zinc-200 dark:border-zinc-800'
-                }`}>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-mono text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                      {r.step_id}
-                    </span>
-                    <Badge color={r.status === 'error' ? 'red' : 'zinc'}>{r.type}</Badge>
-                  </div>
-                  <p className="mt-1 text-sm">{r.output}</p>
-                  {r.error && <p className="mt-0.5 text-xs text-red-600">{r.error}</p>}
-                </div>
-              ))}
+      <Dialog open={showSimulateModal} onClose={() => setShowSimulateModal(false)} size="lg">
+        <DialogTitle>{t('ui.simulation_scenario_title')}</DialogTitle>
+        <DialogDescription>{t('ui.simulation_scenario_desc')}</DialogDescription>
+        <DialogBody>
+          <Fieldset>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field>
+                <Label>{t('ui.simulation_digits')}</Label>
+                <Input
+                  value={simulateDigits}
+                  onChange={(e) => setSimulateDigits(e.target.value)}
+                  inputMode="numeric"
+                />
+              </Field>
+              <Field>
+                <Label>{t('ui.simulation_speech')}</Label>
+                <Input
+                  value={simulateSpeech}
+                  onChange={(e) => setSimulateSpeech(e.target.value)}
+                />
+              </Field>
             </div>
-            <div className="mt-6 flex justify-end">
-              <Button onClick={() => setSimulateResults(null)}>{t('ui.close')}</Button>
+            <Field className="mt-4">
+              <Label>{t('ui.simulation_variables')}</Label>
+              <Textarea
+                rows={4}
+                value={simulateVariables}
+                onChange={(e) => setSimulateVariables(e.target.value)}
+              />
+            </Field>
+          </Fieldset>
+        </DialogBody>
+        <DialogActions>
+          <Button plain onClick={() => setShowSimulateModal(false)}>{t('common.cancel')}</Button>
+          <Button onClick={handleSimulate} disabled={simulating}>
+            {simulating ? t('ui.simulating') : t('ui.simulation_run')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={simulateResults !== null} onClose={() => setSimulateResults(null)} size="lg">
+        <DialogTitle>{t('ui.simulation_results')}</DialogTitle>
+        <DialogDescription>
+          {t('ui.simulation_steps_simulated', { count: simulateResults?.steps_count ?? 0 })}
+        </DialogDescription>
+        <DialogBody className="space-y-2">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{t('ui.simulation_path')}</p>
+          {(simulateResults?.errors ?? []).map((error, i) => (
+            <div key={`error-${i}`} className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error.message}
             </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+          ))}
+          {(simulateResults?.results ?? []).map((r, i) => (
+            <div key={i} className={`rounded-lg border p-3 ${
+              r.status === 'error' ? 'border-red-200 bg-red-50 dark:border-red-800/50 dark:bg-red-900/20' :
+              'border-zinc-200 dark:border-zinc-800'
+            }`}>
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-mono text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                  {r.step_id}
+                </span>
+                <Badge color={r.status === 'error' ? 'red' : 'zinc'}>{r.type}</Badge>
+              </div>
+              <p className="mt-1 text-sm">{r.output_key ? t(r.output_key, r.output_params || {}) : r.output}</p>
+              {r.error_key ? (
+                <p className="mt-0.5 text-xs text-red-600">{t(r.error_key)}</p>
+              ) : r.error ? (
+                <p className="mt-0.5 text-xs text-red-600">{r.error}</p>
+              ) : null}
+            </div>
+          ))}
+        </DialogBody>
+        <DialogActions>
+          <Button onClick={() => setSimulateResults(null)}>{t('ui.close')}</Button>
+        </DialogActions>
+      </Dialog>
 
     </AuthenticatedLayout>
   );

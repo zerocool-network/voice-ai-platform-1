@@ -85,27 +85,74 @@ class TenantSettingsController extends Controller
         $settings['whatsapp_phone_number'] = $request->whatsapp_phone_number;
         $settings['elevenlabs_default_voice_id'] = $request->elevenlabs_default_voice_id;
 
-        if ($request->twilio_auth_token !== self::MASK) {
-            $settings['twilio_auth_token'] = $request->twilio_auth_token;
-        } elseif (! isset($settings['twilio_auth_token']) && $request->twilio_account_sid === config('twilio.account_sid')) {
-            $settings['twilio_auth_token'] = config('twilio.auth_token');
+        if ($request->twilio_auth_token === self::MASK
+            && ! isset($settings['twilio_auth_token'])
+            && $request->twilio_account_sid === config('twilio.account_sid')
+            && filled(config('twilio.auth_token'))) {
+            $settings['twilio_auth_token'] = Crypt::encryptString(config('twilio.auth_token'));
         }
 
-        if ($request->elevenlabs_api_key !== self::MASK) {
-            $settings['elevenlabs_api_key'] = $request->elevenlabs_api_key;
-        }
+        $settings = $this->withSecret($settings, $request, 'twilio_auth_token');
+        $settings = $this->withSecret($settings, $request, 'elevenlabs_api_key');
 
         $updated = new Tenant(
             id: $existing->id(),
             name: $request->name,
             slug: $request->slug,
             settings: $settings,
-            isActive: $existing->isActive(),
+            isActive: $request->has('is_active') ? $request->boolean('is_active') : $existing->isActive(),
         );
 
         $this->tenantRepository->save($updated);
+        $this->recordChangedSettings($existing->settings(), $settings, $existing->id());
 
         return redirect()->route('settings.tenant')
-            ->with('success', 'Settings saved.');
+            ->with('success', __('ui.flash_settings_saved'));
+    }
+
+    /**
+     * An absent or masked field keeps the stored secret; a blank one removes it.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    private function withSecret(array $settings, Request $request, string $name): array
+    {
+        $value = $request->input($name);
+
+        if (! $request->has($name) || $value === self::MASK) {
+            return $settings;
+        }
+
+        if (filled($value)) {
+            $settings[$name] = Crypt::encryptString($value);
+        } else {
+            unset($settings[$name]);
+        }
+
+        return $settings;
+    }
+
+    /**
+     * Records setting names only: values may be credentials.
+     *
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    private function recordChangedSettings(array $before, array $after, string $tenantId): void
+    {
+        $changed = array_values(array_filter(
+            array_keys($before + $after),
+            fn (string $name): bool => ($before[$name] ?? null) !== ($after[$name] ?? null),
+        ));
+
+        if ($changed === []) {
+            return;
+        }
+
+        activity()
+            ->event('settings_updated')
+            ->withProperties(['tenant_id' => $tenantId, 'changed' => $changed])
+            ->log('Workspace settings updated');
     }
 }

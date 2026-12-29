@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Infrastructure\Persistence\Eloquent\Activity\ActivityModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Models\User;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 class TenantSettingsPageTest extends TestCase
@@ -50,6 +52,22 @@ class TenantSettingsPageTest extends TestCase
         ]);
     }
 
+    public function test_update_saves_default_language_and_active_status(): void
+    {
+        $this->actingAs($this->user)->patch('/settings/tenant', [
+            'name' => 'Acme Corp',
+            'slug' => 'acme-corp',
+            'timezone' => 'Europe/Madrid',
+            'default_language' => 'de',
+            'is_active' => false,
+        ])->assertRedirect(route('settings.tenant'));
+
+        $model = TenantModel::find($this->user->tenant_id);
+
+        $this->assertSame('de', $model->settings['default_language']);
+        $this->assertFalse((bool) $model->is_active);
+    }
+
     public function test_update_validates_name(): void
     {
         $this->actingAs($this->user)
@@ -80,7 +98,8 @@ class TenantSettingsPageTest extends TestCase
         $settings = $model->settings;
 
         $this->assertEquals('AC12345678901234567890123456789012', $settings['twilio_account_sid']);
-        $this->assertEquals('auth_token_123', $settings['twilio_auth_token']);
+        $this->assertNotSame('auth_token_123', $settings['twilio_auth_token']);
+        $this->assertSame('auth_token_123', $model->twilio_auth_token);
         $this->assertEquals('+15551234567', $settings['twilio_phone_number']);
     }
 
@@ -96,7 +115,8 @@ class TenantSettingsPageTest extends TestCase
         $model = TenantModel::find($this->user->tenant_id);
         $settings = $model->settings;
 
-        $this->assertEquals('eleven_key_abc', $settings['elevenlabs_api_key']);
+        $this->assertNotSame('eleven_key_abc', $settings['elevenlabs_api_key']);
+        $this->assertSame('eleven_key_abc', $model->elevenlabs_api_key);
         $this->assertEquals('voice_abc_123', $settings['elevenlabs_default_voice_id']);
     }
 
@@ -120,5 +140,69 @@ class TenantSettingsPageTest extends TestCase
 
         $this->assertEquals('secret_token', $model->settings['twilio_auth_token']);
         $this->assertEquals('secret_key', $model->settings['elevenlabs_api_key']);
+    }
+
+    public function test_update_without_elevenlabs_key_keeps_the_connection(): void
+    {
+        $model = TenantModel::find($this->user->tenant_id);
+        $model->setElevenLabsApiKey('connected-key');
+        $model->save();
+
+        $this->actingAs($this->user)->patch('/settings/tenant', [
+            'name' => 'Acme Corp',
+            'slug' => 'acme-corp',
+        ])->assertRedirect(route('settings.tenant'));
+
+        $this->assertSame('connected-key', $model->refresh()->elevenlabs_api_key);
+    }
+
+    public function test_update_with_blank_elevenlabs_key_removes_it(): void
+    {
+        $model = TenantModel::find($this->user->tenant_id);
+        $model->setElevenLabsApiKey('connected-key');
+        $model->save();
+
+        $this->actingAs($this->user)->patch('/settings/tenant', [
+            'name' => 'Acme Corp',
+            'slug' => 'acme-corp',
+            'elevenlabs_api_key' => '',
+        ])->assertRedirect(route('settings.tenant'));
+
+        $this->assertArrayNotHasKey('elevenlabs_api_key', $model->refresh()->settings);
+    }
+
+    public function test_update_without_twilio_token_keeps_it(): void
+    {
+        $model = TenantModel::find($this->user->tenant_id);
+        $model->settings = ['twilio_auth_token' => Crypt::encryptString('kept-token')];
+        $model->save();
+
+        $this->actingAs($this->user)->patch('/settings/tenant', [
+            'name' => 'Acme Corp',
+            'slug' => 'acme-corp',
+        ])->assertRedirect(route('settings.tenant'));
+
+        $this->assertSame('kept-token', $model->refresh()->twilio_auth_token);
+    }
+
+    public function test_update_records_which_settings_changed_without_their_values(): void
+    {
+        $this->actingAs($this->user)->patch('/settings/tenant', [
+            'name' => 'Acme Corp',
+            'slug' => 'acme-corp',
+            'timezone' => 'Europe/Madrid',
+            'twilio_auth_token' => 'super-secret-token',
+            'elevenlabs_api_key' => 'super-secret-key',
+        ])->assertRedirect(route('settings.tenant'));
+
+        $activity = ActivityModel::where('event', 'settings_updated')->sole();
+
+        $this->assertSame($this->user->tenant_id, $activity->tenant_id);
+        $this->assertContains('twilio_auth_token', $activity->properties['changed']);
+        $this->assertContains('timezone', $activity->properties['changed']);
+        foreach (ActivityModel::all() as $row) {
+            $this->assertStringNotContainsString('super-secret', $row->toJson());
+            $this->assertArrayNotHasKey('settings', $row->properties['attributes'] ?? []);
+        }
     }
 }

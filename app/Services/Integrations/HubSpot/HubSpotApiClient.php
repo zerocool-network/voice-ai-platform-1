@@ -70,7 +70,7 @@ class HubSpotApiClient
     }
 
     /**
-     * @param  array<string, mixed>  $body
+     * @param  array<string, mixed>|list<array<string, mixed>>  $body
      * @return array{ok: bool, status: int, data: mixed, error: ?string, missing_scope: bool, rate_limited: bool}
      */
     public function put(TenantModel $tenant, string $path, array $body = []): array
@@ -88,7 +88,7 @@ class HubSpotApiClient
 
     /**
      * @param  array<string, mixed>  $query
-     * @param  array<string, mixed>  $body
+     * @param  array<string, mixed>|list<array<string, mixed>>  $body
      * @return array{ok: bool, status: int, data: mixed, error: ?string, missing_scope: bool, rate_limited: bool}
      */
     private function request(

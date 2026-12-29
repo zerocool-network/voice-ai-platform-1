@@ -2,7 +2,7 @@
 
 return [
     'console_subtitle' => 'Pilotez HubSpot CRM, marketing, CMS, conversations et sync vocal depuis ZeroVoice.',
-    'auth_source' => 'Auth',
+    'auth_source' => 'Authentification',
     'not_connected_title' => 'HubSpot non connecté',
     'not_connected_body' => 'Connectez OAuth pour charger les données HubSpot dans cette console.',
     'scope_missing_title' => 'Scope ou offre HubSpot manquant',

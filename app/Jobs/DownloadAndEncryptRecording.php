@@ -38,9 +38,9 @@ class DownloadAndEncryptRecording implements ShouldQueue
 
         $response = match (true) {
             $this->hasOAuthCredentials($oauth) => $this->downloadWithOAuth($oauth),
-            ! empty($settings['twilio_account_sid']) && ! empty($settings['twilio_auth_token']) => Http::withBasicAuth(
+            ! empty($settings['twilio_account_sid']) && $tenant->twilio_auth_token !== null => Http::withBasicAuth(
                 $settings['twilio_account_sid'],
-                $settings['twilio_auth_token']
+                $tenant->twilio_auth_token
             )->get($this->recordingUrl),
             default => throw new \RuntimeException('No Twilio credentials configured for tenant '.$tenant->id),
         };

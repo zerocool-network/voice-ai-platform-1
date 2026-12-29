@@ -48,6 +48,6 @@ class RoleController extends Controller
             ->log("Role '{$role->name}' permissions updated");
 
         return redirect()->route('settings.roles')
-            ->with('success', "Permissions for '{$role->name}' updated.");
+            ->with('success', __('ui.flash_permissions_updated', ['role' => $role->name]));
     }
 }

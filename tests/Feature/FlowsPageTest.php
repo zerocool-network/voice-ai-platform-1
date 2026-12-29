@@ -155,8 +155,14 @@ class FlowsPageTest extends TestCase
                     'id' => 's1',
                     'type' => 'say',
                     'config' => ['text' => 'Hi'],
-                    'next' => null,
+                    'next' => 'hangup',
                     'position' => ['x' => 320, 'y' => 180],
+                ],
+                'hangup' => [
+                    'id' => 'hangup',
+                    'type' => 'hangup',
+                    'config' => [],
+                    'next' => null,
                 ],
             ],
         ];
@@ -290,7 +296,13 @@ class FlowsPageTest extends TestCase
             'name' => 'Imported Flow',
             'description' => 'Imported description',
             'phone_number' => '+1234567890',
-            'config' => ['start_step' => 's1', 'steps' => ['s1' => ['type' => 'say', 'config' => ['text' => 'Hello']]]],
+            'config' => [
+                'start_step' => 's1',
+                'steps' => [
+                    's1' => ['id' => 's1', 'type' => 'say', 'config' => ['text' => 'Hello'], 'next' => 'hangup'],
+                    'hangup' => ['id' => 'hangup', 'type' => 'hangup', 'config' => []],
+                ],
+            ],
         ]));
 
         $this->actingAs($this->user)
@@ -302,6 +314,29 @@ class FlowsPageTest extends TestCase
             'name' => 'Imported Flow',
             'phone_number' => '+1234567890',
             'is_active' => false,
+        ]);
+    }
+
+    public function test_import_rejects_graph_with_missing_edge_target(): void
+    {
+        $file = UploadedFile::fake()->createWithContent('flow.json', json_encode([
+            'name' => 'Broken Import',
+            'config' => [
+                'start_step' => 's1',
+                'steps' => [
+                    's1' => ['id' => 's1', 'type' => 'say', 'config' => ['text' => 'Hello'], 'next' => 'missing'],
+                    'hangup' => ['id' => 'hangup', 'type' => 'hangup', 'config' => []],
+                ],
+            ],
+        ]));
+
+        $this->actingAs($this->user)
+            ->post('/flows/import', ['file' => $file])
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseMissing('flows', [
+            'tenant_id' => $this->user->tenant_id,
+            'name' => 'Broken Import',
         ]);
     }
 

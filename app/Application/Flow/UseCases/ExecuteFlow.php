@@ -85,7 +85,7 @@ class ExecuteFlow
 
         return match ($stepType) {
             StepType::Say => $this->handleSay($step['id'], $resolvedConfig, $step['next'] ?? null),
-            StepType::Ask => $this->handleAsk($step['id'], $resolvedConfig, $step['next'] ?? null),
+            StepType::Ask, StepType::Gather => $this->handleAsk($step['id'], $resolvedConfig, $step['next'] ?? null),
             StepType::Llm => $this->handleLlm($step['id'], $resolvedConfig, $step['next'] ?? null),
             StepType::Condition => $this->handleCondition($step['id'], $resolvedConfig),
             StepType::Goto => $this->handleGoto($resolvedConfig),
@@ -95,6 +95,9 @@ class ExecuteFlow
             StepType::Hangup => $this->handleHangup($step['id']),
             StepType::VoiceAgent => $this->handleVoiceAgent($step['id'], $resolvedConfig, $step['next'] ?? null),
             StepType::Analyze => $this->handleAnalyze($step['id'], $resolvedConfig, $step['next'] ?? null),
+            StepType::Webhook, StepType::N8nTrigger, StepType::Hubspot, StepType::Memory => throw new \RuntimeException(
+                "Step type '{$stepType->value}' is only supported by FlowExecutor.",
+            ),
         };
     }
 

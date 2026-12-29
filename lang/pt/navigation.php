@@ -26,7 +26,7 @@ return [
     'webhooks' => 'Webhooks',
     'webhook_deliveries' => 'Entregas webhook',
     'phone_numbers' => 'Números',
-    'integrations' => 'Integrations',
+    'integrations' => 'Integrações',
     'settings' => 'Configurações',
     'roles' => 'Funções',
     'system' => 'Sistema',
@@ -35,6 +35,8 @@ return [
     'profile' => 'Perfil',
     'logout' => 'Sair',
     'language' => 'Idioma',
+    'open_menu' => 'Abrir menu',
+    'close_menu' => 'Fechar menu',
     'impersonating' => 'Personificando',
     'stop' => 'Parar',
 ];

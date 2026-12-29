@@ -64,7 +64,7 @@ class HubSpotVoiceSyncController extends Controller
             'sync' => $request->validated(),
         ]);
 
-        return back()->with('success', 'Voice sync settings saved.');
+        return back()->with('success', __('ui.flash_voice_sync_saved'));
     }
 
     public function syncCall(Request $request, string $callId): RedirectResponse
@@ -79,6 +79,6 @@ class HubSpotVoiceSyncController extends Controller
 
         SyncCallToHubSpotJob::dispatch($tenant->id, $call->id);
 
-        return back()->with('success', 'Call queued for HubSpot sync.');
+        return back()->with('success', __('ui.flash_hubspot_call_queued'));
     }
 }

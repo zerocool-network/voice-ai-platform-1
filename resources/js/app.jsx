@@ -20,11 +20,15 @@ createInertiaApp({
         const root = createRoot(el);
 
         root.render(
-            <>
-                <App {...props} />
-                <SessionExpiredDialog />
-                <Toaster richColors position="top-right" />
-            </>,
+            <App {...props}>
+                {({ renderPage }) => (
+                    <>
+                        {renderPage()}
+                        <SessionExpiredDialog />
+                        <Toaster richColors position="top-right" />
+                    </>
+                )}
+            </App>,
         );
     },
     progress: {

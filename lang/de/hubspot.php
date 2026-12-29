@@ -2,7 +2,7 @@
 
 return [
     'console_subtitle' => 'Betreiben Sie HubSpot CRM, Marketing, CMS, Conversations und Voice-Sync aus ZeroVoice.',
-    'auth_source' => 'Auth',
+    'auth_source' => 'Authentifizierung',
     'not_connected_title' => 'HubSpot nicht verbunden',
     'not_connected_body' => 'Verbinden Sie OAuth, um Live-HubSpot-Daten in dieser Konsole zu laden.',
     'scope_missing_title' => 'Fehlender HubSpot-Scope oder Plan',

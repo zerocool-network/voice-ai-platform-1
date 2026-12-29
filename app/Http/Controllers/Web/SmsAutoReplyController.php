@@ -38,7 +38,7 @@ class SmsAutoReplyController extends Controller
         ]);
 
         return redirect()->route('sms.auto-replies.index')
-            ->with('success', 'Auto-reply rule created.');
+            ->with('success', __('ui.flash_auto_reply_created'));
     }
 
     public function update(Request $request, SmsAutoReplyModel $smsAutoReply): RedirectResponse
@@ -57,7 +57,7 @@ class SmsAutoReplyController extends Controller
         $smsAutoReply->update($validated);
 
         return redirect()->route('sms.auto-replies.index')
-            ->with('success', 'Auto-reply rule updated.');
+            ->with('success', __('ui.flash_auto_reply_updated'));
     }
 
     public function destroy(Request $request, SmsAutoReplyModel $smsAutoReply): RedirectResponse
@@ -69,6 +69,6 @@ class SmsAutoReplyController extends Controller
         $smsAutoReply->delete();
 
         return redirect()->route('sms.auto-replies.index')
-            ->with('success', 'Auto-reply rule deleted.');
+            ->with('success', __('ui.flash_auto_reply_deleted'));
     }
 }

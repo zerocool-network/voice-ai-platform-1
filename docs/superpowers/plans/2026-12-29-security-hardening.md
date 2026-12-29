@@ -1,0 +1,95 @@
+# Plan: seguridad y deuda detectada (2026-12-29)
+
+Estado: **tareas 1 y 2 hechas; resto pendiente**. Sale del cierre del [refactor IVR](2026-12-29-ivr-architect-refactor.md) (Task 12).
+Método por tarea: test en rojo → arreglo → suite completa → marcar casilla y anotar en "Registro".
+
+## Orden
+
+| # | Problema | Prioridad | Necesita de ti |
+|---|---|---|---|
+| 1 | El registro de actividad muestra datos de otros clientes | Crítica | — |
+| 2 | Token de Twilio en texto plano | Crítica | — |
+| 3 | Avisos de seguridad en dependencias | Alta | Permiso para actualizar |
+| 4 | `.env` dentro de la imagen Docker | Alta | Saber si la imagen se publicó |
+| 5 | Bucle de IA sin límite cuando el cliente calla | Media | Confirmar el límite (propuesta: 3 silencios) |
+| 6 | Lo que dice el cliente puede romper el JSON de las herramientas MCP | Media | — |
+| 7 | HubSpot sin probar con datos reales | Media | Token del sandbox |
+| 8 | `node_modules` del worker en git | Baja | Permiso para commit |
+| 9 | `ExecuteFlow` solo lo usan los tests | Baja | Decidir si se borra |
+| 10 | `/twilio/sms/inbound` acepta SMS sin comprobar la firma de Twilio | Alta | — |
+| 11 | Cada login, logout y fallo de login se registra dos veces | Baja | — |
+
+## Tareas
+
+### 1. Aislar el registro de actividad por cliente
+`ActivityLogController::index` consulta `Activity::query()` sin filtro. `TenantModel` registra `settings` completo.
+- [x] Test: el administrador del cliente A no ve actividad del cliente B, tampoco con búsqueda o filtros.
+- [x] Migración: `tenant_id` con índice en `activity_log`; rellenar desde el autor o el objeto. Lo que no se pueda atribuir queda oculto.
+- [x] Guardar `tenant_id` en cada registro nuevo y filtrar en el controlador.
+- [x] Quitar `settings` de `logOnly` en `TenantModel` y limpiar los secretos ya registrados.
+
+Hecho cuando: el test de aislamiento pasa y ninguna fila contiene `twilio_auth_token` ni `elevenlabs_api_key`.
+
+### 2. Cifrar el token de Twilio
+Se guarda en `TenantSettingsController` y se lee directo de `settings` en 8 archivos: dos `SmsController`, `SmsCampaignController`, `SendSmsCampaign`, `DownloadAndEncryptRecording`, `TranscribeRecording`, `TwilioPhoneService` y `ExecuteScheduledCalls`.
+- [x] Accessor `twilio_auth_token` en `TenantModel`, igual que `elevenlabs_api_key`.
+- [x] Cambiar todas las lecturas al accessor **antes** de cifrar al guardar.
+- [x] Migración idempotente, con el patrón de `2026_12_29_150000_encrypt_plaintext_elevenlabs_api_keys`.
+- [x] Revisar si `twilio_oauth` guarda sus tokens cifrados.
+
+Hecho cuando: SMS, grabaciones y llamadas programadas pasan sus tests con el token cifrado. Si hubo exposición real, rotar el token en Twilio.
+
+### 3. Actualizar dependencias
+PHP: 107 avisos en 17 paquetes. `laravel/framework` 34 (1 crítico), `league/commonmark` 17, `symfony/http-foundation` 14. JavaScript: 21 (14 altos).
+- [ ] Actualizar solo versiones menores y parches, PHP y JS por separado.
+- [ ] Suite, PHPStan, build y repaso visual tras cada bloque.
+- [ ] Añadir `composer audit` y `pnpm audit` a CI.
+
+Hecho cuando: 0 avisos críticos o altos, o cada excepción queda justificada aquí.
+
+### 4. Sacar `.env` de la imagen del worker
+`media-stream-worker/Dockerfile` hace `COPY .env ./`. También ejecuta `npm ci` sin copiar el lockfile.
+- [ ] Quitar la copia, pasar variables al arrancar, añadir `.dockerignore`.
+- [ ] Copiar el lockfile y construir la imagen para comprobarlo.
+- [ ] Si se publicó alguna imagen, rotar todas sus claves.
+
+### 5. Limitar silencios seguidos
+En AI Assistant el silencio vuelve a `ai_loop` y cada vuelta llama a la IA.
+- [ ] Contar silencios en el contexto de la llamada; reiniciar al recibir respuesta.
+- [ ] Al llegar al límite: despedida traducida y colgar. Mismo comportamiento en el simulador.
+
+### 6. Variables seguras en herramientas MCP
+`mcpToolStep` mete el texto en el JSON antes de decodificar; unas comillas dejan los argumentos en `[]` sin avisar.
+- [ ] Decodificar primero y sustituir variables después, valor a valor.
+- [ ] Si el JSON es inválido, registrar el error y no llamar a la herramienta.
+- [ ] Revisar el mismo patrón en `webhookStep` y `n8nTriggerStep`.
+
+### 7. Probar HubSpot contra el sandbox
+Hoy ningún cliente local tiene HubSpot conectado. Los tests usan respuestas simuladas.
+- [ ] Conectar el portal **sandbox** por OAuth o token privado, y comprobar el portal antes de escribir.
+- [ ] `php artisan hubspot:diagnose-scopes`.
+- [ ] Crear contactos de prueba marcados, sincronizar una llamada y comprobar contacto, actividad y ticket en HubSpot.
+- [ ] Repetir la sincronización para ver si duplica. Borrar los datos de prueba.
+
+### 8. Limpiar git
+- [ ] `git rm -r --cached media-stream-worker/node_modules` e ignorarlo, en un commit separado (28.480 archivos).
+
+### 9. Decidir sobre `ExecuteFlow`
+- [ ] Borrarlo con sus tests o unificarlo con `FlowExecutor`.
+
+### 10. Validar la firma en los SMS entrantes
+Es la única ruta de Twilio sin `twilio.verify`: cualquiera puede simular un SMS y disparar respuestas automáticas de pago.
+- [ ] Validar con el token del cliente dueño del número. `ValidateTwilioRequest` solo usa el token global, así que añadirlo sin más rechazaría a clientes con cuenta propia.
+- [ ] Comprobar el mismo límite en las rutas de voz.
+
+### 11. Duplicados de sesión en el registro
+- [ ] `UserActivitySubscriber` parece registrarse por `Event::subscribe` y por autodescubrimiento. Dejar una sola vía.
+
+## Fuera de este plan
+Renovar la clave de Zen y certificar 500 llamadas simultáneas.
+
+## Registro
+- 2026-12-29 — Pantalla en blanco con Vite encendido: `SecurityHeaders` bloqueaba los scripts de `:5173`. Ahora permite ese origen solo con `APP_ENV=local` y Vite en marcha. Cubierto por `SecurityHeadersTest`.
+- 2026-12-29 — Segunda causa de la pantalla en blanco: `tests/js/flowConfig.test.mjs` borraba la caché del Vite en marcha (504 Outdated Optimize Dep). Ahora usa una caché propia. Si reaparece un 504, reiniciar `pnpm run dev`.
+- 2026-12-29 — Tarea 1: `ActivityModel` asigna `tenant_id` a cada registro (propiedad explícita, objeto o autor) y `ActivityLogController` filtra por cliente. `PrivacyController` tenía el mismo fallo con los consentimientos, también corregido. Los registros sin cliente no se muestran a nadie. `settings` ya no se registra; en su lugar queda `settings_updated` con los nombres de los campos, sin valores. Las migraciones `160000` y `160100` atribuyen lo antiguo y borran los ajustes registrados.
+- 2026-12-29 — Tarea 2: `twilio_auth_token` se guarda cifrado y se lee por el accessor de `TenantModel`. `twilio_oauth` ya estaba cifrado. La migración `160200` cifra lo existente y no tiene vuelta atrás a propósito. Al desplegar, ejecutar las migraciones junto con el código: hasta entonces los tokens antiguos en texto plano no se leen.

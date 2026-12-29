@@ -1,18 +1,43 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
 
-export default function useFlowValidation(nodes, edges) {
+const TERMINAL_TYPES = new Set(['hangup', 'transfer', 'voice_agent']);
+
+function addSuccessor(adjacency, source, target) {
+  if (!target) return;
+  if (!adjacency[source]) adjacency[source] = [];
+  if (!adjacency[source].includes(target)) {
+    adjacency[source].push(target);
+  }
+}
+
+export default function useFlowValidation(nodes, edges, startStepId) {
   const { t } = useTranslation();
   return useMemo(() => {
     const nodeIds = new Set(nodes.map((n) => n.id));
 
     const adjacency = {};
     for (const edge of edges) {
-      if (!adjacency[edge.source]) adjacency[edge.source] = [];
-      adjacency[edge.source].push(edge.target);
+      addSuccessor(adjacency, edge.source, edge.target);
     }
 
-    const startNode = nodes.length > 0 ? nodes[0].id : null;
+    for (const node of nodes) {
+      const data = node.data || {};
+      if (node.type === 'goto') {
+        addSuccessor(adjacency, node.id, data.target);
+      }
+      if (node.type === 'condition') {
+        for (const branch of data.branches || []) {
+          addSuccessor(adjacency, node.id, branch?.next);
+        }
+        addSuccessor(adjacency, node.id, data.elseNext);
+      }
+      if ((node.type === 'ask' || node.type === 'gather') && data.options) {
+        Object.values(data.options).forEach((target) => addSuccessor(adjacency, node.id, target));
+      }
+    }
+
+    const startNode = startStepId && nodeIds.has(startStepId) ? startStepId : null;
     const reachable = new Set();
     if (startNode) {
       const queue = [startNode];
@@ -26,8 +51,8 @@ export default function useFlowValidation(nodes, edges) {
       }
     }
 
-    const hasHangup = nodes.some((n) => n.type === 'hangup');
-    const hasReachableHangup = nodes.some((n) => n.type === 'hangup' && reachable.has(n.id));
+    const hasTerminal = nodes.some((n) => TERMINAL_TYPES.has(n.type));
+    const hasReachableTerminal = nodes.some((n) => TERMINAL_TYPES.has(n.type) && reachable.has(n.id));
 
     const errors = {};
 
@@ -38,37 +63,42 @@ export default function useFlowValidation(nodes, edges) {
       switch (node.type) {
         case 'say':
           if (!data.text || data.text.trim() === '') {
-            nodeErrors.push({ field: 'text', message: 'Text is required' });
+            nodeErrors.push({ field: 'text', message: t('ui.flow_error_text_required') });
           }
           break;
         case 'webhook':
           if (!data.url || !data.url.trim().match(/^https?:\/\//)) {
-            nodeErrors.push({ field: 'url', message: 'URL must start with http:// or https://' });
+            nodeErrors.push({ field: 'url', message: t('ui.flow_error_url_invalid') });
           }
           break;
         case 'mcp_tool':
           if (!data.server || data.server.trim() === '') {
-            nodeErrors.push({ field: 'server', message: 'Server is required' });
+            nodeErrors.push({ field: 'server', message: t('ui.flow_error_server_required') });
           }
           if (!data.tool || data.tool.trim() === '') {
-            nodeErrors.push({ field: 'tool', message: 'Tool name is required' });
+            nodeErrors.push({ field: 'tool', message: t('ui.flow_error_tool_required') });
           }
           break;
         case 'n8n_trigger':
           if (!data.workflow_id || data.workflow_id.trim() === '') {
-            nodeErrors.push({ field: 'workflow_id', message: 'Workflow ID is required' });
+            nodeErrors.push({ field: 'workflow_id', message: t('ui.flow_error_workflow_required') });
           }
           break;
         case 'hubspot':
           break;
         case 'llm':
           if (!data.systemPrompt || data.systemPrompt.trim() === '') {
-            nodeErrors.push({ field: 'systemPrompt', message: 'System prompt is required' });
+            nodeErrors.push({ field: 'systemPrompt', message: t('ui.flow_error_system_prompt_required') });
           }
           break;
         case 'goto':
           if (!data.target || !nodeIds.has(data.target)) {
-            nodeErrors.push({ field: 'target', message: 'Target must reference an existing step ID' });
+            nodeErrors.push({ field: 'target', message: t('ui.flow_error_goto_target') });
+          }
+          break;
+        case 'voice_agent':
+          if (!data.agent_id || String(data.agent_id).trim() === '') {
+            nodeErrors.push({ field: 'agent_id', message: t('ui.flow_error_agent_id_required') });
           }
           break;
         case 'condition': {
@@ -76,13 +106,13 @@ export default function useFlowValidation(nodes, edges) {
           branches.forEach((b, i) => {
             const branchErrors = [];
             if (!b.label || b.label.trim() === '') {
-              branchErrors.push('Label is required');
+              branchErrors.push(t('ui.flow_error_label_required'));
             }
             if (!b.expression || b.expression.trim() === '') {
-              branchErrors.push('Expression is required');
+              branchErrors.push(t('ui.flow_error_expression_required'));
             }
             if (branchErrors.length > 0) {
-              nodeErrors.push({ field: `branches[${i}]`, message: `Branch ${i + 1}: ${branchErrors.join(', ')}` });
+              nodeErrors.push({ field: `branches[${i}]`, message: t('ui.flow_error_branch', { index: i + 1, errors: branchErrors.join(', ') }) });
             }
           });
           break;
@@ -97,15 +127,18 @@ export default function useFlowValidation(nodes, edges) {
     }
 
     const globalErrors = [];
-    if (nodes.length > 0 && !hasHangup) {
-      globalErrors.push(t('ui.flow_error_no_hangup'));
-    } else if (nodes.length > 0 && !hasReachableHangup) {
-      globalErrors.push(t('ui.flow_error_hangup_unreachable'));
+    if (nodes.length > 0 && !startNode) {
+      globalErrors.push(t('ui.flow_error_missing_start'));
+    }
+    if (nodes.length > 0 && !hasTerminal) {
+      globalErrors.push(t('ui.flow_error_no_terminal'));
+    } else if (nodes.length > 0 && !hasReachableTerminal) {
+      globalErrors.push(t('ui.flow_error_terminal_unreachable'));
     }
 
     const totalErrors = Object.values(errors).reduce((sum, e) => sum + e.length, 0);
     const errorCount = totalErrors + globalErrors.length;
 
     return { errors, globalErrors, errorCount };
-  }, [nodes, edges, t]);
+  }, [nodes, edges, startStepId, t]);
 }

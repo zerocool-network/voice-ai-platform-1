@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Domain\Tenant\Repositories\TenantRepositoryInterface;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Eloquent\ElevenLabs\ElevenLabsAgentModel;
+use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Infrastructure\Services\ElevenLabs\ElevenLabsAgentApiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,10 +16,6 @@ use Inertia\Response;
 class ElevenLabsAgentController extends Controller
 {
     private const GUARDRAIL_CATEGORIES = ['harassment', 'profanity', 'sexual', 'violence', 'self_harm', 'medical_and_legal'];
-
-    public function __construct(
-        private readonly TenantRepositoryInterface $tenantRepository,
-    ) {}
 
     /** @return array<string, mixed> */
     private function rules(): array
@@ -72,15 +68,17 @@ class ElevenLabsAgentController extends Controller
         ];
     }
 
+    private function resolveApiKey(Request $request): ?string
+    {
+        return TenantModel::findOrFail($request->user()->tenant_id)->elevenlabs_api_key;
+    }
+
     /** Resolves the tenant's ElevenLabs API service, or a 422 JSON response if no key is configured. */
     private function requireApiService(Request $request): ElevenLabsAgentApiService|JsonResponse
     {
-        $tenant = $this->tenantRepository->findById($request->user()->tenant_id);
-        abort_if($tenant === null, 404);
-
-        $apiKey = $tenant->settings()['elevenlabs_api_key'] ?? null;
+        $apiKey = $this->resolveApiKey($request);
         if (! $apiKey) {
-            return response()->json(['message' => 'Configure your ElevenLabs API key in Tenant Settings first.'], 422);
+            return response()->json(['message' => __('ui.flash_configure_elevenlabs')], 422);
         }
 
         return new ElevenLabsAgentApiService($apiKey);
@@ -103,13 +101,10 @@ class ElevenLabsAgentController extends Controller
         Gate::authorize('manageAgents');
         $validated = $request->validate($this->rules());
 
-        $tenant = $this->tenantRepository->findById($request->user()->tenant_id);
-        abort_if($tenant === null, 404);
-
-        $apiKey = $tenant->settings()['elevenlabs_api_key'] ?? null;
+        $apiKey = $this->resolveApiKey($request);
         if (! $apiKey) {
             return redirect()->route('settings.agents.index')
-                ->with('success', 'Configure your ElevenLabs API key in Tenant Settings first.');
+                ->with('success', __('ui.flash_configure_elevenlabs'));
         }
 
         $api = new ElevenLabsAgentApiService($apiKey);
@@ -118,7 +113,7 @@ class ElevenLabsAgentController extends Controller
             $result = $api->create($validated);
         } catch (\RuntimeException $e) {
             return redirect()->route('settings.agents.index')
-                ->with('error', 'Failed to create agent: '.$e->getMessage());
+                ->with('error', __('ui.flash_create_failed', ['error' => $e->getMessage()]));
         }
 
         ElevenLabsAgentModel::create([
@@ -129,7 +124,7 @@ class ElevenLabsAgentController extends Controller
         ]);
 
         return redirect()->route('settings.agents.index')
-            ->with('success', 'Agent created.');
+            ->with('success', __('ui.flash_agent_created'));
     }
 
     public function update(Request $request, string $id): RedirectResponse
@@ -141,13 +136,10 @@ class ElevenLabsAgentController extends Controller
 
         $validated = $request->validate($this->rules());
 
-        $tenant = $this->tenantRepository->findById($request->user()->tenant_id);
-        abort_if($tenant === null, 404);
-
-        $apiKey = $tenant->settings()['elevenlabs_api_key'] ?? null;
+        $apiKey = $this->resolveApiKey($request);
         if (! $apiKey) {
             return redirect()->route('settings.agents.index')
-                ->with('success', 'Configure your ElevenLabs API key in Tenant Settings.');
+                ->with('success', __('ui.flash_sync_elevenlabs'));
         }
 
         $api = new ElevenLabsAgentApiService($apiKey);
@@ -156,7 +148,7 @@ class ElevenLabsAgentController extends Controller
             $api->update($agent->elevenlabs_agent_id, $validated);
         } catch (\RuntimeException $e) {
             return redirect()->route('settings.agents.index')
-                ->with('error', 'Failed to update agent: '.$e->getMessage());
+                ->with('error', __('ui.flash_update_failed', ['error' => $e->getMessage()]));
         }
 
         $agent->update([
@@ -165,7 +157,7 @@ class ElevenLabsAgentController extends Controller
         ]);
 
         return redirect()->route('settings.agents.index')
-            ->with('success', 'Agent updated.');
+            ->with('success', __('ui.flash_agent_updated'));
     }
 
     public function destroy(Request $request, string $id): RedirectResponse
@@ -175,10 +167,7 @@ class ElevenLabsAgentController extends Controller
             ->where('id', $id)
             ->firstOrFail();
 
-        $tenant = $this->tenantRepository->findById($request->user()->tenant_id);
-        abort_if($tenant === null, 404);
-
-        $apiKey = $tenant->settings()['elevenlabs_api_key'] ?? null;
+        $apiKey = $this->resolveApiKey($request);
         if ($apiKey) {
             $api = new ElevenLabsAgentApiService($apiKey);
 
@@ -192,19 +181,16 @@ class ElevenLabsAgentController extends Controller
         $agent->delete();
 
         return redirect()->route('settings.agents.index')
-            ->with('success', 'Agent removed.');
+            ->with('success', __('ui.flash_agent_removed'));
     }
 
     public function syncFromApi(Request $request): RedirectResponse
     {
         Gate::authorize('manageAgents');
-        $tenant = $this->tenantRepository->findById($request->user()->tenant_id);
-        abort_if($tenant === null, 404);
-
-        $apiKey = $tenant->settings()['elevenlabs_api_key'] ?? null;
+        $apiKey = $this->resolveApiKey($request);
         if (! $apiKey) {
             return redirect()->route('settings.agents.index')
-                ->with('success', 'Configure your ElevenLabs API key in Tenant Settings first.');
+                ->with('success', __('ui.flash_configure_elevenlabs'));
         }
 
         $api = new ElevenLabsAgentApiService($apiKey);
@@ -213,7 +199,7 @@ class ElevenLabsAgentController extends Controller
             $remoteAgents = $api->list();
         } catch (\RuntimeException $e) {
             return redirect()->route('settings.agents.index')
-                ->with('error', 'Failed to sync agents: '.$e->getMessage());
+                ->with('error', __('ui.flash_sync_failed', ['error' => $e->getMessage()]));
         }
 
         $existingIds = ElevenLabsAgentModel::where('tenant_id', $request->user()->tenant_id)
@@ -223,17 +209,17 @@ class ElevenLabsAgentController extends Controller
             if (! $existingIds->contains($remote['agent_id'])) {
                 ElevenLabsAgentModel::create([
                     'tenant_id' => $request->user()->tenant_id,
-                    'name' => $remote['name'] ?? 'Unnamed Agent',
+                    'name' => $remote['name'] ?? __('ui.agents_unnamed'),
                     'elevenlabs_agent_id' => $remote['agent_id'],
                     'config' => [
-                        'name' => $remote['name'] ?? 'Unnamed Agent',
+                        'name' => $remote['name'] ?? __('ui.agents_unnamed'),
                     ],
                 ]);
             }
         }
 
         return redirect()->route('settings.agents.index')
-            ->with('success', 'Agents synced from ElevenLabs.');
+            ->with('success', __('ui.flash_agent_synced'));
     }
 
     public function signedUrl(Request $request, string $id): JsonResponse
@@ -243,12 +229,9 @@ class ElevenLabsAgentController extends Controller
             ->where('id', $id)
             ->firstOrFail();
 
-        $tenant = $this->tenantRepository->findById($request->user()->tenant_id);
-        abort_if($tenant === null, 404);
-
-        $apiKey = $tenant->settings()['elevenlabs_api_key'] ?? null;
+        $apiKey = $this->resolveApiKey($request);
         if (! $apiKey) {
-            return response()->json(['message' => 'Configure your ElevenLabs API key in Tenant Settings first.'], 422);
+            return response()->json(['message' => __('ui.flash_configure_elevenlabs')], 422);
         }
 
         $api = new ElevenLabsAgentApiService($apiKey);
@@ -256,7 +239,7 @@ class ElevenLabsAgentController extends Controller
         try {
             $result = $api->getSignedUrl($agent->elevenlabs_agent_id);
         } catch (\RuntimeException $e) {
-            return response()->json(['message' => 'Failed to get signed URL: '.$e->getMessage()], 502);
+            return response()->json(['message' => __('ui.flash_signed_url_failed', ['error' => $e->getMessage()])], 502);
         }
 
         return response()->json(['signed_url' => $result['signed_url'] ?? null]);
@@ -273,7 +256,7 @@ class ElevenLabsAgentController extends Controller
         try {
             $result = $api->listKnowledgeBase(['page_size' => 100]);
         } catch (\RuntimeException $e) {
-            return response()->json(['message' => 'Failed to list knowledge base: '.$e->getMessage()], 502);
+            return response()->json(['message' => __('ui.flash_kb_list_failed', ['error' => $e->getMessage()])], 502);
         }
 
         return response()->json($result);
@@ -295,7 +278,7 @@ class ElevenLabsAgentController extends Controller
         try {
             $result = $api->createKnowledgeBaseFromFile($request->file('file'), $validated['name'] ?? null);
         } catch (\RuntimeException $e) {
-            return response()->json(['message' => 'Failed to upload document: '.$e->getMessage()], 502);
+            return response()->json(['message' => __('ui.flash_kb_upload_failed', ['error' => $e->getMessage()])], 502);
         }
 
         return response()->json($result);
@@ -317,7 +300,7 @@ class ElevenLabsAgentController extends Controller
         try {
             $result = $api->createKnowledgeBaseFromUrl($validated['url'], $validated['name'] ?? null);
         } catch (\RuntimeException $e) {
-            return response()->json(['message' => 'Failed to add URL: '.$e->getMessage()], 502);
+            return response()->json(['message' => __('ui.flash_kb_url_failed', ['error' => $e->getMessage()])], 502);
         }
 
         return response()->json($result);
@@ -339,7 +322,7 @@ class ElevenLabsAgentController extends Controller
         try {
             $result = $api->createKnowledgeBaseFromText($validated['text'], $validated['name'] ?? null);
         } catch (\RuntimeException $e) {
-            return response()->json(['message' => 'Failed to add text: '.$e->getMessage()], 502);
+            return response()->json(['message' => __('ui.flash_kb_text_failed', ['error' => $e->getMessage()])], 502);
         }
 
         return response()->json($result);

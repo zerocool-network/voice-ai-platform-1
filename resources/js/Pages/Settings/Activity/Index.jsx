@@ -28,7 +28,7 @@ export default function Index({ activities, filters }) {
 
     const logNames = useMemo(() => [
         { value: '', label: t('ui.all_events') },
-        { value: 'security', label: 'Security' },
+        { value: 'security', label: t('ui.activity_security') },
         { value: 'team', label: t('ui.team_title') },
         { value: 'billing', label: t('settings.billing') },
         { value: 'flow', label: t('ui.flow') },

@@ -105,6 +105,14 @@ class ElevenLabsAgentService implements AiServiceInterface
     {
         $client->send(json_encode([
             'type' => 'conversation_initiation_client_data',
+            'conversation_config_override' => [
+                'conversation' => [
+                    'text_only' => true,
+                ],
+                'agent' => [
+                    'first_message' => '',
+                ],
+            ],
             'dynamic_variables' => [
                 'technician_name' => 'Assistant',
             ],
@@ -115,9 +123,7 @@ class ElevenLabsAgentService implements AiServiceInterface
     {
         $client->send(json_encode([
             'type' => 'user_message',
-            'user_message_event' => [
-                'text' => $text,
-            ],
+            'text' => $text,
         ]));
     }
 
@@ -182,6 +188,15 @@ class ElevenLabsAgentService implements AiServiceInterface
                 $this->sendPong($client, $event['ping_event']['event_id'] ?? 0);
 
                 continue;
+            }
+
+            if (in_array($event['type'], ['client_error', 'error'], true)) {
+                $message = $event['client_error_event']['message']
+                    ?? $event['error_event']['message']
+                    ?? $event['message']
+                    ?? 'ElevenLabs conversation error';
+
+                throw new \RuntimeException((string) $message);
             }
 
             if ($stopCondition($event)) {

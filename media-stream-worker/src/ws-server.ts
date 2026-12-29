@@ -94,8 +94,6 @@ export function createWsServer(redis: RedisClientType): Server {
     const callSid = url.pathname.split("/").pop() ?? "";
     const tenantId = url.searchParams.get("tenant_id") ?? "";
     const flowId = url.searchParams.get("flow_id") ?? "";
-    const elevenlabsApiKey = url.searchParams.get("elevenlabs_api_key") ?? "";
-    const elevenlabsVoiceId = url.searchParams.get("elevenlabs_voice_id") ?? "";
 
     if (!callSid) {
       log("", "connection rejected — no callSid");
@@ -110,7 +108,7 @@ export function createWsServer(redis: RedisClientType): Server {
     }
 
     const agentId = process.env.ELEVENLABS_AGENT_ID;
-    const apiKey = process.env.ELEVENLABS_API_KEY || elevenlabsApiKey;
+    const apiKey = process.env.ELEVENLABS_API_KEY ?? "";
 
     if (!agentId || !apiKey) {
       log(callSid, "connection rejected — missing credentials", { hasAgentId: !!agentId, hasApiKey: !!apiKey });

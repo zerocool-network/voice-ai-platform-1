@@ -28,6 +28,7 @@ class UserActivitySubscriber
         activity('security')
             ->event('login_failed')
             ->withProperties([
+                'tenant_id' => $event->user instanceof User ? $event->user->tenant_id : null,
                 'ip' => Request::ip(),
                 'email' => $event->credentials['email'] ?? 'unknown',
             ])

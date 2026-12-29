@@ -25,7 +25,7 @@ class FlowSeeder extends Seeder
         foreach ($flows as $flow) {
             $template = $templates->firstWhere('id', $flow['template']);
 
-            FlowModel::firstOrCreate(
+            FlowModel::updateOrCreate(
                 ['name' => $flow['name'], 'tenant_id' => $flow['tenant_id']],
                 [
                     'description' => $flow['description'],

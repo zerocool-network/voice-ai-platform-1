@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search, MessageSquare, HelpCircle, PhoneOff,
   GitBranch, ArrowRight, Bot, Webhook,
-  PhoneForwarded, BookOpen, Mic, Activity, Brain, Cpu,
+  PhoneForwarded, BookOpen, Mic, Activity, Brain, Cpu, Hash,
   ChevronDown, Workflow, Building2, ChevronsLeft, Plus,
 } from 'lucide-react';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -11,6 +11,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 const iconMap = {
   say: MessageSquare,
   ask: HelpCircle,
+  gather: Hash,
   hangup: PhoneOff,
   condition: GitBranch,
   goto: ArrowRight,
@@ -29,7 +30,7 @@ const iconMap = {
 const CATEGORIES = [
   {
     labelKey: 'ui.basic',
-    items: ['say', 'ask', 'hangup'],
+    items: ['say', 'ask', 'gather', 'hangup'],
   },
   {
     labelKey: 'ui.ai',
@@ -50,21 +51,22 @@ const CATEGORIES = [
 ];
 
 const NODE_ITEMS = [
-  { type: 'say', label: 'Say', color: 'emerald', desc: 'Text-to-speech response' },
-  { type: 'ask', label: 'Ask', color: 'violet', desc: 'Gather caller input' },
-  { type: 'llm', label: 'LLM', color: 'blue', desc: 'AI prompt' },
-  { type: 'condition', label: 'Condition', color: 'amber', desc: 'Branch logic' },
-  { type: 'goto', label: 'Goto', color: 'orange', desc: 'Jump to step' },
-  { type: 'transfer', label: 'Transfer', color: 'rose', desc: 'Call transfer' },
-  { type: 'webhook', label: 'Webhook', color: 'cyan', desc: 'HTTP request' },
-  { type: 'mcp_tool', label: 'MCP Tool', color: 'purple', desc: 'Call MCP tool' },
-  { type: 'n8n_trigger', label: 'n8n Trigger', color: 'orange', desc: 'Activate n8n workflow' },
-  { type: 'hubspot', label: 'HubSpot', color: 'orange', desc: 'Sync contact / call' },
-  { type: 'knowledge', label: 'Knowledge', color: 'teal', desc: 'Query knowledge base' },
-  { type: 'voice_agent', label: 'Voice Agent', color: 'purple', desc: 'Conversation Relay AI' },
-  { type: 'analyze', label: 'Analyze', color: 'indigo', desc: 'Conversation Intelligence' },
-  { type: 'memory', label: 'Memory', color: 'cyan', desc: 'Load customer profile' },
-  { type: 'hangup', label: 'Hangup', color: 'red', desc: 'End call' },
+  { type: 'say', labelKey: 'ui.node_say', color: 'emerald', descKey: 'ui.node_say_desc' },
+  { type: 'ask', labelKey: 'ui.node_ask', color: 'violet', descKey: 'ui.node_ask_desc' },
+  { type: 'gather', labelKey: 'ui.node_gather', color: 'violet', descKey: 'ui.node_gather_desc' },
+  { type: 'llm', labelKey: 'ui.node_llm', color: 'blue', descKey: 'ui.node_llm_desc' },
+  { type: 'condition', labelKey: 'ui.node_condition', color: 'amber', descKey: 'ui.node_condition_desc' },
+  { type: 'goto', labelKey: 'ui.node_goto', color: 'orange', descKey: 'ui.node_goto_desc' },
+  { type: 'transfer', labelKey: 'ui.node_transfer', color: 'rose', descKey: 'ui.node_transfer_desc' },
+  { type: 'webhook', labelKey: 'ui.node_webhook', color: 'cyan', descKey: 'ui.node_webhook_desc' },
+  { type: 'mcp_tool', labelKey: 'ui.node_mcp_tool', color: 'purple', descKey: 'ui.node_mcp_tool_desc' },
+  { type: 'n8n_trigger', labelKey: 'ui.node_n8n_trigger', color: 'orange', descKey: 'ui.node_n8n_trigger_desc' },
+  { type: 'hubspot', labelKey: 'ui.node_hubspot', color: 'orange', descKey: 'ui.node_hubspot_desc' },
+  { type: 'knowledge', labelKey: 'ui.node_knowledge', color: 'teal', descKey: 'ui.node_knowledge_desc' },
+  { type: 'voice_agent', labelKey: 'ui.node_voice_agent', color: 'purple', descKey: 'ui.node_voice_agent_desc' },
+  { type: 'analyze', labelKey: 'ui.node_analyze', color: 'indigo', descKey: 'ui.node_analyze_desc' },
+  { type: 'memory', labelKey: 'ui.node_memory', color: 'cyan', descKey: 'ui.node_memory_desc' },
+  { type: 'hangup', labelKey: 'ui.node_hangup', color: 'red', descKey: 'ui.node_hangup_desc' },
 ];
 
 const colorMap = {
@@ -95,8 +97,11 @@ const miniColorMap = {
   indigo: 'bg-indigo-500',
 };
 
-function DraggableItem({ type, label, color, desc, isSearching }) {
+function DraggableItem({ type, labelKey, color, descKey, isSearching }) {
+  const { t } = useTranslation();
   const Icon = iconMap[type];
+  const label = t(labelKey);
+  const desc = t(descKey);
 
   const onDragStart = (event) => {
     event.dataTransfer.setData('application/reactflow', type);
@@ -107,6 +112,7 @@ function DraggableItem({ type, label, color, desc, isSearching }) {
     <div
       className={`group flex cursor-grab items-center gap-3 rounded-xl border px-3 py-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-node active:cursor-grabbing active:scale-[0.98] ${colorMap[color]}`}
       draggable
+      data-node-type={type}
       onDragStart={onDragStart}
     >
       <span className={`size-2.5 shrink-0 rounded-full ${miniColorMap[color]} ring-2 ring-slate-900`} />
@@ -127,6 +133,22 @@ export default function Toolbox() {
   const [collapsed, setCollapsed] = useState(false);
   const [openCategories, setOpenCategories] = useState(CATEGORIES.map((_, i) => i));
 
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)');
+    if (media.matches) {
+      setCollapsed(true);
+    }
+
+    function handleChange(event) {
+      if (event.matches) {
+        setCollapsed(true);
+      }
+    }
+
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
+  }, []);
+
   const toggleCategory = (i) => {
     setOpenCategories((prev) =>
       prev.includes(i) ? prev.filter((idx) => idx !== i) : [...prev, i]
@@ -140,9 +162,12 @@ export default function Toolbox() {
       if (!search.trim()) return true;
       const item = NODE_ITEMS.find((n) => n.type === type);
       const q = search.toLowerCase();
+      if (!item) {
+        return type.toLowerCase().includes(q);
+      }
       return (
-        item.label.toLowerCase().includes(q) ||
-        item.desc.toLowerCase().includes(q) ||
+        t(item.labelKey).toLowerCase().includes(q) ||
+        t(item.descKey).toLowerCase().includes(q) ||
         type.toLowerCase().includes(q)
       );
     }),
@@ -152,19 +177,21 @@ export default function Toolbox() {
 
   if (collapsed) {
     return (
-      <button
-        type="button"
-        onClick={() => setCollapsed(false)}
-        title={t('ui.steps_toolbox')}
-        className="absolute left-4 top-4 z-10 flex size-10 items-center justify-center rounded-xl border border-slate-700/60 bg-slate-900/80 text-slate-300 shadow-elevated backdrop-blur-xl transition hover:border-indigo-500/60 hover:text-white"
-      >
-        <Plus className="size-4" />
-      </button>
+      <div className="flex h-full w-14 shrink-0 items-start justify-center border-r border-slate-800 bg-slate-950 p-2">
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          title={t('ui.steps_toolbox')}
+          className="flex size-10 items-center justify-center rounded-xl border border-slate-700/60 bg-slate-900/80 text-slate-300 shadow-elevated transition hover:border-indigo-500/60 hover:text-white"
+        >
+          <Plus className="size-4" />
+        </button>
+      </div>
     );
   }
 
   return (
-    <div className="absolute left-4 top-4 bottom-4 z-10 flex w-[280px] flex-col overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/80 shadow-elevated backdrop-blur-xl">
+    <div className="absolute inset-y-0 left-0 z-20 flex h-full w-[min(280px,85vw)] flex-col overflow-hidden border-r border-slate-800 bg-slate-950 shadow-elevated lg:relative lg:w-[280px] lg:shadow-none">
       <div className="flex items-center gap-2 border-b border-slate-800 px-4 py-3">
         <span className="size-1.5 rounded-full bg-indigo-500" />
         <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{t('ui.steps_toolbox')}</span>
@@ -196,6 +223,9 @@ export default function Toolbox() {
             {filteredCategories.flatMap((cat) =>
               cat.items.map((type) => {
                 const item = NODE_ITEMS.find((n) => n.type === type);
+                if (!item) {
+                  return null;
+                }
                 return <DraggableItem key={type} {...item} isSearching />;
               })
             )}
@@ -224,6 +254,9 @@ export default function Toolbox() {
                     >
                       {cat.items.map((type) => {
                         const item = NODE_ITEMS.find((n) => n.type === type);
+                        if (!item) {
+                          return null;
+                        }
                         return <DraggableItem key={type} {...item} />;
                       })}
                     </motion.div>

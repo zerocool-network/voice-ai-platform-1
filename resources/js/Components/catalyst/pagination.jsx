@@ -1,21 +1,26 @@
 import clsx from 'clsx'
-
+import { useTranslation } from '@/hooks/useTranslation'
 import { Button } from './button'
 
-export function Pagination({ 'aria-label': ariaLabel = 'Page navigation',
+export function Pagination({ 'aria-label': ariaLabel,
   className,
   ...props
  }) {
-  return <nav aria-label={ariaLabel} {...props} className={clsx(className, 'flex gap-x-2')} />
+  const { t } = useTranslation()
+
+  return <nav aria-label={ariaLabel ?? t('ui.page_navigation')} {...props} className={clsx(className, 'flex gap-x-2')} />
 }
 
 export function PaginationPrevious({ href = null,
   className,
-  children = 'Previous',
+  children,
  }) {
+  const { t } = useTranslation()
+  const label = children ?? t('ui.previous')
+
   return (
     <span className={clsx(className, 'grow basis-0')}>
-      <Button {...(href === null ? { disabled: true } : { href })} plain aria-label="Previous page">
+      <Button {...(href === null ? { disabled: true } : { href })} plain aria-label={t('ui.previous_page')}>
         <svg className="stroke-current" data-slot="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path
             d="M2.75 8H13.25M2.75 8L5.25 5.5M2.75 8L5.25 10.5"
@@ -24,7 +29,7 @@ export function PaginationPrevious({ href = null,
             strokeLinejoin="round"
           />
         </svg>
-        {children}
+        {label}
       </Button>
     </span>
   )
@@ -32,12 +37,15 @@ export function PaginationPrevious({ href = null,
 
 export function PaginationNext({ href = null,
   className,
-  children = 'Next',
+  children,
  }) {
+  const { t } = useTranslation()
+  const label = children ?? t('ui.next')
+
   return (
     <span className={clsx(className, 'flex grow basis-0 justify-end')}>
-      <Button {...(href === null ? { disabled: true } : { href })} plain aria-label="Next page">
-        {children}
+      <Button {...(href === null ? { disabled: true } : { href })} plain aria-label={t('ui.next_page')}>
+        {label}
         <svg className="stroke-current" data-slot="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path
             d="M13.25 8L2.75 8M13.25 8L10.75 10.5M13.25 8L10.75 5.5"
@@ -64,7 +72,7 @@ export function PaginationPage({ href,
     <Button
       href={href}
       plain
-      aria-label={`Page ${children}`}
+      aria-label={children}
       aria-current={current ? 'page' : undefined}
       className={clsx(
         className,

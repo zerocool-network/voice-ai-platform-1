@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Infrastructure\Persistence\Eloquent\Activity\ActivityModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\Activitylog\Models\Activity;
 
 class PrivacyController extends Controller
 {
@@ -27,7 +27,9 @@ class PrivacyController extends Controller
 
         $tenant = TenantModel::find($tenantId);
 
-        $consentLogs = Activity::where('event', 'like', 'consent_%')
+        $consentLogs = ActivityModel::query()
+            ->forTenant($tenantId)
+            ->where('event', 'like', 'consent_%')
             ->where('created_at', '>=', now()->subDays(30))
             ->orderBy('created_at', 'desc')
             ->paginate(15);

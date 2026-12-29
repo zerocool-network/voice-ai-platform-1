@@ -60,7 +60,7 @@ class HubSpotOAuthService
                 'status' => $tokenResponse->status(),
             ]);
 
-            return ['ok' => false, 'error' => 'HubSpot authorization failed. Please try again.'];
+            return ['ok' => false, 'error' => __('ui.flash_hubspot_auth_failed')];
         }
 
         $tokenData = $tokenResponse->json();
@@ -68,7 +68,7 @@ class HubSpotOAuthService
         $refreshToken = $tokenData['refresh_token'] ?? null;
 
         if (! is_string($accessToken) || $accessToken === '') {
-            return ['ok' => false, 'error' => 'HubSpot did not return an access token.'];
+            return ['ok' => false, 'error' => __('ui.flash_hubspot_auth_failed')];
         }
 
         $portalId = null;
