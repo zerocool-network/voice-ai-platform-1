@@ -20,6 +20,7 @@ class TenantSettingsRequest extends FormRequest
             'slug' => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('tenants', 'slug')->ignore($this->user()->tenant_id)],
             'timezone' => ['nullable', 'string', 'max:50'],
             'default_language' => ['nullable', 'string', 'max:10'],
+            'is_active' => ['sometimes', 'boolean'],
             'twilio_account_sid' => ['nullable', 'string', 'max:255'],
             'twilio_auth_token' => ['nullable', 'string', 'max:255'],
             'twilio_phone_number' => ['nullable', 'string', 'max:20'],

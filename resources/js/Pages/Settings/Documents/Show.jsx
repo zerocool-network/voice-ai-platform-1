@@ -28,7 +28,7 @@ function chunkCharCount(content) {
 }
 
 export default function Show({ document, chunks }) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const [searchQuery, setSearchQuery] = useState('');
     const [expandedChunks, setExpandedChunks] = useState({});
     const [reprocessing, setReprocessing] = useState(false);
@@ -110,7 +110,7 @@ export default function Show({ document, chunks }) {
                         <DescriptionTerm>{t('ui.chunks')}</DescriptionTerm>
                         <DescriptionDetails>{chunks.length}</DescriptionDetails>
                         <DescriptionTerm>{t('ui.uploaded')}</DescriptionTerm>
-                        <DescriptionDetails>{new Date(document.created_at).toLocaleString()}</DescriptionDetails>
+                        <DescriptionDetails>{new Date(document.created_at).toLocaleString(locale || undefined)}</DescriptionDetails>
                         {document.status === 'failed' && document.error && (
                             <>
                                 <DescriptionTerm className="text-red-600">{t('ui.error')}</DescriptionTerm>

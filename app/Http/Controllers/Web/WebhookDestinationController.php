@@ -54,7 +54,7 @@ class WebhookDestinationController extends Controller
         ]);
 
         return redirect()->route('settings.webhooks.index')
-            ->with('success', 'Webhook destination added.');
+            ->with('success', __('ui.flash_webhook_added'));
     }
 
     public function update(Request $request, string $id): RedirectResponse
@@ -75,7 +75,7 @@ class WebhookDestinationController extends Controller
         $webhook->update($validated);
 
         return redirect()->route('settings.webhooks.index')
-            ->with('success', 'Webhook destination updated.');
+            ->with('success', __('ui.flash_webhook_updated'));
     }
 
     public function destroy(Request $request, string $id): RedirectResponse
@@ -87,7 +87,7 @@ class WebhookDestinationController extends Controller
             ->delete();
 
         return redirect()->route('settings.webhooks.index')
-            ->with('success', 'Webhook destination removed.');
+            ->with('success', __('ui.flash_webhook_removed'));
     }
 
     public function test(Request $request, WebhookDestinationModel $webhook): RedirectResponse
@@ -101,6 +101,6 @@ class WebhookDestinationController extends Controller
         ], 'test.ping');
 
         return redirect()->route('settings.webhooks.index')
-            ->with('success', 'Test webhook dispatched.');
+            ->with('success', __('ui.flash_webhook_test'));
     }
 }

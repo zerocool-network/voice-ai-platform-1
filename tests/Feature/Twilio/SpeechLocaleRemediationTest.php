@@ -89,12 +89,11 @@ class SpeechLocaleRemediationTest extends TestCase
             language: 'es-ES',
         );
 
-        $xml = (string) $this->app->make(FlowExecutor::class)->executeStep('agent', $flow);
+        $xml = $this->app->make(FlowExecutor::class)->executeStepXml('agent', $flow);
 
+        $this->assertStringContainsString('El agente de voz no está disponible. Adiós.', $xml);
         $this->assertStringContainsString('language="es-ES"', $xml);
-        $this->assertStringContainsString('ttsProvider="ElevenLabs"', $xml);
-        $this->assertStringContainsString('¡Hola! ¿En qué puedo ayudarle hoy?', $xml);
-        $this->assertStringNotContainsString('voice="', $xml);
+        $this->assertStringNotContainsString('ConversationRelay', $xml);
         $this->assertSame('6xftrpatV0jGmFHxDjUv', FlowSpeechLocale::elevenLabsVoice('es-ES'));
         $this->assertSame('CaJslL1xziwefCeTNzHv', FlowSpeechLocale::elevenLabsVoice('es-MX'));
     }

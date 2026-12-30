@@ -1,0 +1,17 @@
+schema: spec-driven
+
+context: |
+  Language: en
+  All artifacts must be written in en.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Every claim about current behavior must cite a repository file or a
+  vendor document. Do not invent runtime facts.
+
+rules:
+  proposal:
+    - State out of scope explicitly
+    - Separate verified facts from decisions
+  specs:
+    - Every requirement needs at least one WHEN/THEN scenario
+  design:
+    - Record ADRs for irreversible architecture choices

@@ -124,7 +124,7 @@ class HubSpotModulePageController extends Controller
         $result = $this->modules->mutate($tenant, $mod, $data['action'], $data['payload'] ?? []);
 
         return $result['ok']
-            ? back()->with('success', 'Action completed.')
-            : back()->with('error', $result['error'] ?? 'Action failed.');
+            ? back()->with('success', __('ui.flash_action_completed'))
+            : back()->with('error', $result['error'] ?? __('ui.flash_action_failed'));
     }
 }

@@ -97,7 +97,7 @@ class CallController extends Controller
 
         if ($original->status !== 'failed') {
             return redirect()->route('calls.index')
-                ->with('success', 'Only failed calls can be retried.');
+                ->with('success', __('ui.flash_only_failed_retry'));
         }
 
         $retry = CallModel::create([
@@ -123,7 +123,7 @@ class CallController extends Controller
         CallUpdated::dispatch($retry);
 
         return redirect()->route('calls.index')
-            ->with('success', 'Retry call created from failed call.');
+            ->with('success', __('ui.flash_retry_created'));
     }
 
     public function exportCsv(Request $request): \Illuminate\Http\Response
@@ -190,7 +190,7 @@ class CallController extends Controller
             $call->delete();
         });
 
-        return redirect()->route('calls.index')->with('success', 'Call deleted.');
+        return redirect()->route('calls.index')->with('success', __('ui.flash_call_deleted'));
     }
 
     /**

@@ -92,7 +92,7 @@ export default function Index({ documents, stats }) {
             ) : (
                 <>
                     {stats && (
-                        <div className="mt-8 grid grid-cols-3 gap-4">
+                        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
                             <PageSection padding className="!p-6">
                                 <p className="text-sm text-slate-500">{t('ui.total_documents')}</p>
                                 <p className="mt-1 text-2xl font-semibold text-slate-950">{stats.total_documents}</p>

@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -24,7 +25,7 @@ class PhoneNumberTest extends TestCase
         $tenant = TenantFactory::new()->create([
             'settings' => [
                 'twilio_account_sid' => 'AC12345',
-                'twilio_auth_token' => 'test-token',
+                'twilio_auth_token' => Crypt::encryptString('test-token'),
             ],
         ]);
 

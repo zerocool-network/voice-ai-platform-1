@@ -105,4 +105,23 @@ class FlowApiTest extends TestCase
         $response->assertOk();
         $response->assertJsonFragment(['name' => 'Updated Flow']);
     }
+
+    public function test_create_flow_rejects_graph_with_missing_edge_target(): void
+    {
+        $payload = [
+            'name' => 'Broken Flow',
+            'config' => [
+                'start_step' => 's1',
+                'steps' => [
+                    's1' => ['id' => 's1', 'type' => 'say', 'config' => ['text' => 'Hello'], 'next' => 'missing'],
+                    'hangup' => ['id' => 'hangup', 'type' => 'hangup'],
+                ],
+            ],
+        ];
+
+        $response = $this->withToken($this->token)->postJson('/api/v1/flows', $payload);
+
+        $response->assertUnprocessable();
+        $this->assertDatabaseMissing('flows', ['name' => 'Broken Flow']);
+    }
 }

@@ -107,7 +107,7 @@ export default function ModulePage({ integration, module, payload, extra = {}, f
                                         objectType: filters.objectType || 'contacts',
                                         property: {
                                             name: `zv_${Date.now()}`,
-                                            label: 'ZeroVoice Prop',
+                                            label: t('ui.hubspot_property_label'),
                                             type: 'string',
                                             groupName: 'contactinformation',
                                         },

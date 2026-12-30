@@ -21,26 +21,26 @@ import AgentTestPanel from '@/Components/Settings/Agents/AgentTestPanel';
 import KnowledgeBaseEditor from '@/Components/Settings/Agents/KnowledgeBaseEditor';
 
 const LANGUAGES = [
-    { value: '', label: 'Default' },
-    { value: 'en', label: 'English' },
-    { value: 'es', label: 'Spanish' },
-    { value: 'fr', label: 'French' },
-    { value: 'de', label: 'German' },
-    { value: 'it', label: 'Italian' },
-    { value: 'pt', label: 'Portuguese' },
-    { value: 'ja', label: 'Japanese' },
-    { value: 'ko', label: 'Korean' },
-    { value: 'zh', label: 'Chinese' },
-    { value: 'ar', label: 'Arabic' },
-    { value: 'nl', label: 'Dutch' },
-    { value: 'pl', label: 'Polish' },
-    { value: 'ru', label: 'Russian' },
-    { value: 'tr', label: 'Turkish' },
-    { value: 'hi', label: 'Hindi' },
+    { value: '', labelKey: 'ui.agents_lang_default' },
+    { value: 'en', labelKey: 'ui.agents_lang_en' },
+    { value: 'es', labelKey: 'ui.agents_lang_es' },
+    { value: 'fr', labelKey: 'ui.agents_lang_fr' },
+    { value: 'de', labelKey: 'ui.agents_lang_de' },
+    { value: 'it', labelKey: 'ui.agents_lang_it' },
+    { value: 'pt', labelKey: 'ui.agents_lang_pt' },
+    { value: 'ja', labelKey: 'ui.agents_lang_ja' },
+    { value: 'ko', labelKey: 'ui.agents_lang_ko' },
+    { value: 'zh', labelKey: 'ui.agents_lang_zh' },
+    { value: 'ar', labelKey: 'ui.agents_lang_ar' },
+    { value: 'nl', labelKey: 'ui.agents_lang_nl' },
+    { value: 'pl', labelKey: 'ui.agents_lang_pl' },
+    { value: 'ru', labelKey: 'ui.agents_lang_ru' },
+    { value: 'tr', labelKey: 'ui.agents_lang_tr' },
+    { value: 'hi', labelKey: 'ui.agents_lang_hi' },
 ];
 
 const TTS_MODELS = [
-    { value: '', label: 'Default' },
+    { value: '', labelKey: 'ui.agents_tts_default' },
     { value: 'eleven_turbo_v2_5', label: 'Eleven Turbo v2.5' },
     { value: 'eleven_multilingual_v2', label: 'Eleven Multilingual v2' },
     { value: 'eleven_flash_v2_5', label: 'Eleven Flash v2.5' },
@@ -48,7 +48,7 @@ const TTS_MODELS = [
 ];
 
 const STT_PROVIDERS = [
-    { value: '', label: 'Default' },
+    { value: '', labelKey: 'ui.option_default' },
     { value: 'elevenlabs', label: 'ElevenLabs' },
     { value: 'deepgram', label: 'Deepgram' },
     { value: 'twilio', label: 'Twilio' },
@@ -207,43 +207,43 @@ export default function Index({ agents }) {
 
     function formFields(isEdit, i = 0) {
         return (
-            <DialogBody className="space-y-8">
-                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader icon={Sparkles} color="cyan">{t('ui.agents_basic_settings')}</SectionHeader>
-                    <div className="mt-4 space-y-4">
+            <DialogBody className="space-y-5">
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible" className="rounded-xl border border-zinc-950/10 p-4 dark:border-white/10">
+                    <SectionHeader icon={Sparkles} color="cyan">{t('ui.section_identity')}</SectionHeader>
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Field>
                             <Label>{t('ui.agents_name')}</Label>
                             <Input value={data.name} onChange={(e) => setData('name', e.target.value)} required invalid={errors.name ? true : undefined} />
                             {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
                         </Field>
                         <Field>
-                            <Label>{t('ui.agents_system_prompt')}</Label>
-                            <Textarea value={data.system_prompt} onChange={(e) => setData('system_prompt', e.target.value)} rows={4} placeholder="You are a helpful assistant..." invalid={errors.system_prompt ? true : undefined} />
-                            {errors.system_prompt && <ErrorMessage>{errors.system_prompt}</ErrorMessage>}
-                        </Field>
-                        <Field>
-                            <Label>{t('ui.agents_first_message')}</Label>
-                            <Input value={data.first_message} onChange={(e) => setData('first_message', e.target.value)} placeholder="Hello! How can I help you?" invalid={errors.first_message ? true : undefined} />
-                            {errors.first_message && <ErrorMessage>{errors.first_message}</ErrorMessage>}
-                        </Field>
-                        <Field>
                             <Label>{t('ui.agents_language')}</Label>
                             <Select value={data.language} onChange={(e) => setData('language', e.target.value)} invalid={errors.language ? true : undefined}>
                                 {LANGUAGES.map((l) => (
-                                    <option key={l.value} value={l.value}>{l.label}</option>
+                                    <option key={l.value || 'default'} value={l.value}>{t(l.labelKey)}</option>
                                 ))}
                             </Select>
                             {errors.language && <ErrorMessage>{errors.language}</ErrorMessage>}
                         </Field>
+                        <Field className="sm:col-span-2">
+                            <Label>{t('ui.agents_system_prompt')}</Label>
+                            <Textarea value={data.system_prompt} onChange={(e) => setData('system_prompt', e.target.value)} rows={4} placeholder={t('ui.agents_placeholder_prompt')} invalid={errors.system_prompt ? true : undefined} />
+                            {errors.system_prompt && <ErrorMessage>{errors.system_prompt}</ErrorMessage>}
+                        </Field>
+                        <Field className="sm:col-span-2">
+                            <Label>{t('ui.agents_first_message')}</Label>
+                            <Input value={data.first_message} onChange={(e) => setData('first_message', e.target.value)} placeholder={t('ui.agents_placeholder_first_message')} invalid={errors.first_message ? true : undefined} />
+                            {errors.first_message && <ErrorMessage>{errors.first_message}</ErrorMessage>}
+                        </Field>
                     </div>
                 </motion.div>
 
-                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader icon={Brain} color="blue">{t('ui.agents_llm_config')}</SectionHeader>
-                    <div className="mt-4 space-y-4">
-                        <Field>
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible" className="rounded-xl border border-zinc-950/10 p-4 dark:border-white/10">
+                    <SectionHeader icon={Brain} color="blue">{t('ui.section_model')}</SectionHeader>
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <Field className="sm:col-span-2">
                             <Label>{t('ui.agents_model_id')}</Label>
-                            <Input value={data.llm_model} onChange={(e) => setData('llm_model', e.target.value)} placeholder="gemini-2.0-flash, gpt-4o" invalid={errors.llm_model ? true : undefined} />
+                            <Input value={data.llm_model} onChange={(e) => setData('llm_model', e.target.value)} placeholder={t('ui.agents_placeholder_llm')} invalid={errors.llm_model ? true : undefined} />
                             {errors.llm_model && <ErrorMessage>{errors.llm_model}</ErrorMessage>}
                         </Field>
                         <Field>
@@ -259,24 +259,24 @@ export default function Index({ agents }) {
                     </div>
                 </motion.div>
 
-                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader icon={Mic} color="violet">{t('ui.agents_voice_config')}</SectionHeader>
-                    <div className="mt-4 space-y-4">
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible" className="rounded-xl border border-zinc-950/10 p-4 dark:border-white/10">
+                    <SectionHeader icon={Mic} color="violet">{t('ui.section_voice')}</SectionHeader>
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Field>
                             <Label>{t('ui.agents_voice_id')}</Label>
-                            <Input value={data.tts_voice_id} onChange={(e) => setData('tts_voice_id', e.target.value)} placeholder="ElevenLabs voice ID" invalid={errors.tts_voice_id ? true : undefined} />
+                            <Input value={data.tts_voice_id} onChange={(e) => setData('tts_voice_id', e.target.value)} placeholder={t('ui.agents_placeholder_voice')} invalid={errors.tts_voice_id ? true : undefined} />
                             {errors.tts_voice_id && <ErrorMessage>{errors.tts_voice_id}</ErrorMessage>}
                         </Field>
                         <Field>
                             <Label>{t('ui.agents_tts_model')}</Label>
                             <Select value={data.tts_model} onChange={(e) => setData('tts_model', e.target.value)} invalid={errors.tts_model ? true : undefined}>
                                 {TTS_MODELS.map((m) => (
-                                    <option key={m.value} value={m.value}>{m.label}</option>
+                                    <option key={m.value || 'default'} value={m.value}>{m.labelKey ? t(m.labelKey) : m.label}</option>
                                 ))}
                             </Select>
                             {errors.tts_model && <ErrorMessage>{errors.tts_model}</ErrorMessage>}
                         </Field>
-                        <Field>
+                        <Field className="sm:col-span-2">
                             <Label>{t('ui.agents_turn_sensitivity')} ({data.turn_sensitivity})</Label>
                             <Input type="range" min="0" max="1" step="0.05" value={data.turn_sensitivity} onChange={(e) => setData('turn_sensitivity', parseFloat(e.target.value))} />
                             {errors.turn_sensitivity && <ErrorMessage>{errors.turn_sensitivity}</ErrorMessage>}
@@ -284,14 +284,14 @@ export default function Index({ agents }) {
                     </div>
                 </motion.div>
 
-                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible" className="rounded-xl border border-zinc-950/10 p-4 dark:border-white/10">
                     <SectionHeader icon={Ear} color="teal">{t('ui.agents_speech_recognition')}</SectionHeader>
-                    <div className="mt-4 space-y-4">
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Field>
                             <Label>{t('ui.agents_stt_provider')}</Label>
                             <Select value={data.stt_provider} onChange={(e) => setData('stt_provider', e.target.value)} invalid={errors.stt_provider ? true : undefined}>
                                 {STT_PROVIDERS.map((p) => (
-                                    <option key={p.value} value={p.value}>{p.label}</option>
+                                    <option key={p.value || 'default'} value={p.value}>{p.labelKey ? t(p.labelKey) : p.label}</option>
                                 ))}
                             </Select>
                             {errors.stt_provider && <ErrorMessage>{errors.stt_provider}</ErrorMessage>}
@@ -299,22 +299,22 @@ export default function Index({ agents }) {
                     </div>
                 </motion.div>
 
-                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader icon={Wrench} color="purple">{t('ui.agents_tools')}</SectionHeader>
-                    <div className="mt-4 space-y-5">
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible" className="rounded-xl border border-zinc-950/10 p-4 dark:border-white/10">
+                    <SectionHeader icon={Wrench} color="purple">{t('ui.section_tools')}</SectionHeader>
+                    <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-2">
                         <div>
-                            <p className="mb-2 text-sm/6 font-medium text-zinc-950">{t('ui.agents_tools_webhook')}</p>
+                            <p className="mb-2 text-sm/6 font-medium text-zinc-950 dark:text-white">{t('ui.agents_tools_webhook')}</p>
                             <WebhookToolsEditor tools={data.tools} onChange={(tools) => setData('tools', tools)} />
                         </div>
                         <div>
-                            <p className="mb-2 text-sm/6 font-medium text-zinc-950">{t('ui.agents_tools_builtin')}</p>
+                            <p className="mb-2 text-sm/6 font-medium text-zinc-950 dark:text-white">{t('ui.agents_tools_builtin')}</p>
                             <BuiltInToolsEditor value={data.built_in_tools} onChange={(v) => setData('built_in_tools', v)} />
                         </div>
                     </div>
                 </motion.div>
 
-                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader icon={BookOpen} color="amber">{t('ui.agents_kb_title')}</SectionHeader>
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible" className="rounded-xl border border-zinc-950/10 p-4 dark:border-white/10">
+                    <SectionHeader icon={BookOpen} color="amber">{t('ui.section_knowledge')}</SectionHeader>
                     <div className="mt-4">
                         <KnowledgeBaseEditor
                             value={data.knowledge_base}
@@ -325,15 +325,15 @@ export default function Index({ agents }) {
                     </div>
                 </motion.div>
 
-                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
-                    <SectionHeader icon={ShieldCheck} color="rose">{t('ui.agents_guardrails')}</SectionHeader>
+                <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible" className="rounded-xl border border-zinc-950/10 p-4 dark:border-white/10">
+                    <SectionHeader icon={ShieldCheck} color="rose">{t('ui.section_safety')}</SectionHeader>
                     <div className="mt-4">
                         <GuardrailsEditor value={data.guardrails} onChange={(v) => setData('guardrails', v)} />
                     </div>
                 </motion.div>
 
                 {isEdit && editAgent?.elevenlabs_agent_id && (
-                    <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible">
+                    <motion.div custom={i++} variants={sectionVariants} initial="hidden" animate="visible" className="rounded-xl border border-zinc-950/10 p-4 dark:border-white/10">
                         <SectionHeader icon={PlayCircle} color="cyan">{t('ui.agents_test_title')}</SectionHeader>
                         <div className="mt-4">
                             {showTest ? (
@@ -382,7 +382,7 @@ export default function Index({ agents }) {
                 <DialogDescription>
                     {t('ui.agents_create_desc')}
                 </DialogDescription>
-                <form onSubmit={handleCreate}>
+                <form onSubmit={handleCreate} className="flex min-h-0 flex-1 flex-col">
                     {formFields(false)}
                     <DialogActions>
                         <Button plain onClick={() => setCreateOpen(false)}>{t('ui.agents_cancel')}</Button>
@@ -394,7 +394,7 @@ export default function Index({ agents }) {
             <Dialog open={editAgent !== null} onClose={() => setEditAgent(null)} size="3xl">
                 <DialogTitle>{t('ui.agents_edit_title')}</DialogTitle>
                 <DialogDescription>{t('ui.agents_edit_desc')}</DialogDescription>
-                <form onSubmit={handleUpdate}>
+                <form onSubmit={handleUpdate} className="flex min-h-0 flex-1 flex-col">
                     {formFields(true)}
                     <DialogActions>
                         <Button plain onClick={() => setEditAgent(null)}>{t('ui.agents_cancel')}</Button>

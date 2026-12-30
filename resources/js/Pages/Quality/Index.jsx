@@ -342,7 +342,7 @@ export default function Index({
                         className="h-9 w-20 text-sm"
                       />
                     </div>
-                    <div className="min-w-[200px] flex-1">
+                    <div className="min-w-0 w-full flex-1 sm:min-w-[200px]">
                       <Text className="mb-1 text-xs !text-slate-500">{t('ui.phone_number')}</Text>
                       <Input
                         value={localFilters.search}

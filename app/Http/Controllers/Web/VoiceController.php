@@ -46,7 +46,7 @@ class VoiceController extends Controller
 
         if (! $apiKey) {
             return redirect()->route('settings.voices.index')
-                ->with('success', 'Configure your ElevenLabs API key in Tenant Settings.');
+                ->with('success', __('ui.flash_sync_elevenlabs'));
         }
 
         $http = Http::withHeaders(['xi-api-key' => $apiKey])
@@ -76,13 +76,13 @@ class VoiceController extends Controller
                 $error = $response->json()['detail']['message'] ?? $response->body();
 
                 return redirect()->route('settings.voices.index')
-                    ->with('error', 'Failed to clone voice: '.$error);
+                    ->with('error', __('ui.flash_voice_clone_failed', ['error' => $error]));
             }
 
             $voiceId = $response->json()['voice_id'];
         } catch (\Exception $e) {
             return redirect()->route('settings.voices.index')
-                ->with('error', 'Failed to connect to ElevenLabs: '.$e->getMessage());
+                ->with('error', __('ui.flash_elevenlabs_failed', ['error' => $e->getMessage()]));
         }
 
         $existingCount = CustomVoiceModel::where('tenant_id', $request->user()->tenant_id)->count();
@@ -109,7 +109,7 @@ class VoiceController extends Controller
             ->log("Voice '{$validated['name']}' cloned from ElevenLabs");
 
         return redirect()->route('settings.voices.index')
-            ->with('success', 'Voice cloned successfully.');
+            ->with('success', __('ui.flash_voice_cloned'));
     }
 
     public function destroy(Request $request, string $id): RedirectResponse
@@ -150,7 +150,7 @@ class VoiceController extends Controller
             ->log("Voice '{$voiceName}' deleted");
 
         return redirect()->route('settings.voices.index')
-            ->with('success', 'Voice deleted.');
+            ->with('success', __('ui.flash_voice_deleted'));
     }
 
     public function setDefault(Request $request, string $id): RedirectResponse
@@ -172,7 +172,7 @@ class VoiceController extends Controller
             ->log("Voice '{$voice->name()}' set as default");
 
         return redirect()->route('settings.voices.index')
-            ->with('success', "Voice '{$voice->name()}' set as default.");
+            ->with('success', __('ui.flash_voice_default', ['name' => $voice->name()]));
     }
 
     public function show(Request $request, string $id): JsonResponse
@@ -202,7 +202,7 @@ class VoiceController extends Controller
         $apiKey = $tenant->elevenlabs_api_key;
 
         if (! $apiKey) {
-            return response()->json(['error' => 'ElevenLabs API key not configured.'], 502);
+            return response()->json(['error' => __('ui.flash_configure_elevenlabs')], 502);
         }
 
         $query = [
@@ -223,7 +223,7 @@ class VoiceController extends Controller
                 ->get('https://api.elevenlabs.io/v1/voices', $query);
 
             if ($response->failed()) {
-                return response()->json(['error' => 'Failed to fetch voices from ElevenLabs.'], 502);
+                return response()->json(['error' => __('ui.voices_library_failed')], 502);
             }
 
             $data = $response->json();
@@ -234,7 +234,7 @@ class VoiceController extends Controller
                 'has_more' => $data['has_more'] ?? false,
             ]);
         } catch (\Exception $e) {
-            return response()->json(['error' => 'Failed to connect to ElevenLabs.'], 502);
+            return response()->json(['error' => __('ui.voices_library_failed')], 502);
         }
     }
 
@@ -256,7 +256,7 @@ class VoiceController extends Controller
 
         if ($existing) {
             return redirect()->route('settings.voices.index')
-                ->with('error', 'This voice is already in your collection.');
+                ->with('error', __('ui.flash_voice_already_owned'));
         }
 
         $existingCount = CustomVoiceModel::where('tenant_id', $tenantId)->count();
@@ -285,6 +285,6 @@ class VoiceController extends Controller
             ->log("Voice '{$validated['name']}' added from library");
 
         return redirect()->route('settings.voices.index')
-            ->with('success', "Voice '{$validated['name']}' added to your collection.");
+            ->with('success', __('ui.flash_voice_added', ['name' => $validated['name']]));
     }
 }

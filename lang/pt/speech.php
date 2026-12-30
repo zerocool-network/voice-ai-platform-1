@@ -5,6 +5,7 @@ return [
     'consent_prompt' => 'Pressione 1 para aceitar, ou qualquer outra tecla para recusar.',
     'consent_timeout' => 'Você não forneceu consentimento. Adeus.',
     'goodbye' => 'Adeus.',
+    'no_input_goodbye' => 'Não recebi nenhuma resposta, por isso vou encerrar a chamada. Adeus.',
     'not_configured' => 'Desculpe, este número não está configurado. Adeus.',
     'welcome_greeting' => 'Olá! Como posso ajudá-lo hoje?',
     'ai_trouble' => 'Desculpe, estou com problemas no momento.',
@@ -14,6 +15,7 @@ return [
     'mcp_failed' => 'A chamada à ferramenta MCP falhou.',
     'mcp_success' => 'A ferramenta MCP foi concluída com sucesso.',
     'webhook_not_configured' => 'A URL do webhook não está configurada.',
+    'webhook_blocked' => 'O destino do webhook não é permitido.',
     'webhook_failed' => 'O webhook retornou o status :status',
     'n8n_not_configured' => 'n8n is not configured.',
     'n8n_triggered' => 'n8n workflow triggered.',
@@ -22,4 +24,5 @@ return [
     'hubspot_synced' => 'HubSpot sync completed.',
     'hubspot_failed' => 'HubSpot sync failed.',
     'memory_unavailable' => 'Não foi possível carregar seu perfil.',
+    'voice_agent_unavailable' => 'O agente de voz não está disponível. Adeus.',
 ];

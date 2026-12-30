@@ -13,8 +13,6 @@ import { index as smsIndex } from '@/actions/App/Http/Controllers/Web/SmsControl
 import { index as transcriptsIndex } from '@/routes/transcripts'
 import { index as monitorIndex } from '@/actions/App/Http/Controllers/Web/MonitorController'
 
-const SIDEBAR_WIDTH = 248
-
 const TYPE_CONFIG = {
     call: { icon: Phone, labelKey: 'ui.quick_calls', accent: 'text-sky-300', chip: 'bg-sky-500/15 ring-sky-400/20' },
     flow: { icon: GitBranch, labelKey: 'ui.quick_flows', accent: 'text-emerald-300', chip: 'bg-emerald-500/15 ring-emerald-400/20' },
@@ -121,7 +119,7 @@ export default function CommandPalette() {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 })
                 if (!resp.ok) {
-                    setError(`Error ${resp.status}`)
+                    setError(t('ui.command_error_status', { status: resp.status }))
                     setResults([])
                     return
                 }
@@ -129,7 +127,7 @@ export default function CommandPalette() {
                 setResults(data.data ?? [])
                 setSelectedIndex(0)
             } catch {
-                setError('Connection error')
+                setError(t('ui.command_connection_error'))
                 setResults([])
             } finally {
                 setLoading(false)
@@ -139,7 +137,7 @@ export default function CommandPalette() {
         return () => {
             if (debounceRef.current) clearTimeout(debounceRef.current)
         }
-    }, [query, open])
+    }, [query, open, t])
 
     const idleMode = query.trim().length < 2
     const flatItems = idleMode
@@ -191,8 +189,7 @@ export default function CommandPalette() {
             {open && (
                 <div
                     key="command-palette"
-                    className="fixed inset-y-0 right-0 z-[100]"
-                    style={{ left: SIDEBAR_WIDTH }}
+                    className="fixed inset-y-0 left-0 right-0 z-[100] lg:left-[248px]"
                 >
                     <motion.div
                         initial={{ opacity: 0 }}
@@ -207,7 +204,7 @@ export default function CommandPalette() {
                         <motion.div
                             role="dialog"
                             aria-modal="true"
-                            aria-label="Command palette"
+                            aria-label={t('ui.command_palette')}
                             initial={{ opacity: 0, y: 12, scale: 0.96 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -355,7 +352,7 @@ export default function CommandPalette() {
                                 })}
                             </div>
 
-                            <div className="relative flex items-center gap-4 border-t border-white/8 bg-black/20 px-4 py-2.5 text-[11px] text-slate-500">
+                            <div className="relative flex flex-wrap items-center gap-3 border-t border-white/8 bg-black/20 px-4 py-2.5 text-[11px] text-slate-500 sm:gap-4">
                                 <span className="inline-flex items-center gap-1.5">
                                     <Kbd>↑</Kbd><Kbd>↓</Kbd>
                                     <span>{t('ui.navigate')}</span>

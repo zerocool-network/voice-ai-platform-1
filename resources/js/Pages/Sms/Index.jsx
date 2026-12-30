@@ -459,7 +459,7 @@ export default function Index({ messages, conversations, filters, whatsapp_phone
                     emptyDescription={t('ui.messages_appear')}
                     toolbar={(
                         <>
-                            <div className="relative min-w-[200px] flex-1">
+                            <div className="relative min-w-0 w-full flex-1 sm:min-w-[200px]">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                                 <Input
                                     className="pl-9"
@@ -468,7 +468,7 @@ export default function Index({ messages, conversations, filters, whatsapp_phone
                                     onChange={(e) => router.get('/sms', { search: e.target.value }, { preserveState: true })}
                                 />
                             </div>
-                            <div className="w-36">
+                            <div className="w-full sm:w-36">
                                 <Select
                                     value={filters.direction ?? ''}
                                     onChange={(e) => router.get('/sms', { direction: e.target.value }, { preserveState: true })}
@@ -506,7 +506,7 @@ export default function Index({ messages, conversations, filters, whatsapp_phone
             <Dialog open={showSend} onClose={() => setShowSend(false)} size="md">
                 <DialogTitle>{t('ui.send_message')}</DialogTitle>
                 <DialogBody>
-                    <form id="send-form" onSubmit={handleSend} className="space-y-4">
+                    <form id="send-form" onSubmit={handleSend} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Field>
                             <Label>{t('ui.channel')}</Label>
                             <Select
@@ -529,6 +529,7 @@ export default function Index({ messages, conversations, filters, whatsapp_phone
                             />
                             {errors.to && <ErrorMessage>{errors.to}</ErrorMessage>}
                         </Field>
+                        <div className="sm:col-span-2">
                         <Field>
                             <Label>{t('ui.message')}</Label>
                             <Textarea
@@ -543,6 +544,7 @@ export default function Index({ messages, conversations, filters, whatsapp_phone
                             </Text>
                             {errors.body && <ErrorMessage>{errors.body}</ErrorMessage>}
                         </Field>
+                        </div>
                     </form>
                 </DialogBody>
                 <DialogActions>

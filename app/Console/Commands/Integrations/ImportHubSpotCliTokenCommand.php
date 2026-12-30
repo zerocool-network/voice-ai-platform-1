@@ -22,7 +22,7 @@ class ImportHubSpotCliTokenCommand extends Command
     public function handle(IntegrationConnectionService $connections): int
     {
         $configPath = $this->option('config') ?: (($_SERVER['HOME'] ?? getenv('HOME') ?: '').'/.hscli/config.yml');
-        if ($configPath === '' || ! File::isReadable($configPath)) {
+        if (! File::isReadable($configPath)) {
             $this->error('HubSpot CLI config not found: '.$configPath);
 
             return self::FAILURE;

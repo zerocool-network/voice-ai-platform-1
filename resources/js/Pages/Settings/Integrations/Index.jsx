@@ -7,9 +7,14 @@ import { Text } from '@/Components/catalyst/text';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Plug, Workflow, BarChart3 } from 'lucide-react';
 
-function StatusBadge({ status }) {
+function StatusBadge({ status, t }) {
     const color = status === 'connected' ? 'emerald' : status === 'error' ? 'red' : 'zinc';
-    return <Badge color={color}>{status}</Badge>;
+    const label = status === 'connected'
+        ? t('ui.connected')
+        : status === 'error'
+            ? t('ui.error')
+            : t('ui.disconnected');
+    return <Badge color={color}>{label}</Badge>;
 }
 
 export default function Index({ integrations, platform }) {
@@ -61,7 +66,7 @@ export default function Index({ integrations, platform }) {
                                         <Icon className="size-5 text-slate-600" />
                                         <h3 className="font-semibold text-slate-900">{card.title}</h3>
                                     </div>
-                                    <StatusBadge status={card.status || 'disconnected'} />
+                                    <StatusBadge status={card.status || 'disconnected'} t={t} />
                                 </div>
                                 <Text className="mt-2">{card.description}</Text>
                                 {card.warning && (

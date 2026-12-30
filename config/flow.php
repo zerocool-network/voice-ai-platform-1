@@ -32,6 +32,12 @@ return [
     'default_voice' => 'Polly.Joanna',
 
     /*
+    | Times in a row the same prompt may go unanswered before the call ends.
+    | Stops a silent caller from looping through paid AI steps.
+    */
+    'max_unanswered_prompts' => max(1, (int) env('FLOW_MAX_UNANSWERED_PROMPTS', 3)),
+
+    /*
     | Official Twilio ConversationRelay ElevenLabs defaults by language.
     | Used for Builder preview / docs — runtime omits empty voice so Twilio applies these.
     | es-MX maps to Twilio's es-US default (no es-MX row in Twilio table).

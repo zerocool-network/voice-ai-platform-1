@@ -8,6 +8,7 @@ use App\Domain\Call\ValueObjects\CallSid;
 use App\Domain\Call\ValueObjects\PhoneNumber;
 use App\Domain\Flow\Entities\Flow;
 use App\Domain\Flow\ValueObjects\FlowConfig;
+use App\Domain\Voice\Services\VoiceAgentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -21,13 +22,24 @@ class VoiceAgentTwimlTest extends TestCase
         $this->assertTrue(Route::has('twilio.step'));
     }
 
-    public function test_voice_agent_emits_conversation_relay_twiml(): void
+    public function test_voice_agent_returns_register_call_twiml(): void
     {
-        config([
-            'app.url' => 'https://voice-ai-platform.test',
-            'twilio.webhook_base_url' => 'https://voice-ai-platform.hifenix.com',
-            'twilio.relay_url' => 'wss://voice-ai-platform.hifenix.com/twilio/relay',
-        ]);
+        $fixture = (string) file_get_contents(base_path('tests/fixtures/elevenlabs/register-call.twiml.xml'));
+
+        $this->app->instance(VoiceAgentGateway::class, new class($fixture) implements VoiceAgentGateway
+        {
+            public function __construct(private readonly string $twiml) {}
+
+            public function registerCall(string $agentId, string $from, string $to, string $direction): string
+            {
+                TestCase::assertSame('agent_test_123', $agentId);
+                TestCase::assertSame('+15550001111', $from);
+                TestCase::assertSame('+15551234567', $to);
+                TestCase::assertSame('inbound', $direction);
+
+                return $this->twiml;
+            }
+        });
 
         $flow = new Flow(
             id: 'flow-1',
@@ -42,6 +54,7 @@ class VoiceAgentTwimlTest extends TestCase
                         'id' => 'agent',
                         'type' => 'voice_agent',
                         'config' => [
+                            'agent_id' => 'agent_test_123',
                             'welcome_greeting' => 'Hi there',
                             'system_prompt' => 'You are Nora.',
                             'voice' => '21m00Tcm4TlvDq8ikWAM',
@@ -63,29 +76,17 @@ class VoiceAgentTwimlTest extends TestCase
             toNumber: new PhoneNumber('+15551234567'),
         );
 
-        $executor = $this->app->make(FlowExecutor::class);
-        $xml = (string) $executor->executeStep('agent', $flow, $call);
+        $xml = $this->app->make(FlowExecutor::class)->executeStepXml('agent', $flow, $call);
 
-        $this->assertStringContainsString('<Connect', $xml);
-        $this->assertStringContainsString('<ConversationRelay', $xml);
-        $this->assertStringContainsString('url="wss://voice-ai-platform.hifenix.com/twilio/relay"', $xml);
-        $this->assertStringContainsString('ttsProvider="ElevenLabs"', $xml);
-        $this->assertStringContainsString('language="es-ES"', $xml);
-        $this->assertStringContainsString('welcomeGreeting="Hi there"', $xml);
-        $this->assertStringContainsString('voice="21m00Tcm4TlvDq8ikWAM"', $xml);
-        $this->assertStringContainsString('name="systemPrompt"', $xml);
-        $this->assertStringContainsString('value="You are Nora."', $xml);
-        $this->assertStringContainsString('name="callSid"', $xml);
-        $this->assertStringContainsString('action="https://voice-ai-platform.hifenix.com/twilio/step"', $xml);
+        $this->assertSame(trim($fixture), trim($xml));
+        $this->assertStringContainsString('<Stream', $xml);
+        $this->assertStringNotContainsString('ConversationRelay', $xml);
+        $this->assertStringNotContainsString('/twilio/step', $xml);
+        $this->assertStringNotContainsString('/twilio/relay', $xml);
     }
 
-    public function test_voice_agent_with_blank_voice_omits_attribute(): void
+    public function test_voice_agent_without_agent_id_does_not_emit_conversation_relay(): void
     {
-        config([
-            'twilio.webhook_base_url' => 'https://example.test',
-            'twilio.relay_url' => 'wss://example.test/twilio/relay',
-        ]);
-
         $flow = new Flow(
             id: 'flow-1',
             tenantId: 'tenant-1',
@@ -109,10 +110,10 @@ class VoiceAgentTwimlTest extends TestCase
             language: 'es-ES',
         );
 
-        $xml = (string) $this->app->make(FlowExecutor::class)->executeStep('agent', $flow);
+        $xml = $this->app->make(FlowExecutor::class)->executeStepXml('agent', $flow);
 
-        $this->assertStringNotContainsString('voice="', $xml);
-        $this->assertStringContainsString('welcomeGreeting="¡Hola! ¿En qué puedo ayudarle hoy?"', $xml);
-        $this->assertStringContainsString('language="es-ES"', $xml);
+        $this->assertStringContainsString('El agente de voz no está disponible. Adiós.', $xml);
+        $this->assertStringContainsString('<Hangup', $xml);
+        $this->assertStringNotContainsString('ConversationRelay', $xml);
     }
 }

@@ -24,6 +24,13 @@ function roleLabel(role, t) {
     return label === key ? role : label;
 }
 
+function permissionLabel(permission, t) {
+    const key = `ui.permission_${permission.replace('.', '_')}`;
+    const translated = t(key);
+
+    return translated === key ? permission : translated;
+}
+
 export default function Index({ members, invitations, currentUser }) {
     const { t } = useTranslation();
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -319,7 +326,7 @@ export default function Index({ members, invitations, currentUser }) {
                                         return (
                                             <div key={perm} className="flex items-center justify-between rounded-lg border border-slate-200/70 px-3 py-2">
                                                 <div>
-                                                    <Text className="text-sm font-medium">{perm}</Text>
+                                                    <Text className="text-sm font-medium">{permissionLabel(perm, t)}</Text>
                                                     <Text className="text-xs">
                                                         {state === 'granted' ? (
                                                             <span className="text-green-600">{t('ui.granted_override')}</span>

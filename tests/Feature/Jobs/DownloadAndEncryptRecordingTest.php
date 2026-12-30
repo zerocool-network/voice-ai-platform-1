@@ -54,7 +54,7 @@ class DownloadAndEncryptRecordingTest extends TestCase
         $tenant = TenantFactory::new()->create([
             'settings' => [
                 'twilio_account_sid' => 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-                'twilio_auth_token' => 'auth_token',
+                'twilio_auth_token' => Crypt::encryptString('auth_token'),
             ],
         ]);
         $call = CallModelFactory::new()->create(['tenant_id' => $tenant->id]);
@@ -92,7 +92,7 @@ class DownloadAndEncryptRecordingTest extends TestCase
                     'account_sid' => 'ACoauthaccountsid',
                 ],
                 'twilio_account_sid' => 'ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-                'twilio_auth_token' => 'auth_token',
+                'twilio_auth_token' => Crypt::encryptString('auth_token'),
             ],
         ]);
         $call = CallModelFactory::new()->create(['tenant_id' => $tenant->id]);

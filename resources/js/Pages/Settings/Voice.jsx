@@ -76,15 +76,15 @@ export default function Voice({ settings }) {
                                     onChange={(e) => setData('default_language', e.target.value)}
                                     invalid={errors.default_language ? true : undefined}
                                 >
-                                    <option value="en">English</option>
-                                    <option value="es">Spanish</option>
-                                    <option value="fr">French</option>
-                                    <option value="de">German</option>
-                                    <option value="it">Italian</option>
-                                    <option value="pt">Portuguese</option>
-                                    <option value="ja">Japanese</option>
-                                    <option value="ko">Korean</option>
-                                    <option value="zh">Chinese</option>
+                                    <option value="en">{t('ui.agents_lang_en')}</option>
+                                    <option value="es">{t('ui.agents_lang_es')}</option>
+                                    <option value="fr">{t('ui.agents_lang_fr')}</option>
+                                    <option value="de">{t('ui.agents_lang_de')}</option>
+                                    <option value="it">{t('ui.agents_lang_it')}</option>
+                                    <option value="pt">{t('ui.agents_lang_pt')}</option>
+                                    <option value="ja">{t('ui.agents_lang_ja')}</option>
+                                    <option value="ko">{t('ui.agents_lang_ko')}</option>
+                                    <option value="zh">{t('ui.agents_lang_zh')}</option>
                                 </Select>
                                 {errors.default_language && <ErrorMessage>{errors.default_language}</ErrorMessage>}
                             </Field>

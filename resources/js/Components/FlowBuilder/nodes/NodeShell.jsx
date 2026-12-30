@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { AlertTriangle } from 'lucide-react';
+import { useTranslation } from '@/hooks/useTranslation';
 
 const ACCENTS = {
   emerald: { border: 'border-emerald-200 dark:border-emerald-800', bar: 'bg-emerald-500', header: 'from-emerald-50', badge: 'bg-emerald-500', title: 'text-emerald-800 dark:text-emerald-300', handle: '!border-emerald-400' },
@@ -22,13 +23,15 @@ const ACCENTS = {
  * the ring stays indigo (the app's single UI-state color) regardless of the
  * node's own accent.
  */
-function NodeShell({ id, accent, icon, title, invalid, selected, minWidth = 'min-w-48', hideSource, extraHandles, children }) {
+function NodeShell({ id, accent, icon, title, titleKey, invalid, selected, minWidth = 'min-w-48', hideSource, extraHandles, children }) {
+  const { t } = useTranslation();
   const a = ACCENTS[accent] || ACCENTS.cyan;
   const state = selected ? 'selected' : invalid ? 'invalid' : 'idle';
+  const resolvedTitle = titleKey ? t(titleKey) : title;
 
   return (
     <div
-      className={`animate-in fade-in zoom-in-95 relative ${minWidth} overflow-hidden rounded-xl border bg-white shadow-node duration-200 ease-out transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-node-hover dark:bg-zinc-900 ${
+      className={`animate-in fade-in zoom-in-95 relative ${minWidth} max-w-[220px] overflow-visible rounded-xl border bg-white shadow-node duration-200 ease-out transition-[box-shadow,transform] hover:-translate-y-0.5 hover:shadow-node-hover dark:bg-zinc-900 ${
         state === 'selected'
           ? 'border-indigo-400 shadow-node-selected'
           : state === 'invalid'
@@ -39,7 +42,7 @@ function NodeShell({ id, accent, icon, title, invalid, selected, minWidth = 'min
       <span className={`absolute inset-y-0 left-0 w-[3px] ${a.bar} ${state === 'selected' ? 'bg-indigo-500' : state === 'invalid' ? '!bg-red-500' : ''}`} aria-hidden="true" />
       <div className={`flex items-center gap-2 rounded-t-[11px] border-b border-slate-900/[0.06] bg-gradient-to-b ${a.header} to-white/60 py-2.5 pl-4 pr-3 dark:border-white/5 dark:to-transparent`}>
         <span className={`flex size-5 shrink-0 items-center justify-center rounded-md ${a.badge} text-white shadow-[0_1px_2px_rgba(15,23,42,0.25)]`}>{icon}</span>
-        <span className={`text-[11px] font-semibold uppercase tracking-wide ${a.title}`}>{title}</span>
+        <span className={`text-[11px] font-semibold uppercase tracking-wide ${a.title}`}>{resolvedTitle}</span>
         {id && (
           <span className="ml-auto max-w-20 truncate font-mono text-[9px] text-slate-400/90 dark:text-zinc-500" title={id}>
             {id}
@@ -52,13 +55,13 @@ function NodeShell({ id, accent, icon, title, invalid, selected, minWidth = 'min
       )}
       <Handle
         type="target"
-        position={Position.Top}
+        position={Position.Left}
         className={`!size-3 !border-2 !bg-white !shadow-[0_1px_2px_rgba(15,23,42,0.15)] !transition-transform hover:!scale-125 ${a.handle}`}
       />
       {!hideSource && (
         <Handle
           type="source"
-          position={Position.Bottom}
+          position={Position.Right}
           className={`!size-3 !border-2 !bg-white !shadow-[0_1px_2px_rgba(15,23,42,0.15)] !transition-transform hover:!scale-125 ${a.handle}`}
         />
       )}

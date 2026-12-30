@@ -2,7 +2,7 @@ import { queryParams, type RouteQueryOptions, type RouteDefinition } from './../
 import oauth from './oauth'
 /**
 * @see \App\Http\Controllers\Twilio\WebhookController::step
-* @see app/Http/Controllers/Twilio/WebhookController.php:90
+* @see app/Http/Controllers/Twilio/WebhookController.php:92
 * @route '/twilio/step'
 */
 export const step = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -17,7 +17,7 @@ step.definition = {
 
 /**
 * @see \App\Http\Controllers\Twilio\WebhookController::step
-* @see app/Http/Controllers/Twilio/WebhookController.php:90
+* @see app/Http/Controllers/Twilio/WebhookController.php:92
 * @route '/twilio/step'
 */
 step.url = (options?: RouteQueryOptions) => {
@@ -26,7 +26,7 @@ step.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Twilio\WebhookController::step
-* @see app/Http/Controllers/Twilio/WebhookController.php:90
+* @see app/Http/Controllers/Twilio/WebhookController.php:92
 * @route '/twilio/step'
 */
 step.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -36,7 +36,7 @@ step.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
 /**
 * @see \App\Http\Controllers\Twilio\WebhookController::consentCallback
-* @see app/Http/Controllers/Twilio/WebhookController.php:263
+* @see app/Http/Controllers/Twilio/WebhookController.php:276
 * @route '/twilio/consent-callback'
 */
 export const consentCallback = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -51,7 +51,7 @@ consentCallback.definition = {
 
 /**
 * @see \App\Http\Controllers\Twilio\WebhookController::consentCallback
-* @see app/Http/Controllers/Twilio/WebhookController.php:263
+* @see app/Http/Controllers/Twilio/WebhookController.php:276
 * @route '/twilio/consent-callback'
 */
 consentCallback.url = (options?: RouteQueryOptions) => {
@@ -60,7 +60,7 @@ consentCallback.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Twilio\WebhookController::consentCallback
-* @see app/Http/Controllers/Twilio/WebhookController.php:263
+* @see app/Http/Controllers/Twilio/WebhookController.php:276
 * @route '/twilio/consent-callback'
 */
 consentCallback.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({

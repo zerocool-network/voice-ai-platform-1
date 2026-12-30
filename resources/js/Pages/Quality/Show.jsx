@@ -64,7 +64,7 @@ function ScoreBar({ label, score, color }) {
 }
 
 export default function Show({ call, score, transcripts }) {
-    const { t } = useTranslation()
+    const { t, locale } = useTranslation()
 
     function qualityTier(total) {
         if (total >= 80) return t('ui.excellent')
@@ -132,7 +132,7 @@ export default function Show({ call, score, transcripts }) {
                                 <Text className="!text-slate-500">{t('ui.date')}</Text>
                                 <Text>
                                     {call.started_at
-                                        ? new Date(call.started_at).toLocaleDateString('en-US', {
+                                        ? new Date(call.started_at).toLocaleDateString(locale || undefined, {
                                             month: 'long', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit',
                                         })
                                         : t('ui.na')}
@@ -213,7 +213,7 @@ export default function Show({ call, score, transcripts }) {
                                                     {entry.role}
                                                 </Badge>
                                                 <span className="text-[10px] text-slate-400">
-                                                    {new Date(entry.created_at).toLocaleTimeString('en-US', {
+                                                    {new Date(entry.created_at).toLocaleTimeString(locale || undefined, {
                                                         hour: '2-digit', minute: '2-digit', second: '2-digit',
                                                     })}
                                                 </span>

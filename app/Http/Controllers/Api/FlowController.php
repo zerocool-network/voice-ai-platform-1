@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Application\Flow\Services\FlowGraphErrorMessages;
 use App\Application\Flow\Services\FlowSpeechLocale;
 use App\Domain\Flow\Entities\Flow;
 use App\Domain\Flow\Repositories\FlowRepositoryInterface;
+use App\Domain\Flow\Services\FlowGraphValidator;
 use App\Domain\Flow\ValueObjects\FlowConfig;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\FlowResource;
@@ -12,11 +14,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 class FlowController extends Controller
 {
     public function __construct(
         private readonly FlowRepositoryInterface $flowRepository,
+        private readonly FlowGraphValidator $flowGraphValidator,
+        private readonly FlowGraphErrorMessages $flowGraphErrorMessages,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -38,6 +43,11 @@ class FlowController extends Controller
             'config.start_step' => 'required|string',
             'config.steps' => 'required|array',
         ]);
+
+        $graphError = $this->graphValidationError($data['config']);
+        if ($graphError !== null) {
+            return $graphError;
+        }
 
         $flow = new Flow(
             id: (string) Str::uuid(),
@@ -84,6 +94,13 @@ class FlowController extends Controller
             'is_active' => 'sometimes|boolean',
         ]);
 
+        if (isset($data['config'])) {
+            $graphError = $this->graphValidationError($data['config']);
+            if ($graphError !== null) {
+                return $graphError;
+            }
+        }
+
         $updated = new Flow(
             id: $flow->getId(),
             tenantId: $flow->getTenantId(),
@@ -101,5 +118,32 @@ class FlowController extends Controller
         $this->flowRepository->save($updated);
 
         return response()->json(new FlowResource($updated));
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    private function graphValidationError(array $config): ?JsonResponse
+    {
+        try {
+            $flowConfig = FlowConfig::fromArray($config);
+        } catch (InvalidArgumentException $exception) {
+            $message = $this->flowGraphErrorMessages->fromConfigException($exception);
+
+            return response()->json([
+                'message' => $message,
+                'errors' => ['config' => [$message]],
+            ], 422);
+        }
+
+        $errors = $this->flowGraphErrorMessages->translate($this->flowGraphValidator->validate($flowConfig));
+        if ($errors === []) {
+            return null;
+        }
+
+        return response()->json([
+            'message' => $errors[0]['message'],
+            'errors' => ['config' => array_column($errors, 'message')],
+        ], 422);
     }
 }

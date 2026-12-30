@@ -70,7 +70,7 @@ trait SharedFlowLogic
                 $var = (string) $this->getVariable($parts[1], '');
                 $val = trim($parts[2], '"\' ‘');
 
-                return $var !== '' && str_contains($var, $val);
+                return $var !== '' && mb_stripos($var, $val) !== false;
             }
 
             if ($expr === 'true') {

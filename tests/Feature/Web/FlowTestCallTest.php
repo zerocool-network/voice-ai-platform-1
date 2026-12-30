@@ -40,7 +40,7 @@ class FlowTestCallTest extends TestCase
 
         $response->assertStatus(422);
         $response->assertJson([
-            'error' => 'No phone number configured for this flow or tenant. Assign one in Flow settings or Tenant Twilio settings.',
+            'error' => trans('ui.flash_no_phone_configured'),
         ]);
     }
 
@@ -63,6 +63,39 @@ class FlowTestCallTest extends TestCase
 
         $response->assertOk();
         $response->assertJson(['status' => 'call_initiated']);
+    }
+
+    public function test_invalid_graph_returns_422_and_does_not_call_twilio(): void
+    {
+        $flow = FlowModelFactory::new()->withPhone('+15552220002')->create([
+            'tenant_id' => $this->user->tenant_id,
+            'config' => [
+                'start_step' => 's1',
+                'steps' => [
+                    's1' => ['id' => 's1', 'type' => 'say', 'config' => ['text' => 'Hi'], 'next' => 'missing'],
+                    'hangup' => ['id' => 'hangup', 'type' => 'hangup', 'config' => []],
+                ],
+            ],
+        ]);
+
+        $calls = new class
+        {
+            public function create(string $toNumber, string $fromNumber, array $options = []): object
+            {
+                Assert::fail('Twilio must not be called when the flow graph is invalid.');
+            }
+        };
+
+        $this->app->instance(Client::class, new class($calls)
+        {
+            public function __construct(public object $calls) {}
+        });
+
+        $response = $this->actingAs($this->user)->postJson("/flows/{$flow->id}/test", [
+            'phone_number' => '+15559876543',
+        ]);
+
+        $response->assertStatus(422);
     }
 
     public function test_prefers_flow_phone_number_over_tenant(): void

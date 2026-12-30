@@ -15,6 +15,13 @@ import { useTranslation } from '@/hooks/useTranslation'
 
 const statusColors = { success: 'emerald', failed: 'red', pending: 'amber', dead: 'zinc' }
 
+function deliveryStatusLabel(status, t) {
+    const key = `ui.${status}`
+    const translated = t(key)
+
+    return translated === key ? status : translated
+}
+
 export default function Index({ deliveries, stats, successRate, filters = {}, destinations }) {
     const { t, locale } = useTranslation()
     const [detail, setDetail] = useState(null)
@@ -76,7 +83,7 @@ export default function Index({ deliveries, stats, successRate, filters = {}, de
         {
             id: 'status',
             header: t('ui.status_label'),
-            cell: (d) => <Badge color={statusColors[d.status] || 'zinc'}>{d.status}</Badge>,
+            cell: (d) => <Badge color={statusColors[d.status] || 'zinc'}>{deliveryStatusLabel(d.status, t)}</Badge>,
         },
         {
             id: 'response',
@@ -149,7 +156,7 @@ export default function Index({ deliveries, stats, successRate, filters = {}, de
                     )}
                 />
 
-                <div className="grid grid-cols-5 gap-4" data-testid="kpi-row">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="kpi-row">
                     <MetricCard
                         label={t('ui.total')}
                         value={stats?.total ?? 0}
@@ -227,6 +234,7 @@ export default function Index({ deliveries, stats, successRate, filters = {}, de
                                         <option value="success">{t('ui.success')}</option>
                                         <option value="failed">{t('ui.failed')}</option>
                                         <option value="pending">{t('ui.pending')}</option>
+                                        <option value="dead">{t('ui.dead')}</option>
                                     </Select>
                                 </div>
                                 <div className="w-40">

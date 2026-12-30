@@ -216,7 +216,7 @@ class ElevenLabsAgentApiService
         }
     }
 
-    /** @return array{signed_url: string} */
+    /** @return array{signed_url?: string} */
     public function getSignedUrl(string $agentId): array
     {
         $response = Http::withHeaders([
@@ -232,7 +232,10 @@ class ElevenLabsAgentApiService
         return $response->json();
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
     public function listKnowledgeBase(array $params = []): array
     {
         $response = Http::withHeaders([

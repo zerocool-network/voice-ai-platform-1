@@ -20,7 +20,7 @@ const typeIcons = {
 }
 
 export default function Index({ notifications, types, filters = {} }) {
-    const { t } = useTranslation()
+    const { t, locale } = useTranslation()
     const [dismissed, setDismissed] = useState(new Set())
     const [activeFilter, setActiveFilter] = useState(filters.type ?? '')
 
@@ -167,7 +167,7 @@ export default function Index({ notifications, types, filters = {} }) {
                                                             <Text className="mt-0.5 text-xs">{n.body}</Text>
                                                         )}
                                                         <Text className="mt-1 text-xs">
-                                                            {new Date(n.created_at).toLocaleString()}
+                                                            {new Date(n.created_at).toLocaleString(locale || undefined)}
                                                         </Text>
                                                     </div>
                                                     <div className="flex items-center gap-2">

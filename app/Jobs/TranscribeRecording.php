@@ -126,9 +126,9 @@ class TranscribeRecording implements ShouldQueue
 
         $response = match (true) {
             $this->hasOAuthCredentials($oauth) => $this->downloadWithOAuth($oauth),
-            ! empty($settings['twilio_account_sid']) && ! empty($settings['twilio_auth_token']) => Http::withBasicAuth(
+            ! empty($settings['twilio_account_sid']) && $tenant->twilio_auth_token !== null => Http::withBasicAuth(
                 $settings['twilio_account_sid'],
-                $settings['twilio_auth_token']
+                $tenant->twilio_auth_token
             )->get($this->call->recording_url),
             default => null,
         };

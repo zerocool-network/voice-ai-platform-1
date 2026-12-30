@@ -63,7 +63,7 @@ class ScheduledCallController extends Controller
             ->log("Scheduled call to {$validated['phone_number']} at {$validated['scheduled_at']}");
 
         return redirect()->route('calls.scheduled')
-            ->with('success', 'Call scheduled successfully.');
+            ->with('success', __('ui.flash_call_scheduled'));
     }
 
     public function cancel(ScheduledCallModel $scheduled_call): RedirectResponse
@@ -78,7 +78,7 @@ class ScheduledCallController extends Controller
             ->log("Cancelled scheduled call to {$scheduled_call->phone_number}");
 
         return redirect()->route('calls.scheduled')
-            ->with('success', 'Call cancelled.');
+            ->with('success', __('ui.flash_call_cancelled'));
     }
 
     public function destroy(ScheduledCallModel $scheduled_call): RedirectResponse
@@ -89,6 +89,6 @@ class ScheduledCallController extends Controller
         $scheduled_call->delete();
 
         return redirect()->route('calls.scheduled')
-            ->with('success', 'Scheduled call deleted.');
+            ->with('success', __('ui.flash_scheduled_deleted'));
     }
 }

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Web\FlowTestController::simulate
-* @see app/Http/Controllers/Web/FlowTestController.php:14
+* @see app/Http/Controllers/Web/FlowTestController.php:22
 * @route '/flows/{flow}/simulate'
 */
 export const simulate = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -10,13 +10,13 @@ export const simulate = (args: { flow: string | number } | [flow: string | numbe
 })
 
 simulate.definition = {
-    methods: ["get","head"],
+    methods: ["get","post","head"],
     url: '/flows/{flow}/simulate',
-} satisfies RouteDefinition<["get","head"]>
+} satisfies RouteDefinition<["get","post","head"]>
 
 /**
 * @see \App\Http\Controllers\Web\FlowTestController::simulate
-* @see app/Http/Controllers/Web/FlowTestController.php:14
+* @see app/Http/Controllers/Web/FlowTestController.php:22
 * @route '/flows/{flow}/simulate'
 */
 simulate.url = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -43,7 +43,7 @@ simulate.url = (args: { flow: string | number } | [flow: string | number ] | str
 
 /**
 * @see \App\Http\Controllers\Web\FlowTestController::simulate
-* @see app/Http/Controllers/Web/FlowTestController.php:14
+* @see app/Http/Controllers/Web/FlowTestController.php:22
 * @route '/flows/{flow}/simulate'
 */
 simulate.get = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -53,7 +53,17 @@ simulate.get = (args: { flow: string | number } | [flow: string | number ] | str
 
 /**
 * @see \App\Http\Controllers\Web\FlowTestController::simulate
-* @see app/Http/Controllers/Web/FlowTestController.php:14
+* @see app/Http/Controllers/Web/FlowTestController.php:22
+* @route '/flows/{flow}/simulate'
+*/
+simulate.post = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: simulate.url(args, options),
+    method: 'post',
+})
+
+/**
+* @see \App\Http\Controllers\Web\FlowTestController::simulate
+* @see app/Http/Controllers/Web/FlowTestController.php:22
 * @route '/flows/{flow}/simulate'
 */
 simulate.head = (args: { flow: string | number } | [flow: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({

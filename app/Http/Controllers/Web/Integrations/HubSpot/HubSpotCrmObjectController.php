@@ -149,15 +149,15 @@ class HubSpotCrmObjectController extends Controller
         $result = $this->crm->create($tenant, $type, $request->validated('properties'));
 
         if (! $result['ok']) {
-            return back()->with('error', $result['error'] ?? 'Create failed.');
+            return back()->with('error', $result['error'] ?? __('ui.flash_create_record_failed'));
         }
 
         $id = is_array($result['data']) ? ($result['data']['id'] ?? null) : null;
 
         return $id
             ? redirect()->route('settings.integrations.hubspot.objects.show', [$type->value, $id])
-                ->with('success', 'Record created.')
-            : back()->with('success', 'Record created.');
+                ->with('success', __('ui.flash_record_created'))
+            : back()->with('success', __('ui.flash_record_created'));
     }
 
     public function update(UpdateHubSpotObjectRequest $request, string $objectType, string $id): RedirectResponse
@@ -175,8 +175,8 @@ class HubSpotCrmObjectController extends Controller
         $result = $this->crm->update($tenant, $type, $id, $request->validated('properties'));
 
         return $result['ok']
-            ? back()->with('success', 'Record updated.')
-            : back()->with('error', $result['error'] ?? 'Update failed.');
+            ? back()->with('success', __('ui.flash_record_updated'))
+            : back()->with('error', $result['error'] ?? __('ui.flash_update_record_failed'));
     }
 
     public function destroy(Request $request, string $objectType, string $id): RedirectResponse
@@ -195,8 +195,8 @@ class HubSpotCrmObjectController extends Controller
 
         return $result['ok']
             ? redirect()->route('settings.integrations.hubspot.objects.index', $type->value)
-                ->with('success', 'Record archived.')
-            : back()->with('error', $result['error'] ?? 'Archive failed.');
+                ->with('success', __('ui.flash_record_archived'))
+            : back()->with('error', $result['error'] ?? __('ui.flash_archive_failed'));
     }
 
     public function batch(BatchHubSpotObjectRequest $request, string $objectType): RedirectResponse
@@ -221,8 +221,8 @@ class HubSpotCrmObjectController extends Controller
             ));
 
         return $result['ok']
-            ? back()->with('success', 'Batch action completed.')
-            : back()->with('error', $result['error'] ?? 'Batch action failed.');
+            ? back()->with('success', __('ui.flash_batch_completed'))
+            : back()->with('error', $result['error'] ?? __('ui.flash_batch_failed'));
     }
 
     public function associate(Request $request, string $objectType, string $id): RedirectResponse
@@ -253,8 +253,8 @@ class HubSpotCrmObjectController extends Controller
         );
 
         return $result['ok']
-            ? back()->with('success', 'Association created.')
-            : back()->with('error', $result['error'] ?? 'Association failed.');
+            ? back()->with('success', __('ui.flash_association_created'))
+            : back()->with('error', $result['error'] ?? __('ui.flash_association_failed'));
     }
 
     public function dissociate(Request $request, string $objectType, string $id): RedirectResponse
@@ -283,8 +283,8 @@ class HubSpotCrmObjectController extends Controller
         );
 
         return $result['ok']
-            ? back()->with('success', 'Association removed.')
-            : back()->with('error', $result['error'] ?? 'Dissociate failed.');
+            ? back()->with('success', __('ui.flash_association_removed'))
+            : back()->with('error', $result['error'] ?? __('ui.flash_dissociate_failed'));
     }
 
     private function redirectLegacyUsersObject(string $objectType): ?RedirectResponse
@@ -310,7 +310,7 @@ class HubSpotCrmObjectController extends Controller
      */
     private function enrichScopeMeta(TenantModel $tenant, HubSpotObjectType $type, array $apiMeta): array
     {
-        if (! ($apiMeta['missing_scope'] ?? false)) {
+        if (! $apiMeta['missing_scope']) {
             return $apiMeta;
         }
 

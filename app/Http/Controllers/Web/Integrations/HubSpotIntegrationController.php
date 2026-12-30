@@ -33,7 +33,7 @@ class HubSpotIntegrationController extends Controller
 
         if (! filled(config('hubspot.client_id')) || ! filled(config('hubspot.client_secret'))) {
             return redirect()->route('settings.integrations.hubspot')
-                ->with('error', 'HubSpot app credentials are not configured on this platform. Ask an operator to set HUBSPOT_CLIENT_ID and HUBSPOT_CLIENT_SECRET.');
+                ->with('error', __('ui.flash_hubspot_credentials_missing'));
         }
 
         $tenant = TenantModel::findOrFail($request->user()->tenant_id);
@@ -58,19 +58,19 @@ class HubSpotIntegrationController extends Controller
             $state = json_decode(Crypt::decryptString($request->input('state')), true);
         } catch (\Throwable) {
             return redirect()->route('settings.integrations.hubspot')
-                ->with('error', 'Authorization expired. Please try again.');
+                ->with('error', __('ui.flash_auth_expired'));
         }
 
         if (($state['tenant_id'] ?? null) !== $request->user()->tenant_id
             || ($state['user_id'] ?? null) !== $request->user()->id) {
             return redirect()->route('settings.integrations.hubspot')
-                ->with('error', 'Invalid authorization request.');
+                ->with('error', __('ui.flash_invalid_auth'));
         }
 
         $createdAt = (int) ($state['created_at'] ?? 0);
         if ($createdAt < now()->subMinutes(10)->timestamp) {
             return redirect()->route('settings.integrations.hubspot')
-                ->with('error', 'Authorization expired. Please try again.');
+                ->with('error', __('ui.flash_auth_expired'));
         }
 
         if (! $request->user()->isOwner() && ! $request->user()->isAdmin()) {
@@ -82,7 +82,7 @@ class HubSpotIntegrationController extends Controller
 
         if (! $result['ok']) {
             return redirect()->route('settings.integrations.hubspot')
-                ->with('error', $result['error'] ?? 'HubSpot authorization failed.');
+                ->with('error', $result['error'] ?? __('ui.flash_hubspot_auth_failed'));
         }
 
         activity()
@@ -91,7 +91,7 @@ class HubSpotIntegrationController extends Controller
             ->log('HubSpot integration connected');
 
         return redirect()->route('settings.integrations.hubspot')
-            ->with('success', 'HubSpot connected successfully.');
+            ->with('success', __('ui.flash_hubspot_connected'));
     }
 
     public function disconnect(Request $request): RedirectResponse
@@ -109,7 +109,7 @@ class HubSpotIntegrationController extends Controller
             ->log('HubSpot integration disconnected');
 
         return redirect()->route('settings.integrations.hubspot')
-            ->with('success', 'HubSpot disconnected.');
+            ->with('success', __('ui.flash_hubspot_disconnected'));
     }
 
     public function updateSync(Request $request): RedirectResponse
@@ -130,6 +130,6 @@ class HubSpotIntegrationController extends Controller
         ]);
 
         return redirect()->route('settings.integrations.hubspot')
-            ->with('success', 'Sync settings saved.');
+            ->with('success', __('ui.flash_sync_settings_saved'));
     }
 }

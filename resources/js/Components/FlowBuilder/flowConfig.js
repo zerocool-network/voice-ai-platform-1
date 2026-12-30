@@ -1,10 +1,11 @@
 import { computeAutoLayout } from './layoutFlow'
 
-const NODE_TYPES = ['say', 'ask', 'llm', 'condition', 'goto', 'transfer', 'webhook', 'mcp_tool', 'n8n_trigger', 'hubspot', 'knowledge', 'hangup', 'voice_agent', 'analyze', 'memory'];
+const NODE_TYPES = ['say', 'ask', 'gather', 'llm', 'condition', 'goto', 'transfer', 'webhook', 'mcp_tool', 'n8n_trigger', 'hubspot', 'knowledge', 'hangup', 'voice_agent', 'analyze', 'memory'];
 
 const NODE_DEFAULTS = {
   say: { type: 'say', config: { text: '' }, next: null },
   ask: { type: 'ask', config: { prompt: '', inputType: 'speech', variable: 'input', timeoutSec: 10 }, next: null },
+  gather: { type: 'gather', config: { prompt: '', num_digits: 1, timeoutSec: 10, options: {} }, next: null },
   llm: { type: 'llm', config: { systemPrompt: '', userPromptTemplate: '', model: 'gpt-4o' }, next: null },
   condition: { type: 'condition', config: { branches: [{ label: 'Yes', expression: '', next: null }], elseNext: null } },
   goto: { type: 'goto', config: { target: '' } },
@@ -15,7 +16,7 @@ const NODE_DEFAULTS = {
   hubspot: { type: 'hubspot', config: { action: 'sync_call' }, next: null },
   knowledge: { type: 'knowledge', config: { query: '', topK: 5, retrievalType: 'semantic', resourceType: '', systemPrompt: '' }, next: null },
   hangup: { type: 'hangup', config: {} },
-  voice_agent: { type: 'voice_agent', config: { welcome_greeting: 'Hello! How can I help you today?', system_prompt: 'You are a helpful voice assistant.', voice: '21m00Tcm4TlvDq8ikWAM', tts_provider: 'ElevenLabs', intelligence_service: '' }, next: null },
+  voice_agent: { type: 'voice_agent', config: { agent_id: '', welcome_greeting: '', system_prompt: '', voice: '', tts_provider: 'ElevenLabs', intelligence_service: '' }, next: null },
   analyze: { type: 'analyze', config: { language_operator: '', redaction_rules: 'none', conversation_profile: '' }, next: null },
   memory: { type: 'memory', config: { from_number: '' }, next: null },
 };
@@ -57,12 +58,13 @@ function buildEdges(steps) {
     if (step.type === 'condition') {
       const cond = step.config;
       if (cond.branches) {
-        cond.branches.forEach((b) => {
+        cond.branches.forEach((b, index) => {
           if (b.next) {
             edges.push({
               id: `${id}->${b.next}--${b.label}`,
               source: id,
               target: b.next,
+              sourceHandle: `branch-${index}`,
               type: 'condition-edge',
               label: b.label,
               data: { branchLabel: b.label },
@@ -75,11 +77,21 @@ function buildEdges(steps) {
           id: `${id}->else--${cond.elseNext}`,
           source: id,
           target: cond.elseNext,
+          sourceHandle: 'else',
           type: 'condition-edge',
           label: 'No',
           data: { branchLabel: 'else' },
         });
       }
+    }
+
+    if (step.type === 'goto' && step.config?.target) {
+      edges.push({
+        id: `${id}->${step.config.target}--goto`,
+        source: id,
+        target: step.config.target,
+        type: 'smoothstep',
+      });
     }
 
     if ((step.type === 'gather' || step.type === 'ask') && step.config?.options) {
@@ -152,24 +164,34 @@ function reactFlowToConfig(nodes, edges, startNodeId) {
     if (sourceStep.type === 'condition') {
       const condConfig = sourceStep.config;
       const branchLabel = edge.data?.branchLabel;
+      const handle = edge.sourceHandle;
 
-      if (branchLabel === 'else') {
+      if (handle === 'else' || branchLabel === 'else') {
         condConfig.elseNext = edge.target;
+      } else if (typeof handle === 'string' && handle.startsWith('branch-')) {
+        const index = Number.parseInt(handle.slice('branch-'.length), 10);
+        if (Number.isInteger(index) && condConfig.branches?.[index]) {
+          condConfig.branches[index].next = edge.target;
+        }
       } else if (branchLabel) {
         const branch = condConfig.branches?.find((b) => b.label === branchLabel);
         if (branch) branch.next = edge.target;
       }
+    } else if (sourceStep.type === 'goto') {
+      sourceStep.config.target = edge.target;
     } else if (edge.data?.branchLabel?.startsWith('digit:')) {
-      // Digit-routing edges are derived from config.options (the source of
-      // truth edited in the properties panel) — they must not overwrite the
-      // fallback `next` step for no-input/invalid-input.
+      const digit = edge.data.branchLabel.slice('digit:'.length);
+      if (!sourceStep.config.options || typeof sourceStep.config.options !== 'object') {
+        sourceStep.config.options = {};
+      }
+      sourceStep.config.options[digit] = edge.target;
     } else {
       sourceStep.next = edge.target;
     }
   });
 
   return {
-    start_step: startNodeId || (nodes.length > 0 ? nodes[0].id : ''),
+    start_step: startNodeId || '',
     steps,
   };
 }

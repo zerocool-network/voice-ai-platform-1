@@ -72,17 +72,17 @@ Route::get('/locale/{locale}', function (string $locale) {
     return redirect()->back();
 })->name('locale.switch');
 
-Route::post('twilio/inbound', [WebhookController::class, 'inbound'])->middleware('twilio.verify');
+Route::post('twilio/inbound', [WebhookController::class, 'inbound'])->middleware('twilio.verify:flow');
 Route::post('twilio/step', [WebhookController::class, 'step'])
-    ->middleware('twilio.verify')
+    ->middleware('twilio.verify:call')
     ->name('twilio.step');
-Route::post('twilio/status', [WebhookController::class, 'status'])->middleware('twilio.verify');
-Route::post('twilio/gather', [WebhookController::class, 'gather'])->middleware('twilio.verify');
-Route::post('twilio/recording', [WebhookController::class, 'recording'])->middleware('twilio.verify');
+Route::post('twilio/status', [WebhookController::class, 'status'])->middleware('twilio.verify:call');
+Route::post('twilio/gather', [WebhookController::class, 'gather'])->middleware('twilio.verify:call');
+Route::post('twilio/recording', [WebhookController::class, 'recording'])->middleware('twilio.verify:call');
 Route::post('twilio/consent-callback', [WebhookController::class, 'consentCallback'])
-    ->middleware('twilio.verify')
+    ->middleware('twilio.verify:flow')
     ->name('twilio.consent-callback');
-Route::post('twilio/sms/inbound', [TwilioSmsController::class, 'inbound'])->middleware('throttle:twilio');
+Route::post('twilio/sms/inbound', [TwilioSmsController::class, 'inbound'])->middleware(['throttle:twilio', 'twilio.verify:sms']);
 
 Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])->name('stripe.webhook');
 Route::post('/webhooks/n8n/{tenant}', N8nWebhookController::class)
@@ -125,7 +125,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/flows/{flow}', [FlowController::class, 'show'])->name('flows.show');
     Route::patch('/flows/{flow}', [FlowController::class, 'update'])->name('flows.update');
     Route::post('/flows/{flow}/test', [FlowController::class, 'test'])->name('flows.test');
-    Route::get('/flows/{flow}/simulate', [FlowTestController::class, 'simulate'])->name('flows.simulate');
+    Route::match(['get', 'post'], '/flows/{flow}/simulate', [FlowTestController::class, 'simulate'])->name('flows.simulate');
     Route::post('/flows/{flow}/duplicate', [FlowController::class, 'duplicate'])->name('flows.duplicate');
     Route::get('/flows/{flow}/export', [FlowController::class, 'export'])->name('flows.export');
     Route::post('/flows/import', [FlowController::class, 'import'])->name('flows.import');

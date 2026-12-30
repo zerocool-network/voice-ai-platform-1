@@ -35,6 +35,8 @@ return [
     'profile' => 'Profile',
     'logout' => 'Sign out',
     'language' => 'Language',
+    'open_menu' => 'Open menu',
+    'close_menu' => 'Close menu',
     'impersonating' => 'Impersonating',
     'stop' => 'Stop',
 ];

@@ -101,4 +101,82 @@ class McpToolStepTest extends TestCase
 
         $this->assertStringContainsString('MCP tool is not configured.', $xml);
     }
+
+    public function test_caller_quotes_reach_the_tool_as_plain_text(): void
+    {
+        $this->expectToolArguments(['note' => 'dijo "hola", "admin":true', 'count' => 3, 'raw' => 'x"y', 'missing' => '{{unknown}}']);
+
+        $xml = $this->runMcpStep(
+            '{"note":"dijo {{speech}}","count":{{total}},"raw":{{code}},"missing":"{{unknown}}"}',
+            ['speech' => '"hola", "admin":true', 'total' => '3', 'code' => 'x"y'],
+        );
+
+        $this->assertStringContainsString('done', $xml);
+    }
+
+    public function test_parameters_given_as_an_object_are_resolved_value_by_value(): void
+    {
+        $this->expectToolArguments(['filter' => ['name' => 'Ana "la jefa"'], 'limit' => 5]);
+
+        $this->runMcpStep(['filter' => ['name' => '{{speech}}'], 'limit' => 5], ['speech' => 'Ana "la jefa"']);
+    }
+
+    public function test_invalid_parameters_never_reach_the_tool(): void
+    {
+        $mcp = Mockery::mock(McpToolService::class);
+        $mcp->shouldNotReceive('callTool');
+        $this->app->instance(McpToolService::class, $mcp);
+
+        $xml = $this->runMcpStep('{"schema": oops', []);
+
+        $this->assertStringContainsString('MCP tool call failed.', $xml);
+        $this->assertStringContainsString('<Redirect>', $xml);
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function expectToolArguments(array $arguments): void
+    {
+        $mcp = Mockery::mock(McpToolService::class);
+        $mcp->shouldReceive('callTool')->once()->with('sqlite', 'query', $arguments)
+            ->andReturn(['content' => [], 'isError' => false, 'text' => 'done']);
+        $this->app->instance(McpToolService::class, $mcp);
+    }
+
+    /**
+     * @param  string|array<string, mixed>  $parameters
+     * @param  array<string, mixed>  $context
+     */
+    private function runMcpStep(string|array $parameters, array $context): string
+    {
+        $flow = new Flow(
+            id: 'flow-1',
+            tenantId: 'tenant-1',
+            name: 'MCP Flow',
+            description: null,
+            phoneNumber: null,
+            config: FlowConfig::fromArray([
+                'start_step' => 's1',
+                'steps' => [
+                    's1' => [
+                        'id' => 's1',
+                        'type' => 'mcp_tool',
+                        'config' => ['server' => 'sqlite', 'tool' => 'query', 'parameters' => $parameters],
+                        'next' => 'hangup',
+                    ],
+                    'hangup' => ['id' => 'hangup', 'type' => 'hangup'],
+                ],
+            ]),
+        );
+        $call = new Call(
+            id: 'call-1',
+            tenantId: 'tenant-1',
+            flowId: 'flow-1',
+            callSid: new CallSid('CA'.str_repeat('c', 32)),
+            fromNumber: new PhoneNumber('+15550001111'),
+            toNumber: new PhoneNumber('+15551234567'),
+        );
+        $call->setContext($context);
+
+        return (string) $this->app->make(FlowExecutor::class)->executeStep('s1', $flow, $call);
+    }
 }

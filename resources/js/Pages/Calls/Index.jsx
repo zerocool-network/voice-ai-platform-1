@@ -151,7 +151,7 @@ export default function CallsIndex({ calls: callsData, filters }) {
                     emptyDescription={t('ui.adjust_filters')}
                     toolbar={(
                         <>
-                            <div className="relative min-w-[200px] flex-1">
+                            <div className="relative min-w-0 w-full flex-1 sm:min-w-[200px]">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
                                 <Input
                                     className="pl-9"
@@ -161,7 +161,7 @@ export default function CallsIndex({ calls: callsData, filters }) {
                                     onKeyDown={(e) => e.key === 'Enter' && applyFilter()}
                                 />
                             </div>
-                            <div className="w-44">
+                            <div className="w-full sm:w-44">
                                 <Select value={filters.status ?? ''} onChange={(e) => setStatus(e.target.value)}>
                                     {statuses.map((s) => (
                                         <option key={s || 'all'} value={s}>

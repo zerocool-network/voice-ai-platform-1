@@ -27,10 +27,6 @@ class HubSpotWebhookController extends Controller
         }
 
         $events = $request->all();
-        if (! is_array($events)) {
-            return response()->json(['message' => 'Invalid payload'], 422);
-        }
-
         $portalId = (string) data_get($events, '0.portalId', $request->input('portalId'));
         if ($portalId === '') {
             return response()->json(['message' => 'portalId required'], 422);

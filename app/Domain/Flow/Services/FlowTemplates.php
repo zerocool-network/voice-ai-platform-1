@@ -9,7 +9,7 @@ class FlowTemplates
     /** @return array<int, array{id: string, name: string, description: string, icon: string, config: array{start_step: string, steps: array<string, array<string, mixed>>}}> */
     public static function all(): array
     {
-        return Cache::rememberForever('flow_templates', fn () => [
+        return Cache::rememberForever('flow_templates.v2', fn () => [
             self::customerSupport(),
             self::appointmentReminder(),
             self::survey(),
@@ -126,9 +126,17 @@ class FlowTemplates
             'config' => [
                 'start_step' => 'welcome',
                 'steps' => [
-                    'welcome' => ['id' => 'welcome', 'type' => 'say', 'config' => ['text' => 'Hello, I am your AI assistant. How can I help you today?'], 'next' => 'ai_loop'],
+                    'welcome' => ['id' => 'welcome', 'type' => 'say', 'config' => ['text' => 'Hello, I am your AI assistant. How can I help you today? Say goodbye when you are done.'], 'next' => 'ai_loop'],
                     'ai_loop' => ['id' => 'ai_loop', 'type' => 'llm', 'config' => ['systemPrompt' => 'You are a helpful AI voice assistant. Be concise and friendly. If the caller mentions specific topics, ask clarifying questions.', 'userPromptTemplate' => '', 'model' => 'gpt-4o'], 'next' => 'gather_input'],
-                    'gather_input' => ['id' => 'gather_input', 'type' => 'ask', 'config' => ['prompt' => '', 'inputType' => 'speech', 'variable' => 'user_input', 'timeoutSec' => 10], 'next' => 'ai_loop'],
+                    'gather_input' => ['id' => 'gather_input', 'type' => 'ask', 'config' => ['prompt' => '', 'inputType' => 'speech', 'variable' => 'user_input', 'timeoutSec' => 10], 'next' => 'continue_check'],
+                    'continue_check' => ['id' => 'continue_check', 'type' => 'condition', 'config' => ['branches' => [
+                        ['label' => 'Goodbye', 'expression' => '{{user_input contains goodbye}}', 'next' => 'goodbye'],
+                        ['label' => 'Bye', 'expression' => '{{user_input contains bye}}', 'next' => 'goodbye'],
+                        ['label' => 'Adios', 'expression' => '{{user_input contains adios}}', 'next' => 'goodbye'],
+                        ['label' => 'Adiós', 'expression' => '{{user_input contains adiós}}', 'next' => 'goodbye'],
+                    ], 'elseNext' => 'ai_loop'], 'next' => null],
+                    'goodbye' => ['id' => 'goodbye', 'type' => 'say', 'config' => ['text' => 'Thank you for calling. Goodbye!'], 'next' => 'hangup_step'],
+                    'hangup_step' => ['id' => 'hangup_step', 'type' => 'hangup', 'config' => []],
                 ],
             ],
         ];

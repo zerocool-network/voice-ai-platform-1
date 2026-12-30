@@ -78,9 +78,10 @@ function computeAutoLayout(steps, startStepId) {
     const id = queue.shift()
     const layer = layerOf[id]
     children[id].forEach((t) => {
-      const nextLayer = layer + 1
-      if (layerOf[t] === undefined || nextLayer > layerOf[t]) {
-        layerOf[t] = nextLayer
+      // First visit wins. A back-edge in a loop must not push an earlier
+      // step into a later layer, or the graph walks off the canvas.
+      if (layerOf[t] === undefined) {
+        layerOf[t] = layer + 1
       }
       if (!visited.has(t)) {
         visited.add(t)

@@ -31,7 +31,7 @@ class AcceptInviteController extends Controller
                 ->log("{$user->email} aceptó la invitación");
 
             return redirect()->route('dashboard')
-                ->with('success', 'You joined the team!');
+                ->with('success', __('ui.flash_joined_team'));
         }
 
         $existing = User::where('email', $invitation->email)->first();
@@ -50,7 +50,7 @@ class AcceptInviteController extends Controller
                 ->log("{$existing->email} aceptó la invitación");
 
             return redirect()->route('dashboard')
-                ->with('success', 'You joined the team!');
+                ->with('success', __('ui.flash_joined_team'));
         }
 
         return redirect()->route('register', ['email' => $invitation->email, 'token' => $token]);

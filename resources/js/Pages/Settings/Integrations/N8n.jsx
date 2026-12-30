@@ -107,8 +107,8 @@ export default function N8n({ integration, templates, console: consoleData, inbo
                             <Field>
                                 <Label>{t('integrations.n8n_mode')}</Label>
                                 <Select value={data.mode} onChange={(e) => setData('mode', e.target.value)}>
-                                    <option value="cloud">Cloud</option>
-                                    <option value="self_hosted">Self-hosted</option>
+                                    <option value="cloud">{t('ui.n8n_mode_cloud')}</option>
+                                    <option value="self_hosted">{t('ui.n8n_mode_self_hosted')}</option>
                                 </Select>
                             </Field>
                             <Field>

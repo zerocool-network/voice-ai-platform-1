@@ -53,16 +53,17 @@ export default function Index({ flows }) {
             {
                 id: 'name',
                 header: t('ui.flows_table_name'),
+                meta: { wrap: true },
                 cell: (flow) => (
                     <div>
                         <Link
                             href={show({flow: flow.id}).url}
-                            className="font-medium text-slate-950 transition-colors hover:text-cyan-700"
+                            className="break-words font-medium text-slate-950 transition-colors hover:text-cyan-700"
                         >
                             {flow.name}
                         </Link>
                         {flow.description && (
-                            <div className="mt-0.5 max-w-md truncate text-sm text-slate-500">{flow.description}</div>
+                            <div className="mt-0.5 hidden break-words text-sm text-slate-500 sm:block">{flow.description}</div>
                         )}
                     </div>
                 ),

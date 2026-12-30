@@ -90,7 +90,7 @@ class AnalyticsExportService
 
         $byStatus = $calls->groupBy('status')->map->count()->all();
         $byDay = $calls
-            ->groupBy(fn (CallModel $c) => optional($c->started_at)?->toDateString() ?? 'unknown')
+            ->groupBy(fn (CallModel $c) => $c->started_at?->toDateString() ?? 'unknown')
             ->map->count()
             ->all();
 

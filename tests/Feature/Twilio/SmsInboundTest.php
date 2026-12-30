@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Twilio;
 
+use App\Http\Middleware\ValidateTwilioRequest;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -9,6 +10,12 @@ use Tests\TestCase;
 class SmsInboundTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutMiddleware(ValidateTwilioRequest::class);
+    }
 
     public function test_inbound_creates_sms_for_known_tenant(): void
     {

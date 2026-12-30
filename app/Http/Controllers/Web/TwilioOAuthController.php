@@ -23,13 +23,13 @@ class TwilioOAuthController extends Controller
             $state = json_decode(Crypt::decryptString($request->input('state')), true);
         } catch (\Throwable) {
             return redirect()->route('settings.tenant')
-                ->with('error', 'Authorization expired. Please try again.');
+                ->with('error', __('ui.flash_auth_expired'));
         }
 
         if (($state['tenant_id'] ?? null) !== $request->user()->tenant_id
             || ($state['user_id'] ?? null) !== $request->user()->id) {
             return redirect()->route('settings.tenant')
-                ->with('error', 'Invalid authorization request.');
+                ->with('error', __('ui.flash_invalid_auth'));
         }
 
         if (! $request->user()->isOwner()) {
@@ -51,7 +51,7 @@ class TwilioOAuthController extends Controller
             ]);
 
             return redirect()->route('settings.tenant')
-                ->with('error', 'Twilio authorization failed. Please try again.');
+                ->with('error', __('ui.flash_auth_failed'));
         }
 
         $tokenData = $tokenResponse->json();
@@ -81,7 +81,7 @@ class TwilioOAuthController extends Controller
             ->log('Twilio OAuth account connected');
 
         return redirect()->route('settings.tenant')
-            ->with('success', 'Twilio account connected successfully.');
+            ->with('success', __('ui.flash_twilio_connected'));
     }
 
     public function disconnect(Request $request): RedirectResponse
@@ -112,6 +112,6 @@ class TwilioOAuthController extends Controller
             ->log('Twilio OAuth account disconnected');
 
         return redirect()->route('settings.tenant')
-            ->with('success', 'Twilio account disconnected.');
+            ->with('success', __('ui.flash_twilio_disconnected'));
     }
 }

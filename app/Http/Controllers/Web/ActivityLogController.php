@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Infrastructure\Persistence\Eloquent\Activity\ActivityModel;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\Activitylog\Models\Activity;
 
 class ActivityLogController extends Controller
 {
@@ -16,7 +16,8 @@ class ActivityLogController extends Controller
     {
         Gate::authorize('viewAuditLog');
 
-        $query = Activity::query()
+        $query = ActivityModel::query()
+            ->forTenant($request->user()->tenant_id)
             ->with('causer')
             ->latest();
 
@@ -36,7 +37,7 @@ class ActivityLogController extends Controller
             $query->whereDate('created_at', '<=', $request->to);
         }
 
-        $activities = $query->paginate(15)->through(function (Activity $item) {
+        $activities = $query->paginate(15)->through(function (ActivityModel $item) {
             /** @var User|null $causer */
             $causer = $item->causer;
 

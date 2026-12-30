@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Domain\Tenant\Repositories\TenantRepositoryInterface;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Persistence\Eloquent\Sms\SmsMessageModel;
+use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -119,10 +120,10 @@ class SmsController extends Controller
 
         $settings = $tenant->settings();
         $accountSid = $settings['twilio_account_sid'] ?? null;
-        $authToken = $settings['twilio_auth_token'] ?? null;
+        $authToken = TenantModel::find($tenant->id())?->twilio_auth_token;
 
         if (empty($accountSid) || empty($authToken)) {
-            return redirect()->back()->with('error', 'Twilio credentials not configured.');
+            return redirect()->back()->with('error', __('ui.flash_twilio_not_configured'));
         }
 
         $isWhatsApp = $validated['channel'] === 'whatsapp';
@@ -132,7 +133,7 @@ class SmsController extends Controller
             : ($settings['twilio_phone_number'] ?? null);
 
         if (empty($fromNumber)) {
-            return redirect()->back()->with('error', 'No phone number configured for this channel.');
+            return redirect()->back()->with('error', __('ui.flash_no_phone_channel'));
         }
 
         $from = $isWhatsApp ? 'whatsapp:'.$fromNumber : $fromNumber;
@@ -160,6 +161,6 @@ class SmsController extends Controller
         ]);
 
         return redirect()->route('sms.index')
-            ->with('success', $messageSid ? 'Message sent.' : 'Message failed to send.');
+            ->with('success', $messageSid ? __('ui.flash_message_sent') : __('ui.flash_message_failed'));
     }
 }

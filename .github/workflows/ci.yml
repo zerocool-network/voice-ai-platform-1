@@ -73,7 +73,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - run: npm install -g pnpm
 
@@ -86,6 +86,10 @@ jobs:
       - run: composer install --no-progress --no-interaction --prefer-dist
 
       - run: pnpm install --frozen-lockfile
+
+      - run: composer audit --locked --abandoned=report
+
+      - run: pnpm audit
 
       - run: pnpm run build
 
@@ -107,8 +111,28 @@ jobs:
           name: test-logs
           path: storage/logs/
 
+  worker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: media-stream-worker
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      - run: npm audit
+
+      - run: npm test
+
+      - run: docker build -t media-stream-worker .
+
   deploy:
-    needs: [test]
+    needs: [test, worker]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: production

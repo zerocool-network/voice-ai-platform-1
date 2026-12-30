@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { useTranslation } from '@/hooks/useTranslation'
+import LanguageSwitcher from '@/Components/LanguageSwitcher'
 
 export default function AuthLayout({ children, title, subtitle }) {
     const { t } = useTranslation()
@@ -84,7 +85,10 @@ export default function AuthLayout({ children, title, subtitle }) {
                 </div>
             </div>
 
-            <div className="flex flex-1 items-center justify-center bg-slate-50 p-6">
+            <div className="relative flex flex-1 items-center justify-center bg-slate-50 p-6">
+                <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+                    <LanguageSwitcher />
+                </div>
                 <div className="w-full max-w-sm animate-[fadeIn_0.6s_ease-out]">
                     <div className="mb-8 sm:mb-10">
                         <Link

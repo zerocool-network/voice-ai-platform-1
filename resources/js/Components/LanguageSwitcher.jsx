@@ -12,11 +12,12 @@ const FLAGS = {
     pt: '🇵🇹',
 }
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ variant = 'light' }) {
     const { locale, availableLocales = {} } = usePage().props
     const { t } = useTranslation()
     const [open, setOpen] = useState(false)
     const rootRef = useRef(null)
+    const dark = variant === 'dark'
 
     const locales = Object.entries(availableLocales)
     const currentFlag = FLAGS[locale] ?? '🌐'
@@ -46,17 +47,21 @@ export default function LanguageSwitcher() {
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-label={t('navigation.language')}
-                className={`inline-flex h-9 items-center gap-2 rounded-full border px-2.5 text-slate-600 transition ${
-                    open
-                        ? 'border-slate-300 bg-slate-100 text-slate-900'
-                        : 'border-transparent hover:border-slate-200 hover:bg-slate-100/70 hover:text-slate-900'
+                className={`inline-flex h-9 items-center gap-2 rounded-full border px-2.5 transition ${
+                    dark
+                        ? open
+                            ? 'border-white/20 bg-white/10 text-white'
+                            : 'border-transparent text-zinc-300 hover:border-white/15 hover:bg-white/5 hover:text-white'
+                        : open
+                            ? 'border-slate-300 bg-slate-100 text-slate-900'
+                            : 'border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-100/70 hover:text-slate-900'
                 }`}
             >
                 <span className="text-[15px] leading-none">{currentFlag}</span>
                 <span className="hidden text-[12px] font-semibold uppercase tracking-wide sm:inline">
                     {locale}
                 </span>
-                <ChevronDown className={`size-3.5 text-slate-400 transition ${open ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`size-3.5 transition ${dark ? 'text-zinc-400' : 'text-slate-400'} ${open ? 'rotate-180' : ''}`} />
             </button>
 
             {open && (

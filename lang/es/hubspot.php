@@ -2,7 +2,7 @@
 
 return [
     'console_subtitle' => 'Opera HubSpot CRM, marketing, CMS, conversaciones y sync de voz desde ZeroVoice.',
-    'auth_source' => 'Auth',
+    'auth_source' => 'Autenticación',
     'not_connected_title' => 'HubSpot no conectado',
     'not_connected_body' => 'Conecta OAuth para cargar datos reales de HubSpot en esta consola.',
     'scope_missing_title' => 'Falta scope o plan de HubSpot',

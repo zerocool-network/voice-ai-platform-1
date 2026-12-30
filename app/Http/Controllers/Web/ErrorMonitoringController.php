@@ -64,6 +64,6 @@ class ErrorMonitoringController extends Controller
             ->log('Resolved error event');
 
         return redirect()->route('settings.errors.index')
-            ->with('success', 'Error marked as resolved.');
+            ->with('success', __('ui.flash_error_resolved'));
     }
 }

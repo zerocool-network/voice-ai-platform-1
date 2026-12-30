@@ -83,7 +83,7 @@ class DocumentsController extends Controller
         ProcessDocumentJob::dispatch($doc->id());
 
         return redirect()->route('settings.documents.show', $doc->id())
-            ->with('success', "Document '{$name}' uploaded and queued for processing.");
+            ->with('success', __('ui.flash_document_uploaded', ['name' => $name]));
     }
 
     public function show(Request $request, string $id): Response
@@ -116,7 +116,7 @@ class DocumentsController extends Controller
         $this->documents->delete($id);
 
         return redirect()->route('settings.documents.index')
-            ->with('success', 'Document deleted.');
+            ->with('success', __('ui.flash_document_deleted'));
     }
 
     public function reProcess(Request $request, string $id): RedirectResponse
@@ -129,7 +129,7 @@ class DocumentsController extends Controller
         ProcessDocumentJob::dispatch($id);
 
         return redirect()->route('settings.documents.show', $id)
-            ->with('success', 'Document queued for re-processing.');
+            ->with('success', __('ui.flash_document_reprocessed'));
     }
 
     public function uploadFile(Request $request): JsonResponse

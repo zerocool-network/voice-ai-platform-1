@@ -120,7 +120,7 @@ class SystemHealthController extends Controller
         try {
             $accountSid = config('twilio.account_sid');
             if (empty($accountSid)) {
-                return ['status' => 'warning', 'label' => 'Twilio', 'message' => 'Not configured'];
+                return ['status' => 'warning', 'label' => 'Twilio', 'message' => __('ui.health_not_configured')];
             }
 
             $response = Http::withBasicAuth($accountSid, config('twilio.auth_token'))

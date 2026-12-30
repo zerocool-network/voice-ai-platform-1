@@ -51,6 +51,6 @@ class DataProtectionController extends Controller
             ->log('Data protection settings updated');
 
         return redirect()->route('settings.data-protection')
-            ->with('success', 'Data protection settings saved.');
+            ->with('success', __('ui.flash_data_protection_saved'));
     }
 }

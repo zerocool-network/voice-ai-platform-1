@@ -20,7 +20,7 @@ const roleColors = {
 const rolePills = ['', 'caller', 'assistant', 'system'];
 
 export default function Index({ transcripts, stats, filters }) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const [search, setSearch] = useState(filters.q ?? '');
     const [role, setRole] = useState(filters.role ?? '');
 
@@ -65,13 +65,13 @@ export default function Index({ transcripts, stats, filters }) {
                     <PageSection className="!p-4">
                         <Text className="text-sm/5">{t('ui.total_transcripts')}</Text>
                         <p className="mt-1 text-2xl font-semibold text-slate-950">
-                            {stats.total_transcripts.toLocaleString()}
+                            {stats.total_transcripts.toLocaleString(locale || undefined)}
                         </p>
                     </PageSection>
                     <PageSection className="!p-4">
                         <Text className="text-sm/5">{t('ui.calls_transcribed')}</Text>
                         <p className="mt-1 text-2xl font-semibold text-slate-950">
-                            {stats.calls_with_transcripts.toLocaleString()}
+                            {stats.calls_with_transcripts.toLocaleString(locale || undefined)}
                         </p>
                     </PageSection>
                 </div>
@@ -152,7 +152,7 @@ export default function Index({ transcripts, stats, filters }) {
                                                 <span>{t('ui.confidence')}: {(transcript.confidence * 100).toFixed(0)}%</span>
                                             )}
                                             <span>
-                                                {new Date(transcript.created_at).toLocaleString('en-US', {
+                                                {new Date(transcript.created_at).toLocaleString(locale || undefined, {
                                                     month: 'short',
                                                     day: 'numeric',
                                                     hour: '2-digit',

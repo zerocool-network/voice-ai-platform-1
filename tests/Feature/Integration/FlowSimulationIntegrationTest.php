@@ -20,7 +20,7 @@ class FlowSimulationIntegrationTest extends TestCase
                 'welcome' => ['id' => 'welcome', 'type' => 'say', 'config' => ['text' => 'Welcome!'], 'next' => 'ask_menu'],
                 'ask_menu' => ['id' => 'ask_menu', 'type' => 'ask', 'config' => ['prompt' => 'Press 1'], 'next' => 'route_menu'],
                 'route_menu' => ['id' => 'route_menu', 'type' => 'condition', 'config' => [
-                    'branches' => [['label' => 'Support', 'expression' => "input === '1'", 'next' => 'support']],
+                    'branches' => [['label' => 'Support', 'expression' => '{{input == 1}}', 'next' => 'support']],
                     'elseNext' => 'goodbye',
                 ]],
                 'support' => ['id' => 'support', 'type' => 'say', 'config' => ['text' => 'Connecting to support'], 'next' => 'goodbye'],
@@ -50,7 +50,7 @@ class FlowSimulationIntegrationTest extends TestCase
         $results = $simulator->simulate(FlowConfig::fromArray($config));
 
         $lastResult = $results[count($results) - 1];
-        $this->assertStringContainsString('loop', strtolower($lastResult['error'] ?? ''));
+        $this->assertSame('ui.simulation_max_steps', $lastResult['output_key']);
     }
 
     public function test_flow_simulator_handles_missing_start_step(): void

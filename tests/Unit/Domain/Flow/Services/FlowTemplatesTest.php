@@ -2,7 +2,9 @@
 
 namespace Tests\Unit\Domain\Flow\Services;
 
+use App\Domain\Flow\Services\FlowGraphValidator;
 use App\Domain\Flow\Services\FlowTemplates;
+use App\Domain\Flow\ValueObjects\FlowConfig;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -99,5 +101,30 @@ class FlowTemplatesTest extends TestCase
                 $this->assertContains($step['type'], $validTypes, "Invalid step type: {$step['type']}");
             }
         }
+    }
+
+    #[Test]
+    public function every_template_passes_graph_validation(): void
+    {
+        $validator = new FlowGraphValidator;
+
+        foreach (FlowTemplates::all() as $template) {
+            $errors = $validator->validate(
+                FlowConfig::fromArray($template['config'])
+            );
+
+            $this->assertSame([], $errors, $template['id'].' failed graph validation');
+        }
+    }
+
+    #[Test]
+    public function ai_assistant_can_end_the_call(): void
+    {
+        $steps = FlowTemplates::aiAssistant()['config']['steps'];
+
+        $this->assertSame('llm', $steps['ai_loop']['type']);
+        $this->assertArrayHasKey('hangup_step', $steps);
+        $this->assertSame('hangup', $steps['hangup_step']['type']);
+        $this->assertSame('continue_check', $steps['gather_input']['next']);
     }
 }

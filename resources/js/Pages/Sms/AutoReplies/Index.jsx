@@ -176,7 +176,7 @@ export default function Index({ autoReplies }) {
             <Dialog open={showForm} onClose={() => { setShowForm(false); setEditingRule(null); }} size="md">
                 <DialogTitle>{editingRule ? t('ui.edit_rule') : t('ui.add_rule')}</DialogTitle>
                 <DialogBody>
-                    <form id="auto-reply-form" onSubmit={handleSubmit} className="space-y-4">
+                    <form id="auto-reply-form" onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Field>
                             <Label>{t('ui.keyword')}</Label>
                             <Input
@@ -189,18 +189,6 @@ export default function Index({ autoReplies }) {
                         </Field>
 
                         <Field>
-                            <Label>{t('ui.reply_text')}</Label>
-                            <Textarea
-                                value={data.reply_text}
-                                onChange={(e) => setData('reply_text', e.target.value)}
-                                placeholder={t('ui.auto_reply_placeholder')}
-                                rows={4}
-                                invalid={errors.reply_text ? true : undefined}
-                            />
-                            {errors.reply_text && <ErrorMessage>{errors.reply_text}</ErrorMessage>}
-                        </Field>
-
-                        <Field>
                             <Label>{t('ui.match_type')}</Label>
                             <Select
                                 value={data.match_type}
@@ -210,6 +198,18 @@ export default function Index({ autoReplies }) {
                                 <option value="exact">{t('ui.exact')}</option>
                                 <option value="starts_with">{t('ui.starts_with')}</option>
                             </Select>
+                        </Field>
+
+                        <Field className="sm:col-span-2">
+                            <Label>{t('ui.reply_text')}</Label>
+                            <Textarea
+                                value={data.reply_text}
+                                onChange={(e) => setData('reply_text', e.target.value)}
+                                placeholder={t('ui.auto_reply_placeholder')}
+                                rows={4}
+                                invalid={errors.reply_text ? true : undefined}
+                            />
+                            {errors.reply_text && <ErrorMessage>{errors.reply_text}</ErrorMessage>}
                         </Field>
                     </form>
                 </DialogBody>

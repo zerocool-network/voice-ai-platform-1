@@ -10,7 +10,6 @@ import { Text } from '@/Components/catalyst/text';
 import { Button } from '@/Components/catalyst/button';
 import { Badge } from '@/Components/catalyst/badge';
 import { Input } from '@/Components/catalyst/input';
-import { Textarea } from '@/Components/catalyst/textarea';
 import { Switch } from '@/Components/catalyst/switch';
 import { Dialog, DialogTitle, DialogDescription, DialogBody, DialogActions } from '@/Components/catalyst/dialog';
 import { Field, Label, ErrorMessage } from '@/Components/catalyst/fieldset';
@@ -61,7 +60,7 @@ function VoiceCard({ voice, onPlayPause, playingVoiceId, onAdd, addingVoiceId, l
             </div>
             <div className="mt-4 flex items-center justify-end gap-2">
                 {voice.preview_url && (
-                    <Button outline onClick={handlePlayPause} aria-label={isPlaying ? 'Pause' : 'Play'}>
+                    <Button outline onClick={handlePlayPause} aria-label={isPlaying ? t('ui.pause') : t('ui.play')}>
                         {isPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
                     </Button>
                 )}
@@ -127,17 +126,17 @@ export default function Index({ voices }) {
             setLibraryHasMore(res.has_more);
         } catch (e) {
             setLibraryVoices([]);
-            setLibraryError(e.response?.data?.error || 'Failed to load voice library.');
+            setLibraryError(e.response?.data?.error || t('ui.voices_library_failed'));
         } finally {
             setLibraryLoading(false);
         }
-    }, []);
+    }, [t]);
 
     useEffect(() => {
         if (activeTab === 'library' && libraryVoices.length === 0 && !libraryError) {
             fetchLibrary();
         }
-    }, [activeTab]);
+    }, [activeTab, fetchLibrary, libraryError, libraryVoices.length]);
 
     function handleSearch(value) {
         setLibrarySearch(value);
@@ -188,7 +187,7 @@ export default function Index({ voices }) {
             },
             onError: (err) => {
                 setAddingVoiceId(null);
-                toast.error(err?.error || 'Failed to add voice.');
+                toast.error(err?.error || t('ui.voices_add_failed'));
             },
         });
     }
@@ -278,7 +277,7 @@ export default function Index({ voices }) {
                         </Button>
                     )}
                     {!voice.is_default && (
-                        <Button outline onClick={() => handleSetDefault(voice)} title="Set as default" aria-label={`Set ${voice.name} as default`}>
+                        <Button outline onClick={() => handleSetDefault(voice)} title={t('ui.voices_set_default')} aria-label={`${t('ui.voices_set_default')} ${voice.name}`}>
                             <Star className="size-4" />
                         </Button>
                     )}
@@ -412,13 +411,20 @@ export default function Index({ voices }) {
                 <DialogDescription>
                     {t('ui.voices_clone_desc')}
                 </DialogDescription>
-                <form onSubmit={handleClone}>
+                <form onSubmit={handleClone} className="flex min-h-0 flex-1 flex-col">
                     <DialogBody className="space-y-5">
-                        <Field>
-                            <Label>{t('ui.voices_name')}</Label>
-                            <Input value={data.name} onChange={(e) => setData('name', e.target.value)} required placeholder={t('ui.voices_name_placeholder')} invalid={errors.name ? true : undefined} />
-                            {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
-                        </Field>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <Field>
+                                <Label>{t('ui.voices_name')}</Label>
+                                <Input value={data.name} onChange={(e) => setData('name', e.target.value)} required placeholder={t('ui.voices_name_placeholder')} invalid={errors.name ? true : undefined} />
+                                {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
+                            </Field>
+                            <Field>
+                                <Label>{t('ui.voices_description')}</Label>
+                                <Input value={data.description} onChange={(e) => setData('description', e.target.value)} placeholder={t('ui.voices_description_placeholder')} invalid={errors.description ? true : undefined} />
+                                {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
+                            </Field>
+                        </div>
 
                         <Field>
                             <Label>{t('ui.voices_audio_samples')} ({data.files.length}/3)</Label>
@@ -448,12 +454,6 @@ export default function Index({ voices }) {
                                     ))}
                                 </div>
                             )}
-                        </Field>
-
-                        <Field>
-                            <Label>{t('ui.voices_description')}</Label>
-                            <Textarea value={data.description} onChange={(e) => setData('description', e.target.value)} rows={3} placeholder={t('ui.voices_description_placeholder')} invalid={errors.description ? true : undefined} />
-                            {errors.description && <ErrorMessage>{errors.description}</ErrorMessage>}
                         </Field>
 
                         <Field>

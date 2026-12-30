@@ -11,7 +11,7 @@ import billing from '@/routes/billing';
 import { useTranslation } from '@/hooks/useTranslation';
 
 export default function Index({ tenant, currentPlan, plans, checkout, flash = null, consumption = null }) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
 
     useEffect(() => {
         if (flash?.success || checkout === 'success') {
@@ -26,7 +26,7 @@ export default function Index({ tenant, currentPlan, plans, checkout, flash = nu
     };
 
     function formatNumber(value) {
-        return Number(value || 0).toLocaleString();
+        return Number(value || 0).toLocaleString(locale || undefined);
     }
 
     function rowLabel(flowId, name) {

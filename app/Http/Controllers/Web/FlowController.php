@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Application\Flow\Services\FlowGraphErrorMessages;
 use App\Application\Flow\Services\FlowSpeechLocale;
 use App\Application\Flow\Services\TwilioPublicUrl;
 use App\Domain\Flow\Entities\Flow;
 use App\Domain\Flow\Repositories\FlowRepositoryInterface;
+use App\Domain\Flow\Services\FlowGraphValidator;
 use App\Domain\Flow\Services\FlowTemplates;
 use App\Domain\Flow\ValueObjects\FlowConfig;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FlowRequest;
+use App\Infrastructure\Persistence\Eloquent\ElevenLabs\ElevenLabsAgentModel;
 use App\Infrastructure\Persistence\Eloquent\Flow\FlowModel;
 use App\Infrastructure\Persistence\Eloquent\Flow\FlowVersionModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
@@ -20,6 +23,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 use Twilio\Rest\Client;
 use Twilio\TwiML\VoiceResponse;
 
@@ -27,6 +31,8 @@ class FlowController extends Controller
 {
     public function __construct(
         private readonly FlowRepositoryInterface $flowRepository,
+        private readonly FlowGraphValidator $flowGraphValidator,
+        private readonly FlowGraphErrorMessages $flowGraphErrorMessages,
     ) {}
 
     public function index(Request $request): Response
@@ -65,7 +71,7 @@ class FlowController extends Controller
 
         if ($activeFlows >= $limit) {
             return redirect()->route('flows.index')
-                ->with('error', "Plan limit: {$activeFlows}/{$limit} active flows. Upgrade to add more.");
+                ->with('error', __('ui.flash_plan_limit', ['current' => $activeFlows, 'limit' => $limit]));
         }
 
         $templateId = $request->input('template_id');
@@ -104,7 +110,7 @@ class FlowController extends Controller
         $this->flowRepository->save($flow);
 
         return redirect()->route('flows.index')
-            ->with('success', "Flow '{$flow->name()}' created.");
+            ->with('success', __('ui.flash_flow_created', ['name' => $flow->name()]));
     }
 
     public function edit(Request $request, string $id): Response
@@ -162,11 +168,11 @@ class FlowController extends Controller
 
         if ($request->header('X-Inertia')) {
             return redirect()->back()
-                ->with('success', "Flow '{$updated->name()}' updated.");
+                ->with('success', __('ui.flash_flow_updated', ['name' => $updated->name()]));
         }
 
         return redirect()->route('flows.index')
-            ->with('success', "Flow '{$updated->name()}' updated.");
+            ->with('success', __('ui.flash_flow_updated', ['name' => $updated->name()]));
     }
 
     public function versions(Request $request, string $id): JsonResponse
@@ -204,7 +210,7 @@ class FlowController extends Controller
             'user_id' => $request->user()->id,
             'version' => $flow->version(),
             'config' => $flow->getConfig(),
-            'change_description' => 'Snapshot before restore to v'.$version->version,
+            'change_description' => __('ui.version_snapshot_before_restore', ['version' => $version->version]),
         ]);
 
         $restored = new Flow(
@@ -222,7 +228,7 @@ class FlowController extends Controller
         $this->flowRepository->save($restored);
 
         return redirect()->route('flows.show', $flow->id())
-            ->with('success', "Flow restored to version {$version->version}.");
+            ->with('success', __('ui.flash_flow_restored', ['version' => $version->version]));
     }
 
     public function destroy(Request $request, string $id): RedirectResponse
@@ -236,7 +242,7 @@ class FlowController extends Controller
         $this->flowRepository->delete($id);
 
         return redirect()->route('flows.index')
-            ->with('success', 'Flow deleted.');
+            ->with('success', __('ui.flash_flow_deleted'));
     }
 
     public function show(Request $request, string $id): Response
@@ -247,10 +253,22 @@ class FlowController extends Controller
             abort(404);
         }
 
+        $agents = ElevenLabsAgentModel::query()
+            ->where('tenant_id', $request->user()->tenant_id)
+            ->orderBy('name')
+            ->get(['elevenlabs_agent_id', 'name'])
+            ->map(fn (ElevenLabsAgentModel $agent): array => [
+                'id' => $agent->elevenlabs_agent_id,
+                'name' => $agent->name,
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('Flows/Builder', [
             'flow' => $this->toArray($flow),
             'languages' => config('flow.languages'),
             'speechVoices' => config('flow.voices'),
+            'agents' => $agents,
         ]);
     }
 
@@ -275,7 +293,7 @@ class FlowController extends Controller
         $this->flowRepository->save($duplicate);
 
         return redirect()->route('flows.index')
-            ->with('success', "Flow '{$duplicate->name()}' created.");
+            ->with('success', __('ui.flash_flow_created', ['name' => $duplicate->name()]));
     }
 
     public function export(Request $request, string $id): JsonResponse
@@ -310,7 +328,20 @@ class FlowController extends Controller
 
         if (! isset($content['name'], $content['config'])) {
             return redirect()->route('flows.index')
-                ->with('error', 'Invalid flow file format.');
+                ->with('error', __('ui.flash_invalid_format'));
+        }
+
+        try {
+            $importedConfig = FlowConfig::fromArray($content['config']);
+        } catch (InvalidArgumentException $exception) {
+            return redirect()->route('flows.index')
+                ->with('error', $this->flowGraphErrorMessages->fromConfigException($exception));
+        }
+
+        $graphErrors = $this->flowGraphErrorMessages->translate($this->flowGraphValidator->validate($importedConfig));
+        if ($graphErrors !== []) {
+            return redirect()->route('flows.index')
+                ->with('error', $graphErrors[0]['message']);
         }
 
         $flow = new Flow(
@@ -319,7 +350,7 @@ class FlowController extends Controller
             name: $content['name'],
             description: $content['description'] ?? '',
             phoneNumber: $content['phone_number'] ?? null,
-            config: FlowConfig::fromArray($content['config']),
+            config: $importedConfig,
             isActive: false,
             language: FlowSpeechLocale::bcp47($content['language'] ?? null),
         );
@@ -327,7 +358,7 @@ class FlowController extends Controller
         $this->flowRepository->save($flow);
 
         return redirect()->route('flows.show', $flow->id())
-            ->with('success', "Flow '{$flow->name()}' imported.");
+            ->with('success', __('ui.flash_flow_imported', ['name' => $flow->name()]));
     }
 
     public function test(Request $request, string $id): JsonResponse
@@ -336,6 +367,14 @@ class FlowController extends Controller
 
         if ($flow === null || $flow->tenantId() !== $request->user()->tenant_id) {
             abort(404);
+        }
+
+        $graphErrors = $this->flowGraphErrorMessages->translate($this->flowGraphValidator->validate($flow->config()));
+        if ($graphErrors !== []) {
+            return response()->json([
+                'error' => $graphErrors[0]['message'],
+                'errors' => $graphErrors,
+            ], 422);
         }
 
         $request->validate([
@@ -351,7 +390,7 @@ class FlowController extends Controller
 
         if (empty($fromNumber)) {
             return response()->json([
-                'error' => 'No phone number configured for this flow or tenant. Assign one in Flow settings or Tenant Twilio settings.',
+                'error' => __('ui.flash_no_phone_configured'),
             ], 422);
         }
 
@@ -374,7 +413,7 @@ class FlowController extends Controller
 
             return response()->json(['status' => 'call_initiated']);
         } catch (\Throwable $e) {
-            return response()->json(['error' => 'Failed to initiate call: '.$e->getMessage()], 500);
+            return response()->json(['error' => __('ui.flash_call_failed', ['error' => $e->getMessage()])], 500);
         }
     }
 

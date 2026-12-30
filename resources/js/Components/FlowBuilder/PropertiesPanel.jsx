@@ -4,10 +4,10 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 const FIELDS = {
   say: [
-    { key: 'text', labelKey: 'ui.field_text', type: 'textarea', placeholder: 'What the AI says...' },
+    { key: 'text', labelKey: 'ui.field_text', type: 'textarea', placeholderKey: 'ui.placeholder_say' },
   ],
   ask: [
-    { key: 'prompt', labelKey: 'ui.field_prompt', type: 'textarea', placeholder: 'Question to ask caller...' },
+    { key: 'prompt', labelKey: 'ui.field_prompt', type: 'textarea', placeholderKey: 'ui.placeholder_ask' },
     {
       key: 'inputType', labelKey: 'ui.field_input_type', type: 'select',
       options: [
@@ -21,14 +21,14 @@ const FIELDS = {
     { key: 'options', labelKey: 'ui.field_digit_options', type: 'digitOptions' },
   ],
   gather: [
-    { key: 'prompt', labelKey: 'ui.field_prompt', type: 'textarea', placeholder: 'Question to ask caller...' },
+    { key: 'prompt', labelKey: 'ui.field_prompt', type: 'textarea', placeholderKey: 'ui.placeholder_gather' },
     { key: 'num_digits', labelKey: 'ui.field_num_digits', type: 'input', placeholder: '1' },
     { key: 'timeoutSec', labelKey: 'ui.field_timeout', type: 'input', placeholder: '10' },
     { key: 'options', labelKey: 'ui.field_digit_options', type: 'digitOptions' },
   ],
   llm: [
-    { key: 'systemPrompt', labelKey: 'ui.field_system_prompt', type: 'textarea', placeholder: 'You are a helpful assistant...' },
-    { key: 'userPromptTemplate', labelKey: 'ui.field_user_prompt_template', type: 'textarea', placeholder: 'The caller said: {{input}}' },
+    { key: 'systemPrompt', labelKey: 'ui.field_system_prompt', type: 'textarea', placeholderKey: 'ui.placeholder_llm_system' },
+    { key: 'userPromptTemplate', labelKey: 'ui.field_user_prompt_template', type: 'textarea', placeholderKey: 'ui.placeholder_llm_user' },
     {
       key: 'model', labelKey: 'ui.field_model', type: 'select',
       options: [
@@ -42,10 +42,10 @@ const FIELDS = {
     {
       key: 'branches', labelKey: 'ui.field_branches', type: 'branches',
     },
-    { key: 'elseNext', labelKey: 'ui.field_else_next', type: 'input', placeholder: 'Node ID...' },
+    { key: 'elseNext', labelKey: 'ui.field_else_next', type: 'input', placeholderKey: 'ui.placeholder_node_id' },
   ],
   goto: [
-    { key: 'target', labelKey: 'ui.field_target_step', type: 'input', placeholder: 'Enter node id...' },
+    { key: 'target', labelKey: 'ui.field_target_step', type: 'input', placeholderKey: 'ui.placeholder_node_id' },
   ],
   transfer: [
     {
@@ -56,10 +56,10 @@ const FIELDS = {
         { value: 'sip', labelKey: 'ui.option_sip_uri' },
       ],
     },
-    { key: 'value', labelKey: 'ui.field_destination', type: 'input', placeholder: '+1 (555) 123-4567' },
+    { key: 'value', labelKey: 'ui.field_destination', type: 'input', placeholderKey: 'ui.placeholder_transfer' },
   ],
   webhook: [
-    { key: 'url', labelKey: 'ui.url', type: 'input', placeholder: 'https://example.com/api/hook' },
+    { key: 'url', labelKey: 'ui.url', type: 'input', placeholderKey: 'ui.placeholder_webhook' },
     {
       key: 'method', labelKey: 'ui.field_method', type: 'select',
       options: [
@@ -80,44 +80,44 @@ const FIELDS = {
         { value: 'basic', labelKey: 'ui.option_basic_auth' },
       ],
     },
-    { key: 'bearer_token', labelKey: 'ui.field_bearer_token', type: 'input', placeholder: 'sk-...', section: 'advanced' },
-    { key: 'basic_username', labelKey: 'ui.field_basic_username', type: 'input', placeholder: 'username', section: 'advanced' },
-    { key: 'basic_password', labelKey: 'ui.field_basic_password', type: 'input', placeholder: 'password', section: 'advanced' },
+    { key: 'bearer_token', labelKey: 'ui.field_bearer_token', type: 'input', placeholderKey: 'ui.placeholder_bearer_token', section: 'advanced' },
+    { key: 'basic_username', labelKey: 'ui.field_basic_username', type: 'input', placeholderKey: 'ui.placeholder_basic_username', section: 'advanced' },
+    { key: 'basic_password', labelKey: 'ui.field_basic_password', type: 'input', placeholderKey: 'ui.placeholder_basic_password', section: 'advanced' },
   ],
   mcp_tool: [
-    { key: 'server', labelKey: 'ui.field_mcp_server', type: 'input', placeholder: 'e.g. sqlite' },
-    { key: 'tool', labelKey: 'ui.field_tool_name', type: 'input', placeholder: 'list_tables' },
-    { key: 'parameters', labelKey: 'ui.field_parameters_json', type: 'textarea', placeholder: '{"query": "SELECT 1"}' },
-    { key: 'variable', labelKey: 'ui.field_save_result', type: 'input', placeholder: 'tool_result' },
+    { key: 'server', labelKey: 'ui.field_mcp_server', type: 'input', placeholderKey: 'ui.placeholder_mcp_server' },
+    { key: 'tool', labelKey: 'ui.field_tool_name', type: 'input', placeholderKey: 'ui.placeholder_tool_name' },
+    { key: 'parameters', labelKey: 'ui.field_parameters_json', type: 'textarea', placeholderKey: 'ui.placeholder_parameters_json' },
+    { key: 'variable', labelKey: 'ui.field_save_result', type: 'input', placeholderKey: 'ui.placeholder_save_result' },
   ],
   n8n_trigger: [
-    { key: 'workflow_id', labelKey: 'ui.field_workflow_id', type: 'input', placeholder: 'n8n workflow id' },
-    { key: 'webhook_url', labelKey: 'ui.url', type: 'input', placeholder: 'https://n8n.example/webhook/...' },
+    { key: 'workflow_id', labelKey: 'ui.field_workflow_id', type: 'input', placeholderKey: 'ui.placeholder_workflow_id' },
+    { key: 'webhook_url', labelKey: 'ui.url', type: 'input', placeholderKey: 'ui.placeholder_webhook_url' },
   ],
   hubspot: [
     {
       key: 'action', labelKey: 'ui.field_hubspot_action', type: 'select',
       options: [
-        { value: 'sync_call', label: 'Sync call' },
-        { value: 'create_contact', label: 'Create/update contact' },
-        { value: 'create_company', label: 'Create/update company' },
-        { value: 'create_deal', label: 'Create/update deal' },
-        { value: 'create_ticket', label: 'Create ticket' },
-        { value: 'create_lead', label: 'Create lead' },
-        { value: 'create_note', label: 'Create note' },
-        { value: 'create_task', label: 'Create task' },
-        { value: 'log_call', label: 'Log call engagement' },
-        { value: 'timeline_event', label: 'Timeline event' },
-        { value: 'app_event', label: 'App event' },
-        { value: 'associate_records', label: 'Associate records' },
+        { value: 'sync_call', labelKey: 'ui.hubspot_action_sync_call' },
+        { value: 'create_contact', labelKey: 'ui.hubspot_action_create_contact' },
+        { value: 'create_company', labelKey: 'ui.hubspot_action_create_company' },
+        { value: 'create_deal', labelKey: 'ui.hubspot_action_create_deal' },
+        { value: 'create_ticket', labelKey: 'ui.hubspot_action_create_ticket' },
+        { value: 'create_lead', labelKey: 'ui.hubspot_action_create_lead' },
+        { value: 'create_note', labelKey: 'ui.hubspot_action_create_note' },
+        { value: 'create_task', labelKey: 'ui.hubspot_action_create_task' },
+        { value: 'log_call', labelKey: 'ui.hubspot_action_log_call' },
+        { value: 'timeline_event', labelKey: 'ui.hubspot_action_timeline_event' },
+        { value: 'app_event', labelKey: 'ui.hubspot_action_app_event' },
+        { value: 'associate_records', labelKey: 'ui.hubspot_action_associate_records' },
       ],
     },
-    { key: 'object_type', labelKey: 'hubspot.object_type', type: 'input', placeholder: 'contacts' },
-    { key: 'properties_json', labelKey: 'ui.field_properties_json', type: 'textarea', placeholder: '{"phone":"{{from_number}}"}' },
+    { key: 'object_type', labelKey: 'hubspot.object_type', type: 'input', placeholderKey: 'ui.placeholder_object_type' },
+    { key: 'properties_json', labelKey: 'ui.field_properties_json', type: 'textarea', placeholderKey: 'ui.placeholder_properties_json' },
   ],
   knowledge: [
-    { key: 'query', labelKey: 'ui.field_query', type: 'textarea', placeholder: 'What information to look up? Use {{variable}} for dynamic values.' },
-    { key: 'topK', labelKey: 'ui.field_top_k', type: 'input', placeholder: '5' },
+    { key: 'query', labelKey: 'ui.field_query', type: 'textarea', placeholderKey: 'ui.placeholder_knowledge_query' },
+    { key: 'topK', labelKey: 'ui.field_top_k', type: 'input', placeholderKey: 'ui.placeholder_top_k' },
     {
       key: 'retrievalType', labelKey: 'ui.field_retrieval_type', type: 'select',
       options: [
@@ -135,13 +135,14 @@ const FIELDS = {
         { value: 'text', labelKey: 'ui.option_text' },
       ],
     },
-    { key: 'systemPrompt', labelKey: 'ui.field_system_prompt_optional', type: 'textarea', placeholder: 'You are a helpful assistant. Use the context below to answer...' },
+    { key: 'systemPrompt', labelKey: 'ui.field_system_prompt_optional', type: 'textarea', placeholderKey: 'ui.placeholder_system_prompt_optional' },
   ],
   hangup: [],
   voice_agent: [
-    { key: 'welcome_greeting', labelKey: 'ui.field_welcome_greeting', type: 'textarea', placeholder: 'Hello! How can I help you today?' },
-    { key: 'system_prompt', labelKey: 'ui.field_system_prompt', type: 'textarea', placeholder: 'You are a helpful voice assistant.' },
-    { key: 'voice', labelKey: 'ui.field_voice', type: 'input', placeholder: 'ElevenLabs voice id' },
+    { key: 'agent_id', labelKey: 'ui.field_agent_id', type: 'agentSelect' },
+    { key: 'welcome_greeting', labelKey: 'ui.field_welcome_greeting', type: 'textarea', placeholderKey: 'ui.placeholder_welcome_greeting' },
+    { key: 'system_prompt', labelKey: 'ui.field_system_prompt', type: 'textarea', placeholderKey: 'ui.placeholder_system_prompt' },
+    { key: 'voice', labelKey: 'ui.field_voice', type: 'input', placeholderKey: 'ui.placeholder_voice_id' },
     {
       key: 'tts_provider', labelKey: 'ui.field_tts_provider', type: 'select',
       options: [
@@ -150,7 +151,7 @@ const FIELDS = {
         { value: 'Amazon', label: 'Amazon' },
       ],
     },
-    { key: 'intelligence_service', labelKey: 'ui.field_intelligence_service', type: 'input', placeholder: 'Optional Conversational Intelligence SID' },
+    { key: 'intelligence_service', labelKey: 'ui.field_intelligence_service', type: 'input', placeholderKey: 'ui.placeholder_intelligence_sid' },
   ],
 };
 
@@ -159,7 +160,9 @@ const fieldClass = (error) =>
     error ? 'border-red-500/40' : 'border-slate-700'
   }`;
 
-export default function PropertiesPanel({ node, onUpdate, nodes, validationErrors }) {
+const EMPTY_AGENTS = [];
+
+export default function PropertiesPanel({ node, onUpdate, nodes, validationErrors, agents = EMPTY_AGENTS }) {
   const { t } = useTranslation();
   const [localData, setLocalData] = useState({});
   const [activeTab, setActiveTab] = useState('config');
@@ -202,17 +205,21 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
   };
 
   const translateOption = (opt) => (opt.labelKey ? t(opt.labelKey) : opt.label);
+  const fieldPlaceholder = (field) => (field.placeholderKey ? t(field.placeholderKey) : field.placeholder);
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-900/80 shadow-elevated backdrop-blur-xl">
       <div className="border-b border-slate-800 px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <p className="text-sm font-semibold capitalize text-slate-100">{node.type}</p>
+          <p className="text-sm font-semibold capitalize text-slate-100">{t(`ui.node_${node.type}`)}</p>
           {nodeErrors.length > 0 && (
             <AlertTriangle className="size-3.5 shrink-0 text-amber-500" />
           )}
         </div>
         <p className="mt-1 text-[11px] text-slate-500">ID: {node.id}</p>
+        {node.type === 'voice_agent' && (
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">{t('ui.voice_agent_terminal')}</p>
+        )}
 
         {nodeErrors.length > 0 && (
           <div className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-2.5">
@@ -236,7 +243,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
           }`}
         >
           <Settings2 className="size-3.5" />
-          {t('ui.config') || 'Config'}
+          {t('ui.config')}
         </button>
         {hasAdvanced && (
           <button
@@ -249,7 +256,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
             }`}
           >
             <Info className="size-3.5" />
-            {t('ui.advanced') || 'Advanced'}
+            {t('ui.advanced')}
           </button>
         )}
       </div>
@@ -341,9 +348,41 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
                     onChange={(e) => handleChange(field.key, e.target.value)}
                     onBlur={handleBlur}
                     rows={3}
-                    placeholder={field.placeholder}
+                    placeholder={fieldPlaceholder(field)}
                     className={fieldClass(error)}
                   />
+                  {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
+                </div>
+              );
+            }
+
+            if (field.type === 'agentSelect') {
+              return (
+                <div key={field.key}>
+                  <label htmlFor={`field-${field.key}`} className="mb-1.5 block text-xs font-semibold text-slate-400">{fieldLabel}</label>
+                  {agents.length > 0 ? (
+                    <select
+                      id={`field-${field.key}`}
+                      value={localData[field.key] || ''}
+                      onChange={(e) => handleChange(field.key, e.target.value)}
+                      onBlur={handleBlur}
+                      className={fieldClass(error)}
+                    >
+                      <option value="">{t('ui.field_agent_select')}</option>
+                      {agents.map((agent) => (
+                        <option key={agent.id} value={agent.id}>{agent.name}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      id={`field-${field.key}`}
+                      value={localData[field.key] || ''}
+                      onChange={(e) => handleChange(field.key, e.target.value)}
+                      onBlur={handleBlur}
+                      placeholder={t('ui.placeholder_agent_id')}
+                      className={fieldClass(error)}
+                    />
+                  )}
                   {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
                 </div>
               );
@@ -356,7 +395,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
                   value={localData[field.key] || ''}
                   onChange={(e) => handleChange(field.key, e.target.value)}
                   onBlur={handleBlur}
-                  placeholder={field.placeholder}
+                  placeholder={fieldPlaceholder(field)}
                   className={fieldClass(error)}
                 />
                 {error && <p className="mt-1 text-[10px] text-red-400">{error}</p>}
@@ -364,10 +403,10 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
             );
           })}
           {fields.filter((f) => activeTab === 'config' && !f.section).length === 0 && activeTab === 'config' && (
-            <p className="py-6 text-center text-xs text-slate-500">{t('ui.no_config_fields') || 'No configuration fields'}</p>
+            <p className="py-6 text-center text-xs text-slate-500">{t('ui.no_config_fields')}</p>
           )}
           {hasAdvanced && activeTab === 'advanced' && fields.filter((f) => f.section === 'advanced').length === 0 && (
-            <p className="py-6 text-center text-xs text-slate-500">{t('ui.no_advanced_fields') || 'No advanced options'}</p>
+            <p className="py-6 text-center text-xs text-slate-500">{t('ui.no_advanced_fields')}</p>
           )}
         </div>
       </div>
@@ -523,7 +562,7 @@ function BranchesEditor({ branches, nodes, onChange }) {
             <input
               value={b.expression || ''}
               onChange={(e) => updateBranch(i, 'expression', e.target.value)}
-              placeholder="e.g. input == '1'"
+              placeholder={t('ui.placeholder_condition_expr')}
               className="w-full rounded-lg border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] text-slate-300 focus:border-indigo-500 focus:outline-hidden"
             />
           </div>

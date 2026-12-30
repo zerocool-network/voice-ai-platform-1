@@ -18,13 +18,13 @@ import { disconnect } from '@/actions/App/Http/Controllers/Web/TwilioOAuthContro
 import { useTranslation } from '@/hooks/useTranslation';
 
 export default function Tenant({ tenant }) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const { data, setData, patch, processing, errors } = useForm({
         name: tenant.name ?? '',
         slug: tenant.slug ?? '',
         timezone: tenant.timezone ?? 'UTC',
-        locale: tenant.locale ?? 'en',
-        status: tenant.status ?? 'active',
+        default_language: tenant.default_language ?? 'en',
+        is_active: tenant.is_active ?? true,
         twilio_account_sid: tenant.twilio_account_sid ?? '',
         twilio_auth_token: tenant.twilio_auth_token ?? '',
         twilio_phone_number: tenant.twilio_phone_number ?? '',
@@ -89,14 +89,14 @@ export default function Tenant({ tenant }) {
                                     invalid={errors.timezone ? true : undefined}
                                 >
                                     <option value="UTC">UTC</option>
-                                    <option value="America/New_York">Eastern (US)</option>
-                                    <option value="America/Chicago">Central (US)</option>
-                                    <option value="America/Denver">Mountain (US)</option>
-                                    <option value="America/Los_Angeles">Pacific (US)</option>
-                                    <option value="America/Anchorage">Alaska (US)</option>
-                                    <option value="Pacific/Honolulu">Hawaii (US)</option>
-                                    <option value="Europe/London">London (UK)</option>
-                                    <option value="Europe/Madrid">Madrid (EU)</option>
+                                    <option value="America/New_York">{t('ui.tz_eastern_us')}</option>
+                                    <option value="America/Chicago">{t('ui.tz_central_us')}</option>
+                                    <option value="America/Denver">{t('ui.tz_mountain_us')}</option>
+                                    <option value="America/Los_Angeles">{t('ui.tz_pacific_us')}</option>
+                                    <option value="America/Anchorage">{t('ui.tz_alaska_us')}</option>
+                                    <option value="Pacific/Honolulu">{t('ui.tz_hawaii_us')}</option>
+                                    <option value="Europe/London">{t('ui.tz_london_uk')}</option>
+                                    <option value="Europe/Madrid">{t('ui.tz_madrid_eu')}</option>
                                 </Select>
                                 {errors.timezone && <ErrorMessage>{errors.timezone}</ErrorMessage>}
                             </Field>
@@ -104,15 +104,18 @@ export default function Tenant({ tenant }) {
                             <Field>
                                 <Label>{t('ui.locale')}</Label>
                                 <Select
-                                    value={data.locale}
-                                    onChange={(e) => setData('locale', e.target.value)}
-                                    invalid={errors.locale ? true : undefined}
+                                    value={data.default_language}
+                                    onChange={(e) => setData('default_language', e.target.value)}
+                                    invalid={errors.default_language ? true : undefined}
                                 >
-                                    <option value="en">English</option>
-                                    <option value="es">Spanish</option>
-                                    <option value="fr">French</option>
+                                    <option value="en">{t('ui.locale_en')}</option>
+                                    <option value="es">{t('ui.locale_es')}</option>
+                                    <option value="de">{t('ui.locale_de')}</option>
+                                    <option value="fr">{t('ui.locale_fr')}</option>
+                                    <option value="it">{t('ui.locale_it')}</option>
+                                    <option value="pt">{t('ui.locale_pt')}</option>
                                 </Select>
-                                {errors.locale && <ErrorMessage>{errors.locale}</ErrorMessage>}
+                                {errors.default_language && <ErrorMessage>{errors.default_language}</ErrorMessage>}
                             </Field>
                         </div>
                     </PageSection>
@@ -123,14 +126,14 @@ export default function Tenant({ tenant }) {
                             <Field>
                                 <Label>{t('ui.workspace_status')}</Label>
                                 <Select
-                                    value={data.status}
-                                    onChange={(e) => setData('status', e.target.value)}
-                                    invalid={errors.status ? true : undefined}
+                                    value={data.is_active ? 'active' : 'suspended'}
+                                    onChange={(e) => setData('is_active', e.target.value === 'active')}
+                                    invalid={errors.is_active ? true : undefined}
                                 >
                                     <option value="active">{t('ui.active')}</option>
                                     <option value="suspended">{t('ui.suspended')}</option>
                                 </Select>
-                                {errors.status && <ErrorMessage>{errors.status}</ErrorMessage>}
+                                {errors.is_active && <ErrorMessage>{errors.is_active}</ErrorMessage>}
                             </Field>
                         </div>
                     </PageSection>
@@ -146,7 +149,7 @@ export default function Tenant({ tenant }) {
                             <div className="mt-4 space-y-4">
                                 <div className="flex items-center gap-3 rounded-lg bg-emerald-50 p-4 dark:bg-emerald-900/20">
                                     <Badge color="emerald">{t('ui.connected')}</Badge>
-                                    <Text>{t('ui.account_connected', { sid: tenant.twilio_account_sid_oauth ?? 'connected', date: tenant.twilio_connected_at ? new Date(tenant.twilio_connected_at).toLocaleDateString() : '' })}</Text>
+                                    <Text>{t('ui.account_connected', { sid: tenant.twilio_account_sid_oauth ?? 'connected', date: tenant.twilio_connected_at ? new Date(tenant.twilio_connected_at).toLocaleDateString(locale || undefined) : '' })}</Text>
                                 </div>
                                 <Button outline onClick={() => router.post(disconnect().url)}>
                                     {t('ui.disconnect')}

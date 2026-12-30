@@ -4,16 +4,18 @@ import { WebSocket } from "ws";
 import { type Server } from "http";
 
 vi.mock("./elevenlabs-convai.js", () => ({
-  ElevenLabsConvAI: vi.fn(() => ({
-    connect: vi.fn(() => Promise.resolve()),
-    sendAudio: vi.fn(),
-    disconnect: vi.fn(),
-    on: vi.fn(),
-    off: vi.fn(),
-    get isConnected() {
-      return true;
-    },
-  })),
+  ElevenLabsConvAI: vi.fn(function () {
+    return {
+      connect: vi.fn(() => Promise.resolve()),
+      sendAudio: vi.fn(),
+      disconnect: vi.fn(),
+      on: vi.fn(),
+      off: vi.fn(),
+      get isConnected() {
+        return true;
+      },
+    };
+  }),
 }));
 
 const BASE_ENV: Record<string, string> = {
@@ -92,6 +94,12 @@ describe("ws-server", () => {
     delete process.env.ELEVENLABS_AGENT_ID;
     await createTestServer();
     await wsExpectClose("/stream/test-call", 4000);
+  });
+
+  it("ignores elevenlabs_api_key query parameter", async () => {
+    delete process.env.ELEVENLABS_API_KEY;
+    await createTestServer();
+    await wsExpectClose("/stream/query-key?elevenlabs_api_key=from-query", 4000);
   });
 
   it("rejects websocket without callSid", async () => {

@@ -32,7 +32,7 @@ class OpenAiService implements AiServiceInterface
 
                 return $response['choices'][0]['message']['content'] ?? '';
             } catch (RequestException $e) {
-                if ($attempts <= 1 || ! in_array($e->response?->status(), [429, 502, 503], true)) {
+                if ($attempts <= 1 || ! in_array($e->response->status(), [429, 502, 503], true)) {
                     throw $e;
                 }
 

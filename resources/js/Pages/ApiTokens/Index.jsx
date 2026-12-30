@@ -127,7 +127,7 @@ export default function Index({ tokens, flash }) {
                     {t('ui.generate_new_token')}
                 </DialogDescription>
                 <DialogBody>
-                    <form onSubmit={submit} id="create-token-form" className="space-y-4">
+                    <form onSubmit={submit} id="create-token-form" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Field>
                             <Label>{t('ui.name')}</Label>
                             <Input
@@ -137,17 +137,6 @@ export default function Index({ tokens, flash }) {
                                 invalid={errors.name ? true : undefined}
                             />
                             {errors.name && <ErrorMessage>{errors.name}</ErrorMessage>}
-                        </Field>
-                        <Field>
-                            <Label>{t('ui.abilities_comma')}</Label>
-                            <Input
-                                value={data.abilities}
-                                onChange={(e) => setData('abilities', e.target.value)}
-                                placeholder={t('ui.abilities_placeholder')}
-                                invalid={errors.abilities ? true : undefined}
-                            />
-                            <Text>{t('ui.abilities_hint')}</Text>
-                            {errors.abilities && <ErrorMessage>{errors.abilities}</ErrorMessage>}
                         </Field>
                         <Field>
                             <Label>{t('ui.expires_in')}</Label>
@@ -161,6 +150,17 @@ export default function Index({ tokens, flash }) {
                                 <option value="365">{t('ui.year_1')}</option>
                             </Select>
                             {errors.expires_in && <ErrorMessage>{errors.expires_in}</ErrorMessage>}
+                        </Field>
+                        <Field className="sm:col-span-2">
+                            <Label>{t('ui.abilities_comma')}</Label>
+                            <Input
+                                value={data.abilities}
+                                onChange={(e) => setData('abilities', e.target.value)}
+                                placeholder={t('ui.abilities_placeholder')}
+                                invalid={errors.abilities ? true : undefined}
+                            />
+                            <Text>{t('ui.abilities_hint')}</Text>
+                            {errors.abilities && <ErrorMessage>{errors.abilities}</ErrorMessage>}
                         </Field>
                     </form>
                 </DialogBody>

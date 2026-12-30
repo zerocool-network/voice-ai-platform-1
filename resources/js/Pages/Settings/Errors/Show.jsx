@@ -8,7 +8,7 @@ import { AlertTriangle, Calendar, FileCode, Hash, MessageSquare } from 'lucide-r
 import { useTranslation } from '@/hooks/useTranslation';
 
 export default function Show({ error }) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
 
     function resolve() {
         router.patch(`/settings/errors/${error.hash}/resolve`, {}, {
@@ -32,7 +32,7 @@ export default function Show({ error }) {
                 <div className="flex items-center justify-between">
                     <div>
                         <Badge color="red" className="mb-2">{shortClass}</Badge>
-                        <h1 className="text-[28px] font-semibold tracking-tight text-slate-950">{error.message}</h1>
+                        <h1 className="break-words text-xl font-semibold tracking-tight text-slate-950 sm:text-[22px]">{error.message}</h1>
                     </div>
                     <div>
                         {error.resolved_at ? (
@@ -78,10 +78,10 @@ export default function Show({ error }) {
                             <Text className="text-sm font-medium">{t('ui.timeline')}</Text>
                         </div>
                         <div className="mt-2 space-y-1 text-sm text-slate-600">
-                            <p><span className="font-medium">{t('ui.first_seen_label')}</span> {new Date(error.first_seen_at).toLocaleString()}</p>
-                            <p><span className="font-medium">{t('ui.last_seen_label')}</span> {new Date(error.last_seen_at).toLocaleString()}</p>
+                            <p><span className="font-medium">{t('ui.first_seen_label')}</span> {new Date(error.first_seen_at).toLocaleString(locale || undefined)}</p>
+                            <p><span className="font-medium">{t('ui.last_seen_label')}</span> {new Date(error.last_seen_at).toLocaleString(locale || undefined)}</p>
                             {error.resolved_at && (
-                                <p><span className="font-medium">{t('ui.resolved_label')}</span> {new Date(error.resolved_at).toLocaleString()}</p>
+                                <p><span className="font-medium">{t('ui.resolved_label')}</span> {new Date(error.resolved_at).toLocaleString(locale || undefined)}</p>
                             )}
                         </div>
                     </PageSection>

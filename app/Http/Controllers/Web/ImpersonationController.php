@@ -24,7 +24,7 @@ class ImpersonationController extends Controller
 
         activity('security')->log("{$current->name} impersonated {$user->name}");
 
-        return redirect()->route('dashboard')->with('success', "Impersonating {$user->name}");
+        return redirect()->route('dashboard')->with('success', __('ui.flash_impersonating', ['name' => $user->name]));
     }
 
     public function stop(): RedirectResponse
@@ -37,6 +37,6 @@ class ImpersonationController extends Controller
         Auth::login($impersonator);
         session()->forget(['impersonator_id', 'impersonator_tenant_id']);
 
-        return redirect()->route('dashboard')->with('success', 'Back to your account');
+        return redirect()->route('dashboard')->with('success', __('ui.flash_back_to_account'));
     }
 }

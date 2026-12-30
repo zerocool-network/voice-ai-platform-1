@@ -40,7 +40,7 @@ export default function ForgotPassword({ status }) {
                         type="email"
                         value={data.email}
                         onChange={(e) => setData('email', e.target.value)}
-                        placeholder="you@company.com"
+                        placeholder={t('ui.placeholder_email')}
                         invalid={errors.email ? true : undefined}
                     />
                     {errors.email && <ErrorMessage>{errors.email}</ErrorMessage>}
