@@ -6,9 +6,11 @@ use App\Application\Flow\Services\TwilioPublicUrl;
 use App\Http\Middleware\ValidateTwilioRequest;
 use App\Infrastructure\Persistence\Eloquent\Flow\FlowModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
+use App\Jobs\RecordCallUsageJob;
 use Database\Factories\FlowModelFactory;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class ConsentDisclosureTest extends TestCase
@@ -150,5 +152,19 @@ class ConsentDisclosureTest extends TestCase
 
         $content = $response->getContent();
         $this->assertStringNotContainsString('<Gather', $content);
+    }
+
+    public function test_a_call_is_charged_once_when_the_caller_consents(): void
+    {
+        Queue::fake();
+        $params = ['CallSid' => 'CA'.str_repeat('9', 32), 'From' => '+12345678900', 'To' => '+15551234567'];
+
+        $this->post('twilio/inbound', $params)->assertOk();
+        $this->post('twilio/consent-callback', [...$params, 'Digits' => '2'])->assertOk();
+        Queue::assertNotPushed(RecordCallUsageJob::class);
+
+        $this->post('twilio/consent-callback', [...$params, 'Digits' => '1'])->assertOk();
+        Queue::assertPushed(RecordCallUsageJob::class, 1);
+        Queue::assertPushed(RecordCallUsageJob::class, fn (RecordCallUsageJob $job): bool => $job->tenantId === $this->tenant->id);
     }
 }

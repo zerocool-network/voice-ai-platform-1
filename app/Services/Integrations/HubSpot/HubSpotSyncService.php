@@ -2,6 +2,7 @@
 
 namespace App\Services\Integrations\HubSpot;
 
+use App\Enums\HubSpotObjectType;
 use App\Enums\IntegrationProvider;
 use App\Enums\IntegrationStatus;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
@@ -17,6 +18,7 @@ use HubSpot\Client\Crm\Objects\Notes\Model\SimplePublicObjectInputForCreate as N
 use HubSpot\Client\Crm\Tickets\Model\AssociationSpec as TicketAssociationSpec;
 use HubSpot\Client\Crm\Tickets\Model\PublicAssociationsForObject as TicketAssociations;
 use HubSpot\Client\Crm\Tickets\Model\SimplePublicObjectInputForCreate as TicketCreateInput;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class HubSpotSyncService
@@ -24,6 +26,7 @@ class HubSpotSyncService
     public function __construct(
         private readonly HubSpotOAuthService $oauth,
         private readonly IntegrationConnectionService $connections,
+        private readonly HubSpotRecordDirectory $directory,
     ) {}
 
     /** @return array{ok: bool, contact_id: ?string, error: ?string} */
@@ -39,20 +42,19 @@ class HubSpotSyncService
         try {
             $hubspot = $this->oauth->clientFor($tenant);
             $phone = $this->normalizePhone($call->from_number);
-            $contactId = $this->findContactIdByPhone($hubspot, $phone);
+            $contactId = $this->directory->resolve(
+                $tenant,
+                HubSpotObjectType::Contacts,
+                $phone,
+                fn (): ?string => $this->findContactIdByPhone($hubspot, $phone),
+                ($sync['create_contact'] ?? true) ? fn (): string => $this->createContact($hubspot, $phone) : null,
+            )['id'];
 
-            if ($contactId === null && ($sync['create_contact'] ?? true)) {
-                $contactId = $this->createContact($hubspot, $phone, $call);
-            }
-
-            if (! $contactOnly && $contactId !== null && ($sync['log_call_engagement'] ?? true)) {
-                $this->logCallEngagement($hubspot, $contactId, $call);
-            }
-
-            $context = $call->context ?? [];
-            $transferred = ($context['transferred'] ?? false) || ($call->status === 'transferred');
-            if (! $contactOnly && $contactId !== null && $transferred && ($sync['create_ticket_on_transfer'] ?? false)) {
-                $this->createTicket($hubspot, $contactId, $call);
+            if (! $contactOnly && $contactId !== null) {
+                Cache::lock('hubspot-call:'.$call->id, 120)->block(
+                    30,
+                    fn () => $this->recordFinishedCall($hubspot, $contactId, $call->refresh(), $sync),
+                );
             }
 
             $this->connections->put($tenant, IntegrationProvider::HubSpot, [
@@ -82,6 +84,32 @@ class HubSpotSyncService
         }
     }
 
+    /**
+     * Writes each record once, however many times the call is synced.
+     *
+     * @param  array<string, mixed>  $sync
+     */
+    private function recordFinishedCall(mixed $hubspot, string $contactId, CallModel $call, array $sync): void
+    {
+        if (($sync['log_call_engagement'] ?? true) && ! isset($call->hubspot_records['note'])) {
+            $this->logCallEngagement($hubspot, $contactId, $call);
+            $this->markRecorded($call, 'note');
+        }
+
+        $transferred = ($call->context['transferred'] ?? false) || $call->status === 'transferred';
+
+        if ($transferred && ($sync['create_ticket_on_transfer'] ?? false) && ! isset($call->hubspot_records['ticket'])) {
+            $this->createTicket($hubspot, $contactId, $call);
+            $this->markRecorded($call, 'ticket');
+        }
+    }
+
+    private function markRecorded(CallModel $call, string $record): void
+    {
+        $call->hubspot_records = [...($call->hubspot_records ?? []), $record => now()->toIso8601String()];
+        $call->saveQuietly();
+    }
+
     private function findContactIdByPhone(mixed $hubspot, string $phone): ?string
     {
         $filter = new ContactFilter([
@@ -104,7 +132,7 @@ class HubSpotSyncService
         return $results[0]->getId();
     }
 
-    private function createContact(mixed $hubspot, string $phone, CallModel $call): ?string
+    private function createContact(mixed $hubspot, string $phone): string
     {
         $properties = [
             'phone' => $phone,

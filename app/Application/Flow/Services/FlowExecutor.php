@@ -9,9 +9,11 @@ use App\Domain\Flow\Services\JsonTemplate;
 use App\Domain\Knowledge\Services\KnowledgeRetrievalService;
 use App\Domain\Knowledge\Services\RetrievalType;
 use App\Domain\Voice\Services\VoiceAgentGateway;
+use App\Enums\HubSpotFlowAction;
 use App\Enums\IntegrationProvider;
 use App\Enums\IntegrationStatus;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
+use App\Jobs\Integrations\RunHubSpotFlowActionJob;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
 use App\Services\ConsumptionRecorder;
 use App\Services\ConversationMemoryService;
@@ -104,7 +106,7 @@ class FlowExecutor
             'llm' => $this->llmStep($step, $flow, $call),
             'condition' => $this->conditionStep($step, $flow, $call),
             'goto' => $this->gotoStep($step, $flow),
-            'transfer' => $this->transferStep($step),
+            'transfer' => $this->transferStep($step, $call),
             'knowledge' => $this->knowledgeStep($step, $flow, $call),
             'webhook' => $this->webhookStep($step, $flow, $call),
             'mcp_tool' => $this->mcpToolStep($step, $flow, $call),
@@ -323,7 +325,7 @@ class FlowExecutor
     }
 
     /** @param FlowStep $step */
-    private function transferStep(array $step): VoiceResponse
+    private function transferStep(array $step, ?Call $call): VoiceResponse
     {
         $response = new VoiceResponse;
         $config = $step['config'];
@@ -333,11 +335,17 @@ class FlowExecutor
         if ($value === '') {
             $this->speak($response, 'No destination configured.');
             $response->hangup();
-        } elseif ($destination === 'sip') {
-            $dial = $response->dial('');
-            $dial->sip($value);
         } else {
-            $response->dial($value);
+            if ($destination === 'sip') {
+                $dial = $response->dial('');
+                $dial->sip($value);
+            } else {
+                $response->dial($value);
+            }
+
+            // The status callback later marks the call completed, so keep the transfer in the context as well.
+            $call?->markTransferred();
+            $call?->updateContext(['transferred' => true]);
         }
 
         return $response;
@@ -657,7 +665,22 @@ class FlowExecutor
             return $response;
         }
 
-        SyncCallToHubSpotJob::dispatch($tenant->id, $call->id(), contactOnly: true);
+        $config = $step['config'];
+        // Steps saved with an action that no longer exists keep doing what they always did.
+        $action = HubSpotFlowAction::tryFrom((string) ($config['action'] ?? '')) ?? HubSpotFlowAction::SyncCall;
+        $properties = $this->renderPayload($config['properties_json'] ?? '');
+
+        if ($action === HubSpotFlowAction::SyncCall) {
+            SyncCallToHubSpotJob::dispatch($tenant->id, $call->id(), contactOnly: true);
+        } elseif ($properties === null) {
+            $this->logger?->warning('HubSpot step skipped: properties are not valid JSON', ['flow_id' => $flow->id(), 'step_id' => $step['id']]);
+            $this->redirectIfNext($response, $step);
+
+            return $response;
+        } else {
+            RunHubSpotFlowActionJob::dispatch($tenant->id, $call->id(), (string) $call->currentStep(), $action, $properties);
+        }
+
         $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.hubspot_queued'));
         $this->redirectIfNext($response, $step);
 
@@ -919,6 +942,11 @@ class FlowExecutor
             [
                 'flow_name' => $flow->name(),
                 'flow_id' => $flow->id(),
+            ],
+            $call === null ? [] : [
+                'from_number' => $call->fromNumber()->value(),
+                'to_number' => $call->toNumber()->value(),
+                'call_sid' => $call->callSid()->value(),
             ],
             $call?->context() ?? [],
         );

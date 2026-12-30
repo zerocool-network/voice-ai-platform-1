@@ -38,7 +38,7 @@ class HubSpotCrmService
     }
 
     /**
-     * @param  array<string, mixed>  $filters
+     * @param  list<array<string, mixed>>  $filters
      * @param  list<string>|null  $properties
      * @return array{ok: bool, status: int, data: mixed, error: ?string, missing_scope: bool, rate_limited: bool}
      */
@@ -91,18 +91,20 @@ class HubSpotCrmService
     }
 
     /**
-     * @param  array<string, mixed>  $properties
+     * @param  array<array-key, mixed>  $properties
+     * @param  list<array<string, mixed>>  $associations
      * @return array{ok: bool, status: int, data: mixed, error: ?string, missing_scope: bool, rate_limited: bool}
      */
-    public function create(TenantModel $tenant, HubSpotObjectType $type, array $properties): array
+    public function create(TenantModel $tenant, HubSpotObjectType $type, array $properties, array $associations = []): array
     {
         return $this->api->post($tenant, '/crm/v3/objects/'.$type->apiPath(), [
             'properties' => $properties,
+            ...($associations === [] ? [] : ['associations' => $associations]),
         ]);
     }
 
     /**
-     * @param  array<string, mixed>  $properties
+     * @param  array<array-key, mixed>  $properties
      * @return array{ok: bool, status: int, data: mixed, error: ?string, missing_scope: bool, rate_limited: bool}
      */
     public function update(TenantModel $tenant, HubSpotObjectType $type, string $id, array $properties): array

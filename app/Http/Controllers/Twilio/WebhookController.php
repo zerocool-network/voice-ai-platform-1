@@ -310,6 +310,7 @@ class WebhookController extends Controller
 
             $data = InboundCallData::fromTwilio($request->all());
             $call = $this->handleInboundCall->execute($data);
+            RecordCallUsageJob::dispatch($call->tenantId());
 
             $flow = $this->flowRepository->findById($call->getFlowId() ?? '');
 

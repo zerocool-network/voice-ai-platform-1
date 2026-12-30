@@ -7,6 +7,7 @@ use App\Enums\IntegrationStatus;
 use App\Services\Integrations\IntegrationConnectionService;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -22,12 +23,14 @@ class ImportHubSpotPrivateTokenTest extends TestCase
             'api.hubapi.com/account-info/v3/details' => Http::response([
                 'portalId' => 149028747,
             ]),
-            'api.hubapi.com/oauth/v1/access-tokens/pat-test-token' => Http::response([
+            'api.hubapi.com/oauth/v2/private-apps/get/access-token-info' => Http::response([
                 'scopes' => [
                     'oauth',
                     'crm.objects.contacts.read',
                     'crm.lists.read',
                     'forms',
+                    'crm.objects.tickets.read',
+                    'crm.objects.tickets.write',
                     'settings.users.read',
                 ],
                 'hub_id' => 149028747,
@@ -47,6 +50,9 @@ class ImportHubSpotPrivateTokenTest extends TestCase
         $this->assertSame('149028747', $hubspot['portal_id']);
         $this->assertContains('crm.lists.read', $hubspot['scopes']);
         $this->assertContains('settings.users.read', $hubspot['scopes']);
+        $this->assertContains('tickets', $hubspot['scopes']);
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/access-token-info')
+            && $request->hasHeader('Authorization', 'Bearer pat-test-token'));
 
         $stored = app(IntegrationConnectionService::class)->get($tenant, IntegrationProvider::HubSpot);
         $this->assertNotEmpty($stored['oauth']['access_token'] ?? null);

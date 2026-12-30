@@ -53,7 +53,7 @@ Hecho cuando: 0 avisos críticos o altos, o cada excepción queda justificada aq
 `media-stream-worker/Dockerfile` hace `COPY .env ./`. También ejecuta `npm ci` sin copiar el lockfile.
 - [x] Quitar la copia, pasar variables al arrancar, añadir `.dockerignore`.
 - [x] Copiar el lockfile y construir la imagen para comprobarlo.
-- [ ] Si se publicó alguna imagen, rotar todas sus claves.
+- [x] Si se publicó alguna imagen, rotar todas sus claves. No se publicó ninguna (confirmado el 2026-12-30).
 
 ### 5. Limitar silencios seguidos
 En AI Assistant el silencio vuelve a `ai_loop` y cada vuelta llama a la IA.
@@ -68,10 +68,10 @@ En AI Assistant el silencio vuelve a `ai_loop` y cada vuelta llama a la IA.
 
 ### 7. Probar HubSpot contra el sandbox
 Hoy ningún cliente local tiene HubSpot conectado. Los tests usan respuestas simuladas.
-- [ ] Conectar el portal **sandbox** por OAuth o token privado, y comprobar el portal antes de escribir.
-- [ ] `php artisan hubspot:diagnose-scopes`.
-- [ ] Crear contactos de prueba marcados, sincronizar una llamada y comprobar contacto, actividad y ticket en HubSpot.
-- [ ] Repetir la sincronización para ver si duplica. Borrar los datos de prueba.
+- [x] Conectar el portal **sandbox** por OAuth o token privado, y comprobar el portal antes de escribir.
+- [x] `php artisan hubspot:diagnose-scopes`.
+- [x] Crear contactos de prueba marcados, sincronizar una llamada y comprobar contacto, actividad y ticket en HubSpot.
+- [x] Repetir la sincronización para ver si duplica. Borrar los datos de prueba.
 
 ### 8. Limpiar git
 - [x] `git rm -r --cached media-stream-worker/node_modules` e ignorarlo, en un commit separado (28.480 archivos).
@@ -94,8 +94,12 @@ Las rutas de voz solo aceptan la firma del token global. Una llamada firmada por
 
 ### 13. Rescatar lo útil de la PR #2 (rendimiento de llamadas)
 - [x] Comparar con la rama actual y rehacer solo lo que sigue haciendo falta.
-- [ ] Decidir si se cobran las llamadas con consentimiento: `consentCallback` no registra uso en Stripe y `inbound` sí.
-- [ ] El editor ofrece varias acciones de HubSpot (negocio, ticket, tarea…), pero el paso ignora la elegida y siempre sincroniza el contacto.
+- [x] Decidir si se cobran las llamadas con consentimiento: `consentCallback` no registra uso en Stripe y `inbound` sí.
+- [x] El editor ofrece varias acciones de HubSpot (negocio, ticket, tarea…), pero el paso ignora la elegida y siempre sincroniza el contacto.
+
+### 14. Opciones de HubSpot que no hacen nada
+- [x] El asistente de sincronización de voz deja activar empresa, lead, negocio, tarea y eventos, y mapear propiedades, pero `HubSpotSyncService` solo usa contacto, nota y ticket.
+- [x] «Crear ticket al transferir» nunca se cumple: ningún paso marca la llamada como transferida.
 
 ## Fuera de este plan
 Renovar la clave de Zen y certificar 500 llamadas simultáneas.
@@ -117,3 +121,7 @@ Renovar la clave de Zen y certificar 500 llamadas simultáneas.
 - 2026-12-30 — Tarea 9: `ExecuteFlow` borrado con su test; `FlowExecutor` es el único motor. `StepResult` queda sin uso salvo en su propio test.
 - 2026-12-30 — Tarea 12: las llamadas aceptan la firma de la cuenta de Twilio del dueño del flujo (`TwilioRequestOwner`) y, una vez creadas, la del dueño de la llamada. Un cliente no puede iniciar, avanzar ni cargar a otro una llamada. El consentimiento y el uso siguen al dueño del flujo. Solo se descargan grabaciones de `https://*.twilio.com`. Las llamadas programadas usan `TWILIO_WEBHOOK_BASE_URL`, la misma URL con la que se valida la firma. ConversationRelay sigue solo con el token global a propósito: ningún paso genera esas llamadas.
 - 2026-12-30 — Tarea 13: la IA tiene 9 segundos en total, reintentos incluidos (`FLOW_AI_TIMEOUT`); antes podía pasar de los 15 en los que Twilio corta. También se acortan memoria, búsqueda de conocimiento y n8n. El uso de Stripe y el paso de HubSpot van por cola. El paso de HubSpot solo asegura el contacto: la nota y el ticket se crean una vez, al terminar. Índices nuevos para el flujo por número y los listados. `retry_after` sube a 660 y Horizon a 630: con 90 y 60, una campaña de SMS larga se daba por fallida a medias. Descartado de la PR #2: `tries: 3` (repetiría SMS), `fast_termination`, silenciar trabajos, bajar a 4 procesos y la caché de memoria (la clave no separaba cuentas).
+- 2026-12-30 — PR #3 y #4 fusionadas en `main`; la #2, cerrada.
+- 2026-12-30 — Tarea 14 cerrada. El paso `transfer` marca la llamada como transferida (`status` y `context.transferred`) solo si hay destino; el callback posterior la pasa a `completed` pero el contexto se conserva y el ticket al transferir ya se crea. El asistente de sincronización de voz queda en reglas (contacto, engagement, ticket al transferir) y prueba; se quitan empresa, lead, negocio, tarea, eventos, mapa de propiedades y destinos, junto con su validación y traducciones. Falta la prueba real del sandbox (tarea 7).
+- 2026-12-30 — Tarea 13 cerrada. El paso de HubSpot ejecuta la acción elegida por cola: contacto, empresa, negocio, ticket, lead, nota o tarea, enlazada al contacto de quien llama y una sola vez por paso y llamada. Se quitan del editor los eventos de línea de tiempo y de aplicación (exigen plantillas propias de la app), asociar registros (ya es automático) y registrar llamada (lo hace la sincronización final). `{{from_number}}`, `{{to_number}}` y `{{call_sid}}` funcionan en todos los pasos; el editor sugería la primera y no existía. Las llamadas con consentimiento se cobran cuando la persona acepta. Falta probarlo contra el sandbox (tarea 7).
+- 2026-12-30 — Tarea 7: probado contra el portal de prueba 149028747 (`DEVELOPER_TEST`), conectado a Acme Corp en local. Funcionan contacto, empresa, negocio, ticket, nota, tarea, la sincronización final y el ticket al transferir. Datos de prueba borrados. **Lead sin validar:** HubSpot responde 403 en esa cuenta aunque el token tiene los permisos de leads. La prueba destapó dos fallos, ya corregidos: contactos y empresas duplicados porque el buscador de HubSpot tarda segundos en ver lo nuevo (`HubSpotRecordDirectory`), y notas y tickets repetidos al sincronizar dos veces (`calls.hubspot_records`). `hubspot:import-private-token` lee ya los permisos reales. Sin probar: la conexión por OAuth.

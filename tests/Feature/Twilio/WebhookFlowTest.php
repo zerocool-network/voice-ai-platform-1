@@ -420,6 +420,10 @@ class WebhookFlowTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('<Dial>+15551234567</Dial>', $response->getContent() ?: '');
+
+        $call = CallModel::where('call_sid', $callSid)->firstOrFail();
+        $this->assertSame('transferred', $call->status);
+        $this->assertTrue($call->context['transferred'] ?? false);
     }
 
     public function test_ask_speech_step_returns_gather_with_input_speech(): void

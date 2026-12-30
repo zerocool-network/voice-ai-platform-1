@@ -277,8 +277,6 @@ class HubSpotModuleService
             'status' => 200,
             'data' => [
                 'sync' => $sync,
-                'property_map' => $sync['property_map'] ?? [],
-                'targets' => ['contacts', 'companies', 'leads', 'deals', 'tickets', 'calls', 'notes', 'tasks'],
             ],
             'error' => null,
             'missing_scope' => false,

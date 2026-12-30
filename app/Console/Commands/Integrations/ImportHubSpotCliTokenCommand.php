@@ -111,7 +111,6 @@ class ImportHubSpotCliTokenCommand extends Command
                 'create_contact' => true,
                 'log_call_engagement' => true,
                 'create_ticket_on_transfer' => false,
-                'property_map' => [],
             ],
         ]);
 

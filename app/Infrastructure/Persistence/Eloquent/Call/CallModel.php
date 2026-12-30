@@ -26,6 +26,7 @@ use Laravel\Scout\Searchable;
  * @property int $duration_seconds
  * @property string|null $current_step
  * @property array<string, mixed>|null $context
+ * @property array<string, string>|null $hubspot_records When each HubSpot record of the call was written.
  * @property string|null $error
  * @property string|null $recording_sid
  * @property string|null $recording_url
@@ -126,6 +127,7 @@ class CallModel extends Model
     {
         return [
             'context' => 'array',
+            'hubspot_records' => 'array',
             'duration_seconds' => 'integer',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
