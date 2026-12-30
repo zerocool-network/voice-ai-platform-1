@@ -17,10 +17,13 @@ class OpenAiService implements AiServiceInterface
     public function chat(array $messages, float $temperature = 0.7, int $maxTokens = 512): string
     {
         $attempts = 3;
+        $deadline = microtime(true) + (int) config('flow.ai_timeout');
 
         while (true) {
             try {
                 $response = Http::withToken($this->apiKey)
+                    ->timeout(max(1, (int) floor($deadline - microtime(true))))
+                    ->connectTimeout(3)
                     ->post($this->baseUrl.'/chat/completions', [
                         'model' => $this->model,
                         'messages' => $messages,
@@ -32,7 +35,7 @@ class OpenAiService implements AiServiceInterface
 
                 return $response['choices'][0]['message']['content'] ?? '';
             } catch (RequestException $e) {
-                if ($attempts <= 1 || ! in_array($e->response->status(), [429, 502, 503], true)) {
+                if ($attempts <= 1 || $deadline - microtime(true) < 1.5 || ! in_array($e->response->status(), [429, 502, 503], true)) {
                     throw $e;
                 }
 

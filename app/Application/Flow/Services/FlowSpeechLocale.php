@@ -154,8 +154,7 @@ final class FlowSpeechLocale
             'speech.n8n_triggered' => 'n8n workflow triggered.',
             'speech.n8n_failed' => 'n8n workflow action failed.',
             'speech.hubspot_not_configured' => 'HubSpot is not configured.',
-            'speech.hubspot_synced' => 'HubSpot sync completed.',
-            'speech.hubspot_failed' => 'HubSpot sync failed.',
+            'speech.hubspot_queued' => 'We are saving the details of your call.',
             'speech.memory_unavailable' => 'Unable to load your profile.',
             'speech.voice_agent_unavailable' => 'The voice agent is not available. Goodbye.',
         ];

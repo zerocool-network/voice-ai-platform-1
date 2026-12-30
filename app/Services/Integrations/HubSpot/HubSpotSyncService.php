@@ -27,7 +27,7 @@ class HubSpotSyncService
     ) {}
 
     /** @return array{ok: bool, contact_id: ?string, error: ?string} */
-    public function syncCall(TenantModel $tenant, CallModel $call): array
+    public function syncCall(TenantModel $tenant, CallModel $call, bool $contactOnly = false): array
     {
         if ($this->connections->status($tenant, IntegrationProvider::HubSpot) !== IntegrationStatus::Connected) {
             return ['ok' => false, 'contact_id' => null, 'error' => __('ui.flash_hubspot_not_connected')];
@@ -45,13 +45,13 @@ class HubSpotSyncService
                 $contactId = $this->createContact($hubspot, $phone, $call);
             }
 
-            if ($contactId !== null && ($sync['log_call_engagement'] ?? true)) {
+            if (! $contactOnly && $contactId !== null && ($sync['log_call_engagement'] ?? true)) {
                 $this->logCallEngagement($hubspot, $contactId, $call);
             }
 
             $context = $call->context ?? [];
             $transferred = ($context['transferred'] ?? false) || ($call->status === 'transferred');
-            if ($contactId !== null && $transferred && ($sync['create_ticket_on_transfer'] ?? false)) {
+            if (! $contactOnly && $contactId !== null && $transferred && ($sync['create_ticket_on_transfer'] ?? false)) {
                 $this->createTicket($hubspot, $contactId, $call);
             }
 

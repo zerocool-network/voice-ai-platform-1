@@ -10,7 +10,7 @@ use WebSocket\TimeoutException;
 
 class ElevenLabsAgentService implements AiServiceInterface
 {
-    private const CONVERSATION_TIMEOUT = 30;
+    private float $deadline = 0;
 
     public function __construct(
         private readonly string $apiKey,
@@ -20,6 +20,7 @@ class ElevenLabsAgentService implements AiServiceInterface
 
     public function chat(array $messages, float $temperature = 0.7, int $maxTokens = 512): string
     {
+        $this->deadline = microtime(true) + (int) config('flow.ai_timeout');
         $signedUrl = $this->getSignedUrl();
         $text = $this->buildPrompt($messages);
 
@@ -30,12 +31,17 @@ class ElevenLabsAgentService implements AiServiceInterface
     {
         $response = Http::withHeaders([
             'xi-api-key' => $this->apiKey,
-        ])->get(
+        ])->timeout($this->remainingSeconds())->get(
             'https://api.elevenlabs.io/v1/convai/conversation/get-signed-url',
             ['agent_id' => $this->agentId],
         )->throw()->json();
 
         return $response['signed_url'] ?? throw new \RuntimeException('Failed to get signed URL from ElevenLabs');
+    }
+
+    private function remainingSeconds(): int
+    {
+        return max(1, (int) floor($this->deadline - microtime(true)));
     }
 
     /** @param array<int, array{role: string, content: string}> $messages */
@@ -69,7 +75,7 @@ class ElevenLabsAgentService implements AiServiceInterface
         ]);
 
         $client = new Client($url, [
-            'timeout' => self::CONVERSATION_TIMEOUT,
+            'timeout' => $this->remainingSeconds(),
             'context' => $context,
         ]);
 
@@ -168,7 +174,12 @@ class ElevenLabsAgentService implements AiServiceInterface
         while ($iteration < $maxIterations) {
             $iteration++;
 
+            if (microtime(true) >= $this->deadline) {
+                break;
+            }
+
             try {
+                $client->setTimeout($this->remainingSeconds());
                 $raw = $client->receive();
             } catch (TimeoutException) {
                 break;
