@@ -8,6 +8,9 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Request;
 
+/**
+ * Laravel discovers these handlers by their event type; also subscribing the class would log everything twice.
+ */
 class UserActivitySubscriber
 {
     public function handleLogin(Login $event): void
@@ -44,15 +47,5 @@ class UserActivitySubscriber
             ->causedBy($user)
             ->event('logout')
             ->log(':causer.name cerró sesión');
-    }
-
-    /** @return array<class-string, string> */
-    public function subscribe(): array
-    {
-        return [
-            Login::class => 'handleLogin',
-            Failed::class => 'handleFailed',
-            Logout::class => 'handleLogout',
-        ];
     }
 }

@@ -132,4 +132,15 @@ class ActivityLogPageTest extends TestCase
             ActivityModel::where('event', 'login_failed')->orderBy('id')->pluck('tenant_id')->unique()->values()->all(),
         );
     }
+
+    public function test_each_session_event_is_logged_once(): void
+    {
+        $this->post('/login', ['email' => $this->owner->email, 'password' => 'wrong']);
+        $this->post('/login', ['email' => $this->owner->email, 'password' => 'password']);
+        $this->post('/logout');
+
+        foreach (['login_failed', 'login', 'logout'] as $event) {
+            $this->assertSame(1, ActivityModel::where('event', $event)->count(), $event);
+        }
+    }
 }
