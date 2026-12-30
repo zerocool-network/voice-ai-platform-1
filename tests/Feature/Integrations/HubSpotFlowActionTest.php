@@ -3,11 +3,14 @@
 namespace Tests\Feature\Integrations;
 
 use App\Enums\HubSpotFlowAction;
+use App\Enums\IntegrationProvider;
 use App\Http\Middleware\ValidateTwilioRequest;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Jobs\Integrations\RunHubSpotFlowActionJob;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
+use App\Services\Integrations\HubSpot\HubSpotOAuthService;
+use App\Services\Integrations\IntegrationConnectionService;
 use Database\Factories\FlowModelFactory;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -146,6 +149,42 @@ class HubSpotFlowActionTest extends TestCase
         RunHubSpotFlowActionJob::dispatch(TenantFactory::new()->create()->id, CallModel::sole()->id, 'other', HubSpotFlowAction::CreateTicket);
 
         $this->assertCount($sent, Http::recorded());
+    }
+
+    public function test_a_transferred_call_creates_a_ticket_when_enabled(): void
+    {
+        $callSid = 'CA'.str_repeat('6', 32);
+        app(IntegrationConnectionService::class)->put(
+            $this->tenant,
+            IntegrationProvider::HubSpot,
+            ['sync' => ['create_ticket_on_transfer' => true]],
+        );
+        FlowModelFactory::new()->withPhone(self::NUMBER)->create([
+            'tenant_id' => $this->tenant->id,
+            'language' => 'en-US',
+            'config' => ['start_step' => 'handoff', 'steps' => [
+                'handoff' => ['id' => 'handoff', 'type' => 'transfer', 'config' => ['destination' => 'number', 'value' => '+15551234567']],
+            ]],
+        ]);
+
+        $this->post('/twilio/inbound', ['CallSid' => $callSid, 'From' => self::CALLER, 'To' => self::NUMBER])
+            ->assertOk()->assertSee('<Dial>+15551234567</Dial>', false);
+
+        $hubspot = \Mockery::mock();
+        $hubspot->shouldReceive('crm->contacts->searchApi->doSearch->getResults')->andReturn([new class
+        {
+            public function getId(): string
+            {
+                return '501';
+            }
+        }]);
+        $hubspot->shouldReceive('crm->objects->notes->basicApi->create')->once();
+        $hubspot->shouldReceive('crm->tickets->basicApi->create')->once()
+            ->with(\Mockery::on(fn ($input): bool => str_contains($input->getProperties()['subject'], $callSid)));
+        $this->mock(HubSpotOAuthService::class)
+            ->shouldReceive('clientFor')->andReturn($hubspot);
+
+        SyncCallToHubSpotJob::dispatchSync($this->tenant->id, CallModel::sole()->id);
     }
 
     public function test_invalid_properties_create_nothing(): void

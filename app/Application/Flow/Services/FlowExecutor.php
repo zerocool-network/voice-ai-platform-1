@@ -106,7 +106,7 @@ class FlowExecutor
             'llm' => $this->llmStep($step, $flow, $call),
             'condition' => $this->conditionStep($step, $flow, $call),
             'goto' => $this->gotoStep($step, $flow),
-            'transfer' => $this->transferStep($step),
+            'transfer' => $this->transferStep($step, $call),
             'knowledge' => $this->knowledgeStep($step, $flow, $call),
             'webhook' => $this->webhookStep($step, $flow, $call),
             'mcp_tool' => $this->mcpToolStep($step, $flow, $call),
@@ -325,7 +325,7 @@ class FlowExecutor
     }
 
     /** @param FlowStep $step */
-    private function transferStep(array $step): VoiceResponse
+    private function transferStep(array $step, ?Call $call): VoiceResponse
     {
         $response = new VoiceResponse;
         $config = $step['config'];
@@ -335,11 +335,17 @@ class FlowExecutor
         if ($value === '') {
             $this->speak($response, 'No destination configured.');
             $response->hangup();
-        } elseif ($destination === 'sip') {
-            $dial = $response->dial('');
-            $dial->sip($value);
         } else {
-            $response->dial($value);
+            if ($destination === 'sip') {
+                $dial = $response->dial('');
+                $dial->sip($value);
+            } else {
+                $response->dial($value);
+            }
+
+            // The status callback later marks the call completed, so keep the transfer in the context as well.
+            $call?->markTransferred();
+            $call?->updateContext(['transferred' => true]);
         }
 
         return $response;

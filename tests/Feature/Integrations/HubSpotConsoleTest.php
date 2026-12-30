@@ -474,6 +474,40 @@ class HubSpotConsoleTest extends TestCase
             );
     }
 
+    public function test_voice_sync_only_stores_the_options_that_are_used(): void
+    {
+        $this->actingAs($this->user)
+            ->post(route('settings.integrations.hubspot.voice-sync.update'), [
+                'create_contact' => true,
+                'log_call_engagement' => false,
+                'create_ticket_on_transfer' => true,
+                'create_company' => true,
+                'property_map' => ['from_number' => 'phone'],
+                'target_objects' => ['companies'],
+            ])
+            ->assertRedirect();
+
+        $sync = $this->tenant->fresh()->settings['integrations']['hubspot']['sync'];
+
+        $this->assertSame([
+            'create_contact' => true,
+            'log_call_engagement' => false,
+            'create_ticket_on_transfer' => true,
+        ], $sync);
+    }
+
+    public function test_voice_sync_wizard_only_offers_the_options_that_run(): void
+    {
+        $wizard = (string) file_get_contents(resource_path('js/Pages/Settings/Integrations/HubSpot/Voice/SyncWizard.jsx'));
+
+        foreach (['create_contact', 'log_call_engagement', 'create_ticket_on_transfer'] as $kept) {
+            $this->assertStringContainsString("'{$kept}'", $wizard);
+        }
+        foreach (['create_company', 'create_lead', 'create_deal', 'log_task', 'send_timeline_event', 'send_app_event', 'property_map', 'target_objects'] as $removed) {
+            $this->assertStringNotContainsString($removed, $wizard);
+        }
+    }
+
     public function test_agent_cannot_mutate_hubspot(): void
     {
         $agent = User::factory()->create([

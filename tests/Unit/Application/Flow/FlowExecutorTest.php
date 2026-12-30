@@ -296,6 +296,32 @@ class FlowExecutorTest extends TestCase
         $this->assertStringContainsString('<Hangup/>', $xml);
     }
 
+    public function test_transfer_step_marks_call_as_transferred(): void
+    {
+        $flow = $this->makeFlow([
+            's1' => ['id' => 's1', 'type' => 'transfer', 'config' => ['destination' => 'number', 'value' => '+15551234567']],
+        ]);
+        $call = $this->makeCall();
+
+        $this->executor->executeStep('s1', $flow, $call);
+
+        $this->assertSame('transferred', $call->status());
+        $this->assertTrue($call->context()['transferred'] ?? false);
+    }
+
+    public function test_transfer_step_without_destination_does_not_mark_call_as_transferred(): void
+    {
+        $flow = $this->makeFlow([
+            's1' => ['id' => 's1', 'type' => 'transfer', 'config' => ['destination' => 'number', 'value' => '']],
+        ]);
+        $call = $this->makeCall();
+
+        $this->executor->executeStep('s1', $flow, $call);
+
+        $this->assertSame('initiated', $call->status());
+        $this->assertArrayNotHasKey('transferred', $call->context());
+    }
+
     public function test_goto_step_redirects(): void
     {
         $flow = $this->makeFlow([

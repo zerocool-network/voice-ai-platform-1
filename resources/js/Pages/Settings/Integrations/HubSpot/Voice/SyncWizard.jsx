@@ -4,13 +4,12 @@ import DataTable from '@/Components/DataTable';
 import { Button } from '@/Components/catalyst/button';
 import { Field, Label } from '@/Components/catalyst/fieldset';
 import { Checkbox } from '@/Components/catalyst/checkbox';
-import { Input } from '@/Components/catalyst/input';
 import { Text } from '@/Components/catalyst/text';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
-const STEPS = ['rules', 'property_map', 'targets', 'test'];
+const STEPS = ['rules', 'test'];
 
 export default function SyncWizard({ integration, voice, recent_calls = [], api_meta, nav }) {
     const { t } = useTranslation();
@@ -20,28 +19,7 @@ export default function SyncWizard({ integration, voice, recent_calls = [], api_
         create_contact: sync.create_contact ?? true,
         log_call_engagement: sync.log_call_engagement ?? true,
         create_ticket_on_transfer: sync.create_ticket_on_transfer ?? false,
-        create_company: sync.create_company ?? false,
-        create_lead: sync.create_lead ?? false,
-        create_deal: sync.create_deal ?? false,
-        log_task: sync.log_task ?? false,
-        send_timeline_event: sync.send_timeline_event ?? false,
-        send_app_event: sync.send_app_event ?? false,
-        property_map: sync.property_map || {
-            from_number: 'phone',
-            call_sid: 'hs_call_callee_object_id',
-            duration_seconds: 'hs_call_duration',
-        },
-        target_objects: sync.target_objects || ['contacts', 'calls', 'notes'],
     });
-
-    const toggleTarget = (slug, checked) => {
-        setData(
-            'target_objects',
-            checked
-                ? [...new Set([...(data.target_objects || []), slug])]
-                : (data.target_objects || []).filter((x) => x !== slug),
-        );
-    };
 
     return (
         <>
@@ -69,17 +47,7 @@ export default function SyncWizard({ integration, voice, recent_calls = [], api_
 
                         {step === 0 && (
                             <div className="space-y-3">
-                                {[
-                                    'create_contact',
-                                    'log_call_engagement',
-                                    'create_ticket_on_transfer',
-                                    'create_company',
-                                    'create_lead',
-                                    'create_deal',
-                                    'log_task',
-                                    'send_timeline_event',
-                                    'send_app_event',
-                                ].map((key) => (
+                                {['create_contact', 'log_call_engagement', 'create_ticket_on_transfer'].map((key) => (
                                     <Field key={key} className="flex items-center gap-2">
                                         <Checkbox checked={Boolean(data[key])} onChange={(checked) => setData(key, checked)} />
                                         <Label>{t(`hubspot.sync_${key}`)}</Label>
@@ -89,40 +57,6 @@ export default function SyncWizard({ integration, voice, recent_calls = [], api_
                         )}
 
                         {step === 1 && (
-                            <div className="space-y-3">
-                                {Object.entries(data.property_map || {}).map(([from, to]) => (
-                                    <div key={from} className="grid gap-2 sm:grid-cols-2">
-                                        <Field>
-                                            <Label>{t('hubspot.voice_field')}</Label>
-                                            <Input value={from} disabled />
-                                        </Field>
-                                        <Field>
-                                            <Label>{t('hubspot.hubspot_property')}</Label>
-                                            <Input
-                                                value={to}
-                                                onChange={(e) => setData('property_map', { ...data.property_map, [from]: e.target.value })}
-                                            />
-                                        </Field>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-
-                        {step === 2 && (
-                            <div className="space-y-2">
-                                {(voice?.targets || []).map((slug) => (
-                                    <Field key={slug} className="flex items-center gap-2">
-                                        <Checkbox
-                                            checked={(data.target_objects || []).includes(slug)}
-                                            onChange={(checked) => toggleTarget(slug, checked)}
-                                        />
-                                        <Label>{slug}</Label>
-                                    </Field>
-                                ))}
-                            </div>
-                        )}
-
-                        {step === 3 && (
                             <div className="space-y-4">
                                 <Text>{t('hubspot.sync_test_hint')}</Text>
                                 <DataTable
