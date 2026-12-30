@@ -7,6 +7,9 @@ use Psr\Log\LoggerInterface;
 
 class ConversationMemoryService
 {
+    /** Seconds per lookup: two run in a row while the caller waits. */
+    private const TIMEOUT = 4;
+
     public function __construct(
         private readonly ?LoggerInterface $logger = null,
     ) {}
@@ -30,6 +33,7 @@ class ConversationMemoryService
         }
 
         $response = Http::withBasicAuth($accountSid, $authToken)
+            ->timeout(self::TIMEOUT)
             ->post("https://memory.twilio.com/v1/Stores/{$storeId}/Profiles:search", [
                 'identifiers' => [
                     ['type' => 'phone_number', 'value' => $phoneNumber],
@@ -57,6 +61,7 @@ class ConversationMemoryService
         }
 
         $response = Http::withBasicAuth($accountSid, $authToken)
+            ->timeout(self::TIMEOUT)
             ->post("https://memory.twilio.com/v1/Stores/{$storeId}/Profiles/{$profileId}/Recall", [
                 'limit' => 10,
             ]);

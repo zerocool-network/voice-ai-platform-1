@@ -26,7 +26,7 @@ class TwilioAiService implements AiServiceInterface
             ->implode("\n\n");
 
         $response = Http::withBasicAuth($this->accountSid, $this->authToken)
-            ->timeout(30)
+            ->timeout((int) config('flow.ai_timeout'))
             ->post("https://assistants.twilio.com/v1/Assistants/{$this->assistantSid}/Messages", [
                 'identity' => 'flow-executor',
                 'body' => $body,

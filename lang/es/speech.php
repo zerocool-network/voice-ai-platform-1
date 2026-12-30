@@ -21,8 +21,7 @@ return [
     'n8n_triggered' => 'n8n workflow triggered.',
     'n8n_failed' => 'n8n workflow action failed.',
     'hubspot_not_configured' => 'HubSpot is not configured.',
-    'hubspot_synced' => 'HubSpot sync completed.',
-    'hubspot_failed' => 'HubSpot sync failed.',
+    'hubspot_queued' => 'Estamos registrando los datos de su llamada.',
     'memory_unavailable' => 'No se pudo cargar su perfil.',
     'voice_agent_unavailable' => 'El agente de voz no está disponible. Adiós.',
 ];

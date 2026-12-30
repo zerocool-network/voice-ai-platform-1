@@ -10,11 +10,11 @@ use App\Domain\Knowledge\Services\KnowledgeRetrievalService;
 use App\Domain\Knowledge\Services\RetrievalType;
 use App\Domain\Voice\Services\VoiceAgentGateway;
 use App\Enums\IntegrationProvider;
-use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
+use App\Enums\IntegrationStatus;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
+use App\Jobs\Integrations\SyncCallToHubSpotJob;
 use App\Services\ConsumptionRecorder;
 use App\Services\ConversationMemoryService;
-use App\Services\Integrations\HubSpot\HubSpotSyncService;
 use App\Services\Integrations\IntegrationConnectionService;
 use App\Services\Integrations\N8n\N8nPublicApiClient;
 use App\Services\McpToolService;
@@ -538,7 +538,7 @@ class FlowExecutor
                 return $response;
             }
 
-            $client = N8nPublicApiClient::fromConfig($baseUrl, $apiKey);
+            $client = N8nPublicApiClient::fromConfig($baseUrl, $apiKey, 4);
 
             if ($webhookUrl === '') {
                 $workflow = $client->getWorkflow($workflowId);
@@ -572,7 +572,7 @@ class FlowExecutor
                 'tenant_id' => $flow->tenantId(),
             ];
 
-            $httpResponse = Http::timeout(10)
+            $httpResponse = Http::timeout(8)
                 ->acceptJson()
                 ->withoutRedirecting()
                 ->post($webhookUrl, $payload);
@@ -649,30 +649,16 @@ class FlowExecutor
         $response = new VoiceResponse;
         $tenant = TenantModel::find($flow->tenantId());
 
-        if ($tenant === null || $call === null) {
+        if ($tenant === null || $call === null
+            || app(IntegrationConnectionService::class)->status($tenant, IntegrationProvider::HubSpot) !== IntegrationStatus::Connected) {
             $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.hubspot_not_configured'));
             $this->redirectIfNext($response, $step);
 
             return $response;
         }
 
-        $callModel = CallModel::find($call->id());
-        if ($callModel === null) {
-            $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.hubspot_failed'));
-            $this->redirectIfNext($response, $step);
-
-            return $response;
-        }
-
-        $result = app(HubSpotSyncService::class)->syncCall($tenant, $callModel);
-        $this->speak(
-            $response,
-            FlowSpeechLocale::speak(
-                $flow->language(),
-                $result['ok'] ? 'speech.hubspot_synced' : 'speech.hubspot_failed'
-            )
-        );
-
+        SyncCallToHubSpotJob::dispatch($tenant->id, $call->id(), contactOnly: true);
+        $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.hubspot_queued'));
         $this->redirectIfNext($response, $step);
 
         return $response;

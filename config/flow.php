@@ -38,6 +38,12 @@ return [
     'max_unanswered_prompts' => max(1, (int) env('FLOW_MAX_UNANSWERED_PROMPTS', 3)),
 
     /*
+    | Seconds an AI answer may take, retries included. Twilio drops the call
+    | when a webhook takes 15 seconds, so slow answers must fail before that.
+    */
+    'ai_timeout' => min(12, max(1, (int) env('FLOW_AI_TIMEOUT', 9))),
+
+    /*
     | Official Twilio ConversationRelay ElevenLabs defaults by language.
     | Used for Builder preview / docs — runtime omits empty voice so Twilio applies these.
     | es-MX maps to Twilio's es-US default (no es-MX row in Twilio table).

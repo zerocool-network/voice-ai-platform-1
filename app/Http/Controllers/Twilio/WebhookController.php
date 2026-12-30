@@ -17,10 +17,10 @@ use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Jobs\DownloadAndEncryptRecording;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
+use App\Jobs\RecordCallUsageJob;
 use App\Jobs\TranscribeRecording;
 use App\Services\ConsumptionRecorder;
 use App\Services\TwilioRequestOwner;
-use App\Services\UsageTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -34,7 +34,6 @@ class WebhookController extends Controller
         private readonly CallRepositoryInterface $callRepository,
         private readonly FlowExecutor $flowExecutor,
         private readonly WebhookDispatcher $webhookDispatcher,
-        private readonly UsageTrackingService $usageTracker,
         private readonly ConsumptionRecorder $consumptionRecorder,
         private readonly PromptInputCapture $promptInputCapture,
         private readonly TwilioRequestOwner $requestOwner,
@@ -69,7 +68,7 @@ class WebhookController extends Controller
             $call = $this->handleInboundCall->execute($data);
 
             if ($tenantModel !== null) {
-                $this->usageTracker->incrementCallCount($tenantModel);
+                RecordCallUsageJob::dispatch($tenantModel->id);
             }
 
             $flow = $this->flowRepository->findById($call->getFlowId() ?? '');
@@ -137,7 +136,6 @@ class WebhookController extends Controller
             $variables = $this->promptInputCapture->capture($currentStep, $digits, $speech, $call->context());
 
             $call->setContext($variables);
-            $this->callRepository->save($call);
 
             if ($this->promptInputCapture->silenceLimitReached($currentStep, $variables)) {
                 $call->markCompleted();

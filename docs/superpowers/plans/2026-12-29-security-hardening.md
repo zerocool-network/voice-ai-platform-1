@@ -92,6 +92,11 @@ Las rutas de voz solo aceptan la firma del token global. Una llamada firmada por
 - [x] Aceptar solo el token del dueño del flujo que se ejecuta. No basta con el número de origen: un cliente podría firmar llamadas hacia el flujo de otro.
 - [x] Incluir ConversationRelay, que también usa el token global.
 
+### 13. Rescatar lo útil de la PR #2 (rendimiento de llamadas)
+- [x] Comparar con la rama actual y rehacer solo lo que sigue haciendo falta.
+- [ ] Decidir si se cobran las llamadas con consentimiento: `consentCallback` no registra uso en Stripe y `inbound` sí.
+- [ ] El editor ofrece varias acciones de HubSpot (negocio, ticket, tarea…), pero el paso ignora la elegida y siempre sincroniza el contacto.
+
 ## Fuera de este plan
 Renovar la clave de Zen y certificar 500 llamadas simultáneas.
 
@@ -111,3 +116,4 @@ Renovar la clave de Zen y certificar 500 llamadas simultáneas.
 - 2026-12-30 — Tarea 4: la imagen del worker se construye correctamente en CI.
 - 2026-12-30 — Tarea 9: `ExecuteFlow` borrado con su test; `FlowExecutor` es el único motor. `StepResult` queda sin uso salvo en su propio test.
 - 2026-12-30 — Tarea 12: las llamadas aceptan la firma de la cuenta de Twilio del dueño del flujo (`TwilioRequestOwner`) y, una vez creadas, la del dueño de la llamada. Un cliente no puede iniciar, avanzar ni cargar a otro una llamada. El consentimiento y el uso siguen al dueño del flujo. Solo se descargan grabaciones de `https://*.twilio.com`. Las llamadas programadas usan `TWILIO_WEBHOOK_BASE_URL`, la misma URL con la que se valida la firma. ConversationRelay sigue solo con el token global a propósito: ningún paso genera esas llamadas.
+- 2026-12-30 — Tarea 13: la IA tiene 9 segundos en total, reintentos incluidos (`FLOW_AI_TIMEOUT`); antes podía pasar de los 15 en los que Twilio corta. También se acortan memoria, búsqueda de conocimiento y n8n. El uso de Stripe y el paso de HubSpot van por cola. El paso de HubSpot solo asegura el contacto: la nota y el ticket se crean una vez, al terminar. Índices nuevos para el flujo por número y los listados. `retry_after` sube a 660 y Horizon a 630: con 90 y 60, una campaña de SMS larga se daba por fallida a medias. Descartado de la PR #2: `tries: 3` (repetiría SMS), `fast_termination`, silenciar trabajos, bajar a 4 procesos y la caché de memoria (la clave no separaba cuentas).

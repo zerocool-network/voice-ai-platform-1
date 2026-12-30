@@ -12,9 +12,11 @@ class SyncCallToHubSpotJob implements ShouldQueue
 {
     use Queueable;
 
+    /** @param bool $contactOnly Mid-call sync: the note and ticket wait for the sync at the end of the call. */
     public function __construct(
         public string $tenantId,
         public string $callId,
+        public bool $contactOnly = false,
     ) {}
 
     public function handle(HubSpotSyncService $sync): void
@@ -30,6 +32,6 @@ class SyncCallToHubSpotJob implements ShouldQueue
             return;
         }
 
-        $sync->syncCall($tenant, $call);
+        $sync->syncCall($tenant, $call, $this->contactOnly);
     }
 }
