@@ -46,7 +46,8 @@ class ImportHubSpotPrivateTokenCommand extends Command
         $portalId = (string) ($probe->json('portalId') ?? $probe->json('hub_id') ?? '');
 
         $scopes = $this->resolveScopes($accessToken);
-        if ($scopes === []) {
+        $scopesRead = $scopes !== [];
+        if (! $scopesRead) {
             $this->warn('Could not read scopes from token info; storing config hubspot.scopes as expected set.');
             $scopes = array_values(array_filter(config('hubspot.scopes', []), 'is_string'));
         }
@@ -81,7 +82,7 @@ class ImportHubSpotPrivateTokenCommand extends Command
             if (count($missing) > 20) {
                 $this->line('  … +'.(count($missing) - 20).' more');
             }
-        } else {
+        } elseif ($scopesRead) {
             $this->info('Token covers all config required scopes.');
         }
 
@@ -91,7 +92,7 @@ class ImportHubSpotPrivateTokenCommand extends Command
     /** @return list<string> */
     private function resolveScopes(string $accessToken): array
     {
-        $info = Http::get('https://api.hubapi.com/oauth/v1/access-tokens/'.$accessToken);
+        $info = Http::withToken($accessToken)->post('https://api.hubapi.com/oauth/v2/private-apps/get/access-token-info', ['tokenKey' => $accessToken]);
         if (! $info->successful()) {
             return [];
         }
@@ -99,6 +100,11 @@ class ImportHubSpotPrivateTokenCommand extends Command
         $scopes = $info->json('scopes');
         if (! is_array($scopes)) {
             return [];
+        }
+
+        // Private apps list the granular ticket scopes; the rest of the platform asks for the OAuth one.
+        if (array_diff(['crm.objects.tickets.read', 'crm.objects.tickets.write'], $scopes) === []) {
+            $scopes[] = 'tickets';
         }
 
         return array_values(array_filter(

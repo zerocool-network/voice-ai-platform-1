@@ -68,10 +68,10 @@ En AI Assistant el silencio vuelve a `ai_loop` y cada vuelta llama a la IA.
 
 ### 7. Probar HubSpot contra el sandbox
 Hoy ningún cliente local tiene HubSpot conectado. Los tests usan respuestas simuladas.
-- [ ] Conectar el portal **sandbox** por OAuth o token privado, y comprobar el portal antes de escribir.
-- [ ] `php artisan hubspot:diagnose-scopes`.
-- [ ] Crear contactos de prueba marcados, sincronizar una llamada y comprobar contacto, actividad y ticket en HubSpot.
-- [ ] Repetir la sincronización para ver si duplica. Borrar los datos de prueba.
+- [x] Conectar el portal **sandbox** por OAuth o token privado, y comprobar el portal antes de escribir.
+- [x] `php artisan hubspot:diagnose-scopes`.
+- [x] Crear contactos de prueba marcados, sincronizar una llamada y comprobar contacto, actividad y ticket en HubSpot.
+- [x] Repetir la sincronización para ver si duplica. Borrar los datos de prueba.
 
 ### 8. Limpiar git
 - [x] `git rm -r --cached media-stream-worker/node_modules` e ignorarlo, en un commit separado (28.480 archivos).
@@ -124,3 +124,4 @@ Renovar la clave de Zen y certificar 500 llamadas simultáneas.
 - 2026-12-30 — PR #3 y #4 fusionadas en `main`; la #2, cerrada.
 - 2026-12-30 — Tarea 14 cerrada. El paso `transfer` marca la llamada como transferida (`status` y `context.transferred`) solo si hay destino; el callback posterior la pasa a `completed` pero el contexto se conserva y el ticket al transferir ya se crea. El asistente de sincronización de voz queda en reglas (contacto, engagement, ticket al transferir) y prueba; se quitan empresa, lead, negocio, tarea, eventos, mapa de propiedades y destinos, junto con su validación y traducciones. Falta la prueba real del sandbox (tarea 7).
 - 2026-12-30 — Tarea 13 cerrada. El paso de HubSpot ejecuta la acción elegida por cola: contacto, empresa, negocio, ticket, lead, nota o tarea, enlazada al contacto de quien llama y una sola vez por paso y llamada. Se quitan del editor los eventos de línea de tiempo y de aplicación (exigen plantillas propias de la app), asociar registros (ya es automático) y registrar llamada (lo hace la sincronización final). `{{from_number}}`, `{{to_number}}` y `{{call_sid}}` funcionan en todos los pasos; el editor sugería la primera y no existía. Las llamadas con consentimiento se cobran cuando la persona acepta. Falta probarlo contra el sandbox (tarea 7).
+- 2026-12-30 — Tarea 7: probado contra el portal de prueba 149028747 (`DEVELOPER_TEST`), conectado a Acme Corp en local. Funcionan contacto, empresa, negocio, ticket, nota, tarea, la sincronización final y el ticket al transferir. Datos de prueba borrados. **Lead sin validar:** HubSpot responde 403 en esa cuenta aunque el token tiene los permisos de leads. La prueba destapó dos fallos, ya corregidos: contactos y empresas duplicados porque el buscador de HubSpot tarda segundos en ver lo nuevo (`HubSpotRecordDirectory`), y notas y tickets repetidos al sincronizar dos veces (`calls.hubspot_records`). `hubspot:import-private-token` lee ya los permisos reales. Sin probar: la conexión por OAuth.

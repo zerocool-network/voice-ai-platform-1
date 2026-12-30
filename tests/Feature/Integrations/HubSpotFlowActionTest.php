@@ -9,6 +9,7 @@ use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 use App\Jobs\Integrations\RunHubSpotFlowActionJob;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
+use App\Services\Integrations\HubSpot\HubSpotFlowActionService;
 use App\Services\Integrations\HubSpot\HubSpotOAuthService;
 use App\Services\Integrations\IntegrationConnectionService;
 use Database\Factories\FlowModelFactory;
@@ -185,6 +186,24 @@ class HubSpotFlowActionTest extends TestCase
             ->shouldReceive('clientFor')->andReturn($hubspot);
 
         SyncCallToHubSpotJob::dispatchSync($this->tenant->id, CallModel::sole()->id);
+        SyncCallToHubSpotJob::dispatchSync($this->tenant->id, CallModel::sole()->id);
+
+        $this->assertSame(['note', 'ticket'], array_keys(CallModel::sole()->hubspot_records));
+    }
+
+    public function test_a_new_caller_is_not_duplicated_while_hubspot_search_catches_up(): void
+    {
+        $this->fakeHubSpot(contactId: null);
+        $this->callFlow(['action' => 'create_ticket']);
+        $actions = app(HubSpotFlowActionService::class);
+        $company = ['name' => 'Acme'];
+
+        $actions->run($this->tenant, CallModel::sole(), HubSpotFlowAction::CreateCompany, $company);
+        $actions->run($this->tenant, CallModel::sole(), HubSpotFlowAction::CreateCompany, $company);
+
+        foreach (['contacts', 'companies'] as $path) {
+            $this->assertCount(1, Http::recorded(fn (Request $request): bool => $request->method() === 'POST' && str_ends_with($request->url(), '/objects/'.$path)), $path);
+        }
     }
 
     public function test_invalid_properties_create_nothing(): void

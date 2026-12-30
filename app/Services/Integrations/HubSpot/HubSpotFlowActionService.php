@@ -10,7 +10,10 @@ use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
 /** Creates in HubSpot the record a flow step asks for, linked to the caller's contact. */
 class HubSpotFlowActionService
 {
-    public function __construct(private readonly HubSpotCrmService $crm) {}
+    public function __construct(
+        private readonly HubSpotCrmService $crm,
+        private readonly HubSpotRecordDirectory $directory,
+    ) {}
 
     /**
      * @param  array<array-key, mixed>  $properties  Set in the flow; they win over the defaults.
@@ -37,22 +40,24 @@ class HubSpotFlowActionService
     /** @param array<array-key, mixed> $properties */
     private function saveContact(TenantModel $tenant, CallModel $call, array $properties): string
     {
-        $id = $this->find($tenant, HubSpotObjectType::Contacts, 'phone', $call->from_number);
-
-        if ($id === null) {
-            return $this->id($this->crm->create($tenant, HubSpotObjectType::Contacts, [
+        ['id' => $id, 'created' => $created] = $this->directory->resolve(
+            $tenant,
+            HubSpotObjectType::Contacts,
+            $call->from_number,
+            fn (): ?string => $this->find($tenant, HubSpotObjectType::Contacts, 'phone', $call->from_number),
+            fn (): string => $this->id($this->crm->create($tenant, HubSpotObjectType::Contacts, [
                 'phone' => $call->from_number,
                 'lastname' => 'Voice AI Caller',
                 'hs_lead_status' => 'NEW',
                 ...$properties,
-            ]));
+            ])),
+        );
+
+        if (! $created && $properties !== []) {
+            $this->id($this->crm->update($tenant, HubSpotObjectType::Contacts, (string) $id, $properties));
         }
 
-        if ($properties !== []) {
-            $this->id($this->crm->update($tenant, HubSpotObjectType::Contacts, $id, $properties));
-        }
-
-        return $id;
+        return (string) $id;
     }
 
     /** @param array<array-key, mixed> $properties */
@@ -65,10 +70,17 @@ class HubSpotFlowActionService
         }
 
         $contactId = $this->saveContact($tenant, $call, []);
-        $companyId = $this->find($tenant, HubSpotObjectType::Companies, $key, $properties[$key]);
+        ['id' => $companyId, 'created' => $created] = $this->directory->resolve(
+            $tenant,
+            HubSpotObjectType::Companies,
+            $key.':'.$properties[$key],
+            fn (): ?string => $this->find($tenant, HubSpotObjectType::Companies, $key, $properties[$key]),
+            fn (): string => $this->createLinked($tenant, HubSpotFlowAction::CreateCompany, $contactId, $properties),
+        );
+        $companyId = (string) $companyId;
 
-        if ($companyId === null) {
-            return $this->createLinked($tenant, HubSpotFlowAction::CreateCompany, $contactId, $properties);
+        if ($created) {
+            return $companyId;
         }
 
         $this->id($this->crm->update($tenant, HubSpotObjectType::Companies, $companyId, $properties));
