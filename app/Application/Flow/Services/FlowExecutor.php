@@ -9,9 +9,11 @@ use App\Domain\Flow\Services\JsonTemplate;
 use App\Domain\Knowledge\Services\KnowledgeRetrievalService;
 use App\Domain\Knowledge\Services\RetrievalType;
 use App\Domain\Voice\Services\VoiceAgentGateway;
+use App\Enums\HubSpotFlowAction;
 use App\Enums\IntegrationProvider;
 use App\Enums\IntegrationStatus;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
+use App\Jobs\Integrations\RunHubSpotFlowActionJob;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
 use App\Services\ConsumptionRecorder;
 use App\Services\ConversationMemoryService;
@@ -657,7 +659,22 @@ class FlowExecutor
             return $response;
         }
 
-        SyncCallToHubSpotJob::dispatch($tenant->id, $call->id(), contactOnly: true);
+        $config = $step['config'];
+        // Steps saved with an action that no longer exists keep doing what they always did.
+        $action = HubSpotFlowAction::tryFrom((string) ($config['action'] ?? '')) ?? HubSpotFlowAction::SyncCall;
+        $properties = $this->renderPayload($config['properties_json'] ?? '');
+
+        if ($action === HubSpotFlowAction::SyncCall) {
+            SyncCallToHubSpotJob::dispatch($tenant->id, $call->id(), contactOnly: true);
+        } elseif ($properties === null) {
+            $this->logger?->warning('HubSpot step skipped: properties are not valid JSON', ['flow_id' => $flow->id(), 'step_id' => $step['id']]);
+            $this->redirectIfNext($response, $step);
+
+            return $response;
+        } else {
+            RunHubSpotFlowActionJob::dispatch($tenant->id, $call->id(), (string) $call->currentStep(), $action, $properties);
+        }
+
         $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.hubspot_queued'));
         $this->redirectIfNext($response, $step);
 
@@ -919,6 +936,11 @@ class FlowExecutor
             [
                 'flow_name' => $flow->name(),
                 'flow_id' => $flow->id(),
+            ],
+            $call === null ? [] : [
+                'from_number' => $call->fromNumber()->value(),
+                'to_number' => $call->toNumber()->value(),
+                'call_sid' => $call->callSid()->value(),
             ],
             $call?->context() ?? [],
         );

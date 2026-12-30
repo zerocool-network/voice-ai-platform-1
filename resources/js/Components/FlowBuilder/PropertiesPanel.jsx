@@ -106,13 +106,8 @@ const FIELDS = {
         { value: 'create_lead', labelKey: 'ui.hubspot_action_create_lead' },
         { value: 'create_note', labelKey: 'ui.hubspot_action_create_note' },
         { value: 'create_task', labelKey: 'ui.hubspot_action_create_task' },
-        { value: 'log_call', labelKey: 'ui.hubspot_action_log_call' },
-        { value: 'timeline_event', labelKey: 'ui.hubspot_action_timeline_event' },
-        { value: 'app_event', labelKey: 'ui.hubspot_action_app_event' },
-        { value: 'associate_records', labelKey: 'ui.hubspot_action_associate_records' },
       ],
     },
-    { key: 'object_type', labelKey: 'hubspot.object_type', type: 'input', placeholderKey: 'ui.placeholder_object_type' },
     { key: 'properties_json', labelKey: 'ui.field_properties_json', type: 'textarea', placeholderKey: 'ui.placeholder_properties_json' },
   ],
   knowledge: [
@@ -266,6 +261,7 @@ export default function PropertiesPanel({ node, onUpdate, nodes, validationError
           {fields.filter((field) => {
             if (activeTab === 'config' && field.section === 'advanced') return false;
             if (activeTab === 'advanced' && field.section !== 'advanced') return false;
+            if (field.key === 'properties_json') return (localData.action || 'sync_call') !== 'sync_call';
             if (field.key === 'bearer_token') return localData.auth_type === 'bearer';
             if (field.key === 'basic_username' || field.key === 'basic_password') return localData.auth_type === 'basic';
             return true;

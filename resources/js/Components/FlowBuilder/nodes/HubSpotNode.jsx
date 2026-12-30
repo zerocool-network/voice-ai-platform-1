@@ -12,10 +12,6 @@ const ACTION_KEYS = {
   create_lead: 'ui.hubspot_action_create_lead',
   create_note: 'ui.hubspot_action_create_note',
   create_task: 'ui.hubspot_action_create_task',
-  log_call: 'ui.hubspot_action_log_call',
-  timeline_event: 'ui.hubspot_action_timeline_event',
-  app_event: 'ui.hubspot_action_app_event',
-  associate_records: 'ui.hubspot_action_associate_records',
 };
 
 function HubSpotNode({ id, data, selected }) {
