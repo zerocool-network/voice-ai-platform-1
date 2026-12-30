@@ -5,6 +5,7 @@ return [
     'consent_prompt' => 'Premi 1 per accettare, o un altro tasto per rifiutare.',
     'consent_timeout' => 'Non hai fornito il consenso. Arrivederci.',
     'goodbye' => 'Arrivederci.',
+    'no_input_goodbye' => 'Non ho ricevuto alcuna risposta, quindi termino la chiamata. Arrivederci.',
     'not_configured' => 'Spiacenti, questo numero non è configurato. Arrivederci.',
     'welcome_greeting' => 'Ciao! Come posso aiutarti oggi?',
     'ai_trouble' => 'Mi dispiace, sto avendo problemi in questo momento.',

@@ -5,6 +5,7 @@ return [
     'consent_prompt' => 'Press 1 to accept, or any other key to decline.',
     'consent_timeout' => 'You did not provide consent. Goodbye.',
     'goodbye' => 'Goodbye.',
+    'no_input_goodbye' => 'I have not heard any answer, so I will end the call. Goodbye.',
     'not_configured' => 'Sorry, this number is not configured. Goodbye.',
     'welcome_greeting' => 'Hello! How can I help you today?',
     'ai_trouble' => 'I am sorry, I am having trouble right now.',

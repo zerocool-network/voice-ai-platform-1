@@ -6,6 +6,7 @@ use App\Application\Flow\Services\VoiceAgentCallContext;
 use App\Domain\Call\Repositories\CallRepositoryInterface;
 use App\Domain\Flow\Repositories\FlowRepositoryInterface;
 use App\Domain\Flow\Services\AiServiceInterface;
+use App\Domain\Flow\Services\PromptInputCapture;
 use App\Domain\Knowledge\Repositories\DocumentRepositoryInterface;
 use App\Domain\Knowledge\Repositories\KnowledgeChunkRepositoryInterface;
 use App\Domain\Knowledge\Services\ChunkingService;
@@ -28,7 +29,6 @@ use App\Infrastructure\Services\FakeAiService;
 use App\Infrastructure\Services\Knowledge\OpenAIEmbeddingService;
 use App\Infrastructure\Services\OpenAiService;
 use App\Infrastructure\Services\TwilioAiService;
-use App\Listeners\UserActivitySubscriber;
 use App\Models\User;
 use App\Observers\TenantObserver;
 use App\Services\TenantEncryptionService;
@@ -36,7 +36,6 @@ use App\Services\TwilioOAuthService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
@@ -81,6 +80,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ChunkingService::class);
         $this->app->singleton(KnowledgeRetrievalService::class);
         $this->app->singleton(TwilioOAuthService::class);
+        $this->app->bind(PromptInputCapture::class, fn (): PromptInputCapture => new PromptInputCapture((int) config('flow.max_unanswered_prompts')));
         $this->app->singleton(TenantEncryptionService::class);
         $this->app->scoped(VoiceAgentCallContext::class);
         $this->app->bind(VoiceAgentGateway::class, ElevenLabsRegisterCallAdapter::class);
@@ -149,8 +149,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manageSettings', fn (User $user) => $user->hasPermissionTo('settings.manage') || $user->isOwnerOrAdmin());
         Gate::define('viewHubSpot', fn (User $user) => $user->tenant_id !== null);
         Gate::define('manageHubSpot', fn (User $user) => $user->isOwner() || $user->isAdmin() || $user->hasPermissionTo('settings.manage'));
-
-        Event::subscribe(UserActivitySubscriber::class);
 
         TenantModel::observe(TenantObserver::class);
 

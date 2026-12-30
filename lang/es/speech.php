@@ -5,6 +5,7 @@ return [
     'consent_prompt' => 'Pulse 1 para aceptar, u otra tecla para rechazar.',
     'consent_timeout' => 'No proporcionó su consentimiento. Adiós.',
     'goodbye' => 'Adiós.',
+    'no_input_goodbye' => 'No he recibido respuesta, así que voy a finalizar la llamada. Adiós.',
     'not_configured' => 'Lo sentimos, este número no está configurado. Adiós.',
     'welcome_greeting' => '¡Hola! ¿En qué puedo ayudarle hoy?',
     'ai_trouble' => 'Lo siento, estoy teniendo problemas en este momento.',

@@ -204,4 +204,21 @@ class FlowSimulatorStubTest extends TestCase
         $this->assertSame('mcp-timeout', $results[0]['error']);
         $this->assertSame('end', $results[1]['step_id']);
     }
+
+    public function test_simulator_ends_a_silent_loop_like_a_real_call(): void
+    {
+        $config = FlowConfig::fromArray([
+            'start_step' => 'ask',
+            'steps' => [
+                'ask' => ['id' => 'ask', 'type' => 'ask', 'config' => ['prompt' => '¿Sigues ahí?', 'inputType' => 'speech'], 'next' => 'reply'],
+                'reply' => ['id' => 'reply', 'type' => 'llm', 'config' => [], 'next' => 'ask'],
+            ],
+        ]);
+
+        $results = (new FlowSimulator)->simulate($config);
+
+        $this->assertSame(['ask', 'llm', 'ask', 'llm', 'ask', 'hangup'], array_column($results, 'type'));
+        $this->assertSame('ui.simulation_no_input_limit', $results[5]['output_key']);
+        $this->assertSame('warning', end($results)['status']);
+    }
 }

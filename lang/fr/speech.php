@@ -5,6 +5,7 @@ return [
     'consent_prompt' => 'Appuyez sur 1 pour accepter, ou sur une autre touche pour refuser.',
     'consent_timeout' => 'Vous n\'avez pas donné votre consentement. Au revoir.',
     'goodbye' => 'Au revoir.',
+    'no_input_goodbye' => 'Je n’ai pas reçu de réponse, je vais donc mettre fin à l’appel. Au revoir.',
     'not_configured' => 'Désolé, ce numéro n\'est pas configuré. Au revoir.',
     'welcome_greeting' => 'Bonjour ! Comment puis-je vous aider aujourd\'hui ?',
     'ai_trouble' => 'Je suis désolé, j\'ai des difficultés pour le moment.',

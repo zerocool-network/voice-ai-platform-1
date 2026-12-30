@@ -1585,6 +1585,7 @@ return [
     'simulation_step_missing' => 'Schritt :step nicht gefunden',
     'simulation_step_missing_error' => 'Schritt in der Konfiguration nicht gefunden',
     'simulation_max_steps' => 'Maximale Schrittzahl erreicht — möglicher unendlicher Ablauf',
+    'simulation_no_input_limit' => 'Anruf beendet: keine Antwort nach wiederholter Nachfrage',
     'simulation_no_text' => '(kein Text)',
     'simulation_no_prompt' => '(keine Ansage)',
     'simulation_llm' => '(KI-Antwort: simuliert mit :model)',

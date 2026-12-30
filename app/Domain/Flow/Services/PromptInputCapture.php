@@ -7,7 +7,12 @@ namespace App\Domain\Flow\Services;
  */
 class PromptInputCapture
 {
+    /** Context key holding how many times in a row each prompt went unanswered. */
+    public const UNANSWERED_KEY = 'unanswered_prompts';
+
     private const PROMPT_TYPES = ['ask', 'gather'];
+
+    public function __construct(private readonly int $maxUnanswered = 3) {}
 
     /**
      * An unanswered prompt clears its previous answer, so a loop never branches on stale input.
@@ -25,7 +30,11 @@ class PromptInputCapture
             unset($variables['digits'], $variables['speech'], $variables['input']);
             unset($variables[$this->variableName($step) ?? '']);
 
-            return $variables;
+            return $this->countUnanswered($step, $variables);
+        }
+
+        if ($digits !== null || $speech !== null) {
+            unset($variables[self::UNANSWERED_KEY]);
         }
 
         if ($digits !== null) {
@@ -60,6 +69,40 @@ class PromptInputCapture
         }
 
         return $variables;
+    }
+
+    /**
+     * Counted per prompt: a flow that offers other prompts or an operator after a silence is not cut short.
+     *
+     * @param  array<string, mixed>  $step
+     * @param  array<string, mixed>  $variables
+     * @return array<string, mixed>
+     */
+    public function countUnanswered(array $step, array $variables): array
+    {
+        if ($this->isPrompt($step)) {
+            $variables[self::UNANSWERED_KEY][$step['id']] = $this->unanswered($step, $variables) + 1;
+        }
+
+        return $variables;
+    }
+
+    /**
+     * @param  array<string, mixed>  $step
+     * @param  array<string, mixed>  $variables
+     */
+    public function silenceLimitReached(array $step, array $variables): bool
+    {
+        return $this->isPrompt($step) && $this->unanswered($step, $variables) >= $this->maxUnanswered;
+    }
+
+    /**
+     * @param  array<string, mixed>  $step
+     * @param  array<string, mixed>  $variables
+     */
+    private function unanswered(array $step, array $variables): int
+    {
+        return (int) ($variables[self::UNANSWERED_KEY][$step['id']] ?? 0);
     }
 
     /** @param  array<string, mixed>  $step */

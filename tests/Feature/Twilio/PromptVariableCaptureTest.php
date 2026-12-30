@@ -2,13 +2,17 @@
 
 namespace Tests\Feature\Twilio;
 
+use App\Domain\Flow\Services\AiServiceInterface;
 use App\Domain\Flow\Services\FlowTemplates;
+use App\Domain\Flow\Services\PromptInputCapture;
 use App\Http\Middleware\ValidateTwilioRequest;
 use App\Infrastructure\Persistence\Eloquent\Call\CallModel;
 use Database\Factories\FlowModelFactory;
 use Database\Factories\TenantFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Testing\TestResponse;
+use Mockery;
 use Tests\TestCase;
 
 class PromptVariableCaptureTest extends TestCase
@@ -59,7 +63,7 @@ class PromptVariableCaptureTest extends TestCase
         $this->step()->assertOk();
         $this->step()->assertOk();
 
-        $this->assertSame(['crm_id' => '42'], $this->callContext());
+        $this->assertSame(['crm_id' => '42'], Arr::except($this->callContext(), PromptInputCapture::UNANSWERED_KEY));
         $this->assertSame('goodbye', $this->currentStep());
     }
 
@@ -72,6 +76,51 @@ class PromptVariableCaptureTest extends TestCase
 
         $this->assertSame('goodbye', $this->currentStep());
         $this->step()->assertOk()->assertSee('<Hangup', false);
+    }
+
+    public function test_repeated_silence_ends_the_call_instead_of_looping_through_the_ai(): void
+    {
+        $ai = Mockery::mock(AiServiceInterface::class);
+        $ai->shouldReceive('chat')->twice()->andReturn('Sigo aquí.');
+        $this->app->instance(AiServiceInterface::class, $ai);
+        $this->startCall(FlowTemplates::aiAssistant()['config'], startStep: 'gather_input');
+
+        foreach ([1, 2] as $_) {
+            $this->silentRound();
+        }
+
+        $this->step()->assertOk()
+            ->assertSee(trans('speech.no_input_goodbye', locale: 'en'))
+            ->assertSee('<Hangup', false);
+        $this->assertSame('completed', CallModel::query()->where('call_sid', $this->callSid)->firstOrFail()->status);
+    }
+
+    public function test_an_answer_resets_the_silence_count(): void
+    {
+        $ai = Mockery::mock(AiServiceInterface::class);
+        $ai->shouldReceive('chat')->andReturn('Claro.');
+        $this->app->instance(AiServiceInterface::class, $ai);
+        $this->startCall(FlowTemplates::aiAssistant()['config'], startStep: 'gather_input');
+
+        $this->silentRound();
+        $this->silentRound();
+        $this->step(['SpeechResult' => 'Quiero información'])->assertOk();
+
+        $this->assertArrayNotHasKey(PromptInputCapture::UNANSWERED_KEY, $this->callContext());
+    }
+
+    /** Silence on the prompt, then follow the flow back to the same prompt. */
+    private function silentRound(): void
+    {
+        for ($hop = 0; $hop < 5; $hop++) {
+            $this->step()->assertOk()->assertDontSee('<Hangup', false);
+
+            if ($this->currentStep() === 'gather_input') {
+                return;
+            }
+        }
+
+        $this->fail('The flow never returned to the prompt.');
     }
 
     /** @param array<string, mixed> $config */

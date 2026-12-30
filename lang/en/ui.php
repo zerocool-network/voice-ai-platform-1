@@ -1645,6 +1645,7 @@ return [
     'simulation_step_missing' => 'Step :step not found',
     'simulation_step_missing_error' => 'Step not found in config',
     'simulation_max_steps' => 'Max steps reached — possible infinite flow',
+    'simulation_no_input_limit' => 'Call ended: no answer after repeated prompts',
     'simulation_no_text' => '(no text)',
     'simulation_no_prompt' => '(no prompt)',
     'simulation_llm' => '(AI response: simulated by :model)',

@@ -5,6 +5,7 @@ namespace App\Application\Flow\Services;
 use App\Domain\Call\Entities\Call;
 use App\Domain\Flow\Entities\Flow;
 use App\Domain\Flow\Services\AiServiceInterface;
+use App\Domain\Flow\Services\JsonTemplate;
 use App\Domain\Knowledge\Services\KnowledgeRetrievalService;
 use App\Domain\Knowledge\Services\RetrievalType;
 use App\Domain\Voice\Services\VoiceAgentGateway;
@@ -50,6 +51,7 @@ class FlowExecutor
         private readonly ?WebhookDestinationGuard $webhookDestinationGuard = null,
         private readonly ?VoiceAgentGateway $voiceAgentGateway = null,
         private readonly ?VoiceAgentCallContext $voiceAgentCallContext = null,
+        private readonly JsonTemplate $jsonTemplate = new JsonTemplate,
     ) {}
 
     public function executeStepXml(string $stepId, Flow $flow, ?Call $call = null): string
@@ -442,18 +444,23 @@ class FlowExecutor
             return $response;
         }
 
-        $resolvedBody = $this->resolveFlowVariables($bodyRaw, $flow);
-        $callContext = $call?->context() ?? [];
-        $resolvedBody = preg_replace_callback(
-            '/\{\{(\w+)\}\}/',
-            fn ($m) => $callContext[$m[1]] ?? $m[0],
-            $resolvedBody,
-        );
+        $payload = in_array($method, ['GET', 'DELETE'], true) ? [] : $this->renderPayload($bodyRaw);
+
+        if ($payload === null) {
+            $this->logger?->warning('FlowExecutor webhook body is not valid JSON', [
+                'flow_id' => $flow->id(),
+                'step_id' => $step['id'],
+            ]);
+            $this->speak($response, 'Webhook request failed.');
+            $this->redirectIfNext($response, $step);
+
+            return $response;
+        }
 
         $this->logger?->debug('FlowExecutor webhook', [
             'url' => $url,
             'method' => $method,
-            'body' => $resolvedBody,
+            'body' => $payload,
         ]);
 
         try {
@@ -461,9 +468,9 @@ class FlowExecutor
 
             $httpResponse = match ($method) {
                 'GET' => $http->get($url),
-                'PUT' => $http->put($url, json_decode($resolvedBody, true) ?? []),
+                'PUT' => $http->put($url, $payload),
                 'DELETE' => $http->delete($url),
-                default => $http->post($url, json_decode($resolvedBody, true) ?? []),
+                default => $http->post($url, $payload),
             };
 
             $status = $httpResponse->status();
@@ -710,19 +717,19 @@ class FlowExecutor
             return $response;
         }
 
-        $parametersJson = is_string($parametersRaw)
-            ? $this->resolveFlowVariables($parametersRaw, $flow)
-            : json_encode($parametersRaw);
+        $arguments = $this->renderPayload($parametersRaw);
 
-        $callContext = $call?->context() ?? [];
-        $parametersJson = preg_replace_callback(
-            '/\{\{(\w+)\}\}/',
-            fn ($m) => $callContext[$m[1]] ?? $m[0],
-            (string) $parametersJson,
-        );
+        if ($arguments === null) {
+            $this->logger?->warning('FlowExecutor MCP parameters are not valid JSON', [
+                'flow_id' => $flow->id(),
+                'step_id' => $step['id'],
+                'tool' => $tool,
+            ]);
+            $this->speak($response, FlowSpeechLocale::speak($flow->language(), 'speech.mcp_failed'));
+            $this->redirectIfNext($response, $step);
 
-        /** @var array<string, mixed> $arguments */
-        $arguments = json_decode((string) $parametersJson, true) ?? [];
+            return $response;
+        }
 
         $result = $this->mcpToolService->callTool($server, $tool, $arguments);
         $text = $result['text'];
@@ -747,6 +754,23 @@ class FlowExecutor
         }
 
         return $response;
+    }
+
+    /** @return array<array-key, mixed>|null */
+    private function renderPayload(mixed $template): ?array
+    {
+        $resolve = fn (string $name): mixed => $this->runtimeVariables[$name] ?? null;
+
+        return is_array($template)
+            ? $this->jsonTemplate->renderArray($template, $resolve)
+            : $this->jsonTemplate->render((string) $template, $resolve);
+    }
+
+    public function noInputGoodbye(Flow $flow): VoiceResponse
+    {
+        $this->sayAttributes = FlowSpeechLocale::sayAttributes($flow->language());
+
+        return $this->errorResponse(FlowSpeechLocale::speak($flow->language(), 'speech.no_input_goodbye'));
     }
 
     private function hangupStep(): VoiceResponse

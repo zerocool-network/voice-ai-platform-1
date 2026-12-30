@@ -1585,6 +1585,7 @@ return [
     'simulation_step_missing' => 'Étape :step introuvable',
     'simulation_step_missing_error' => 'Étape absente de la configuration',
     'simulation_max_steps' => 'Nombre maximal d’étapes atteint — flux peut-être infini',
+    'simulation_no_input_limit' => 'Appel terminé : aucune réponse après plusieurs relances',
     'simulation_no_text' => '(aucun texte)',
     'simulation_no_prompt' => '(aucun message)',
     'simulation_llm' => '(Réponse IA : simulée avec :model)',

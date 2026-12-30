@@ -1585,6 +1585,7 @@ return [
     'simulation_step_missing' => 'Passo :step não encontrado',
     'simulation_step_missing_error' => 'Passo inexistente na configuração',
     'simulation_max_steps' => 'Número máximo de passos atingido — possível fluxo infinito',
+    'simulation_no_input_limit' => 'Chamada encerrada: sem resposta após repetir a pergunta',
     'simulation_no_text' => '(sem texto)',
     'simulation_no_prompt' => '(sem mensagem)',
     'simulation_llm' => '(Resposta de IA: simulada com :model)',

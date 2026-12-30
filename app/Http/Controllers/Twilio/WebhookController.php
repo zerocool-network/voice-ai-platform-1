@@ -137,6 +137,13 @@ class WebhookController extends Controller
             $call->setContext($variables);
             $this->callRepository->save($call);
 
+            if ($this->promptInputCapture->silenceLimitReached($currentStep, $variables)) {
+                $call->markCompleted();
+                $this->callRepository->save($call);
+
+                return $this->toResponse($this->flowExecutor->noInputGoodbye($flow));
+            }
+
             $nextStepId = $this->flowExecutor->determineNextStep($currentStep, $digits, $variables);
 
             if ($nextStepId === null) {

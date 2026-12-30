@@ -5,6 +5,7 @@ return [
     'consent_prompt' => 'Drücken Sie die 1 zum Annehmen oder eine andere Taste zum Ablehnen.',
     'consent_timeout' => 'Sie haben keine Einwilligung erteilt. Auf Wiedersehen.',
     'goodbye' => 'Auf Wiedersehen.',
+    'no_input_goodbye' => 'Ich habe keine Antwort erhalten und beende daher den Anruf. Auf Wiederhören.',
     'not_configured' => 'Entschuldigung, diese Nummer ist nicht konfiguriert. Auf Wiedersehen.',
     'welcome_greeting' => 'Hallo! Wie kann ich Ihnen heute helfen?',
     'ai_trouble' => 'Es tut mir leid, ich habe gerade Probleme.',

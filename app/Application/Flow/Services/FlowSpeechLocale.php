@@ -138,6 +138,7 @@ final class FlowSpeechLocale
             'speech.consent_prompt' => 'Press 1 to accept, or any other key to decline.',
             'speech.consent_timeout' => 'You did not provide consent. Goodbye.',
             'speech.goodbye' => 'Goodbye.',
+            'speech.no_input_goodbye' => 'I have not heard any answer, so I will end the call. Goodbye.',
             'speech.not_configured' => 'Sorry, this number is not configured. Goodbye.',
             'speech.welcome_greeting' => 'Hello! How can I help you today?',
             'speech.ai_trouble' => 'I am sorry, I am having trouble right now.',

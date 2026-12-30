@@ -5,6 +5,7 @@ return [
     'consent_prompt' => 'Pressione 1 para aceitar, ou qualquer outra tecla para recusar.',
     'consent_timeout' => 'Você não forneceu consentimento. Adeus.',
     'goodbye' => 'Adeus.',
+    'no_input_goodbye' => 'Não recebi nenhuma resposta, por isso vou encerrar a chamada. Adeus.',
     'not_configured' => 'Desculpe, este número não está configurado. Adeus.',
     'welcome_greeting' => 'Olá! Como posso ajudá-lo hoje?',
     'ai_trouble' => 'Desculpe, estou com problemas no momento.',

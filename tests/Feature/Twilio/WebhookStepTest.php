@@ -96,4 +96,42 @@ class WebhookStepTest extends TestCase
         $this->assertStringContainsString('Webhook returned status 500', $xml);
         $this->assertStringContainsString('<Redirect>', $xml);
     }
+
+    public function test_webhook_with_an_invalid_json_body_is_not_sent(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $flow = $this->makeFlow([
+            's1' => ['id' => 's1', 'type' => 'webhook', 'config' => ['url' => 'https://example.com/hook', 'method' => 'POST', 'body' => '{"flow": oops'], 'next' => 'hangup'],
+            'hangup' => ['id' => 'hangup', 'type' => 'hangup'],
+        ]);
+
+        $xml = (string) $this->app->make(FlowExecutor::class)->executeStep('s1', $flow);
+
+        $this->assertStringContainsString('Webhook request failed.', $xml);
+        $this->assertStringContainsString('<Redirect>', $xml);
+        Http::assertNothingSent();
+    }
+
+    public function test_webhook_body_keeps_quotes_from_variables(): void
+    {
+        Http::fake(['https://example.com/hook' => Http::response([], 200)]);
+
+        $flow = new Flow(
+            id: 'test-flow',
+            tenantId: 'test-tenant',
+            name: 'Flujo "VIP"',
+            description: null,
+            phoneNumber: null,
+            config: FlowConfig::fromArray(['start_step' => 's1', 'steps' => [
+                's1' => ['id' => 's1', 'type' => 'webhook', 'config' => ['url' => 'https://example.com/hook', 'method' => 'POST', 'body' => '{"flow":"{{flow_name}}"}'], 'next' => null],
+            ]]),
+            isActive: true,
+        );
+
+        $this->app->make(FlowExecutor::class)->executeStep('s1', $flow);
+
+        Http::assertSent(fn ($request): bool => $request->data() === ['flow' => 'Flujo "VIP"']);
+    }
 }

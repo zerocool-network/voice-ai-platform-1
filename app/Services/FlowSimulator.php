@@ -81,6 +81,22 @@ class FlowSimulator
                 'type' => $stepType,
             ], $result);
 
+            if (! $this->isAnswered($stepConfig, $context)) {
+                $context = $this->promptInputCapture->countUnanswered($step, $context);
+            }
+
+            if ($this->promptInputCapture->silenceLimitReached($step, $context)) {
+                $results[] = [
+                    'step_id' => $currentStepId,
+                    'type' => 'hangup',
+                    'status' => 'warning',
+                    'output' => 'Call ended: no answer after repeated prompts',
+                    'output_key' => 'ui.simulation_no_input_limit',
+                ];
+
+                break;
+            }
+
             if (in_array($stepType, ['hangup', 'transfer', 'voice_agent'], true)) {
                 break;
             }
@@ -99,6 +115,17 @@ class FlowSimulator
         }
 
         return $results;
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @param  array<string, mixed>  $context
+     */
+    private function isAnswered(array $config, array $context): bool
+    {
+        $variable = $config['variable'] ?? null;
+
+        return isset($context['input']) || (is_string($variable) && isset($context[$variable]));
     }
 
     /**
