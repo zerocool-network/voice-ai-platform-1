@@ -4,16 +4,18 @@ import { WebSocket } from "ws";
 import { type Server } from "http";
 
 vi.mock("./elevenlabs-convai.js", () => ({
-  ElevenLabsConvAI: vi.fn(() => ({
-    connect: vi.fn(() => Promise.resolve()),
-    sendAudio: vi.fn(),
-    disconnect: vi.fn(),
-    on: vi.fn(),
-    off: vi.fn(),
-    get isConnected() {
-      return true;
-    },
-  })),
+  ElevenLabsConvAI: vi.fn(function () {
+    return {
+      connect: vi.fn(() => Promise.resolve()),
+      sendAudio: vi.fn(),
+      disconnect: vi.fn(),
+      on: vi.fn(),
+      off: vi.fn(),
+      get isConnected() {
+        return true;
+      },
+    };
+  }),
 }));
 
 const BASE_ENV: Record<string, string> = {

@@ -9,7 +9,7 @@ Método por tarea: test en rojo → arreglo → suite completa → marcar casill
 |---|---|---|---|
 | 1 | El registro de actividad muestra datos de otros clientes | Crítica | — |
 | 2 | Token de Twilio en texto plano | Crítica | — |
-| 3 | Avisos de seguridad en dependencias (queda `vitest` del worker) | Media | Permiso para el salto de versión mayor |
+| 3 | Avisos de seguridad en dependencias | Alta | — |
 | 4 | `.env` dentro de la imagen Docker | Alta | Saber si la imagen se publicó |
 | 5 | Bucle de IA sin límite cuando el cliente calla | Media | Confirmar el límite (propuesta: 3 silencios) |
 | 6 | Lo que dice el cliente puede romper el JSON de las herramientas MCP | Media | — |
@@ -45,26 +45,26 @@ PHP: 107 avisos en 17 paquetes. `laravel/framework` 34 (1 crítico), `league/com
 - [x] Actualizar solo versiones menores y parches, PHP y JS por separado.
 - [x] Suite, PHPStan, build y repaso visual tras cada bloque.
 - [x] Añadir `composer audit` y `pnpm audit` a CI.
-- [ ] Subir `vitest` del worker de la 2 a una versión corregida (cambio de versión mayor).
+- [x] Subir `vitest` del worker de la 2 a una versión corregida (cambio de versión mayor).
 
 Hecho cuando: 0 avisos críticos o altos, o cada excepción queda justificada aquí.
 
 ### 4. Sacar `.env` de la imagen del worker
 `media-stream-worker/Dockerfile` hace `COPY .env ./`. También ejecuta `npm ci` sin copiar el lockfile.
-- [ ] Quitar la copia, pasar variables al arrancar, añadir `.dockerignore`.
+- [x] Quitar la copia, pasar variables al arrancar, añadir `.dockerignore`.
 - [ ] Copiar el lockfile y construir la imagen para comprobarlo.
 - [ ] Si se publicó alguna imagen, rotar todas sus claves.
 
 ### 5. Limitar silencios seguidos
 En AI Assistant el silencio vuelve a `ai_loop` y cada vuelta llama a la IA.
-- [ ] Contar silencios en el contexto de la llamada; reiniciar al recibir respuesta.
-- [ ] Al llegar al límite: despedida traducida y colgar. Mismo comportamiento en el simulador.
+- [x] Contar silencios en el contexto de la llamada; reiniciar al recibir respuesta.
+- [x] Al llegar al límite: despedida traducida y colgar. Mismo comportamiento en el simulador.
 
 ### 6. Variables seguras en herramientas MCP
 `mcpToolStep` mete el texto en el JSON antes de decodificar; unas comillas dejan los argumentos en `[]` sin avisar.
-- [ ] Decodificar primero y sustituir variables después, valor a valor.
-- [ ] Si el JSON es inválido, registrar el error y no llamar a la herramienta.
-- [ ] Revisar el mismo patrón en `webhookStep` y `n8nTriggerStep`.
+- [x] Decodificar primero y sustituir variables después, valor a valor.
+- [x] Si el JSON es inválido, registrar el error y no llamar a la herramienta.
+- [x] Revisar el mismo patrón en `webhookStep` y `n8nTriggerStep`.
 
 ### 7. Probar HubSpot contra el sandbox
 Hoy ningún cliente local tiene HubSpot conectado. Los tests usan respuestas simuladas.
@@ -85,7 +85,7 @@ Es la única ruta de Twilio sin `twilio.verify`: cualquiera puede simular un SMS
 - [x] Comprobar el mismo límite en las rutas de voz. Existe: pasa a la tarea 12.
 
 ### 11. Duplicados de sesión en el registro
-- [ ] `UserActivitySubscriber` parece registrarse por `Event::subscribe` y por autodescubrimiento. Dejar una sola vía.
+- [x] `UserActivitySubscriber` parece registrarse por `Event::subscribe` y por autodescubrimiento. Dejar una sola vía.
 
 ### 12. Llamadas de clientes con cuenta propia de Twilio
 Las rutas de voz solo aceptan la firma del token global. Una llamada firmada por la cuenta de un cliente recibe 403.
@@ -103,3 +103,8 @@ Renovar la clave de Zen y certificar 500 llamadas simultáneas.
 - 2026-12-29 — Tarea 10: `/twilio/sms/inbound` exige firma válida del token global o del cliente dueño del número de destino. Un token vacío ya no valida en ninguna ruta de Twilio.
 - 2026-12-29 — Tarea 8: `media-stream-worker/node_modules` fuera de git, en commit separado.
 - 2026-12-29 — Tarea 3: PHP pasa de 107 avisos a 0 y el JavaScript principal a 0, solo con versiones menores y parches. Se retuvieron `brick/math`, `guzzlehttp/uri-template`, `hamcrest` (saltos mayores) y `textalk/websocket` 1.6 (obligaba a bajar `psr/http-message`); un `composer update` sin restricciones los subirá. El worker queda a 0 en producción. Excepción: `vitest` 2 y sus dependencias conservan avisos, 4 críticos, solo en desarrollo; no entran en la imagen. CI audita las dependencias y usa Node 22, que piden algunas herramientas nuevas. `phpunit.xml` fija 512 MB: la suite ya usaba 127 de 128.
+- 2026-12-30 — Tarea 3 cerrada: `vitest` pasa a la 5 y el worker queda a 0 avisos, también en desarrollo.
+- 2026-12-30 — Tarea 4: la imagen del worker ya no contiene `.env`, usa el lockfile y corre sin root. Las variables se pasan con `docker run --env-file`. Comprobado sin Docker: instalación limpia, compilación y arranque. La imagen se construye en CI (job `worker`). Pendiente: saber si se publicó alguna imagen antigua.
+- 2026-12-30 — Tarea 5: tres silencios seguidos en la misma pregunta terminan la llamada con despedida traducida (`FLOW_MAX_UNANSWERED_PROMPTS`). Se cuenta por pregunta para no cortar flujos que derivan a un operador tras varios silencios. El simulador hace lo mismo.
+- 2026-12-30 — Tarea 6: `JsonTemplate` inserta las variables escapadas en parámetros MCP y cuerpos de webhook. Un JSON inválido se registra y no se envía; antes se enviaba vacío. `n8nTriggerStep` no tenía el problema.
+- 2026-12-30 — Tarea 11: los eventos de sesión se registran una vez, por autodescubrimiento.

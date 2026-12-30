@@ -11,7 +11,9 @@ const { mockWs, mockCtor } = vi.hoisted(() => {
   };
 
   const ctor = Object.assign(
-    vi.fn(() => ws),
+    vi.fn(function () {
+      return ws;
+    }),
     { OPEN: 1, CONNECTING: 0, CLOSING: 2, CLOSED: 3 },
   );
 

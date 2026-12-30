@@ -1,0 +1,7 @@
+# Only what the image needs; secrets are passed at run time.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!src
+src/**/*.test.ts
