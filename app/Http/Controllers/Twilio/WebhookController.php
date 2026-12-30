@@ -19,6 +19,7 @@ use App\Jobs\DownloadAndEncryptRecording;
 use App\Jobs\Integrations\SyncCallToHubSpotJob;
 use App\Jobs\TranscribeRecording;
 use App\Services\ConsumptionRecorder;
+use App\Services\TwilioRequestOwner;
 use App\Services\UsageTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -36,6 +37,7 @@ class WebhookController extends Controller
         private readonly UsageTrackingService $usageTracker,
         private readonly ConsumptionRecorder $consumptionRecorder,
         private readonly PromptInputCapture $promptInputCapture,
+        private readonly TwilioRequestOwner $requestOwner,
     ) {}
 
     public function inbound(Request $request): Response
@@ -225,6 +227,17 @@ class WebhookController extends Controller
         Log::info('Twilio status callback', $request->all());
     }
 
+    private function isTwilioUrl(mixed $url): bool
+    {
+        if (! is_string($url)) {
+            return false;
+        }
+
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        return parse_url($url, PHP_URL_SCHEME) === 'https' && str_ends_with($host, '.twilio.com');
+    }
+
     private function mapStatusToEvent(?string $twilioStatus): ?string
     {
         return match ($twilioStatus) {
@@ -243,6 +256,13 @@ class WebhookController extends Controller
         $recordingSid = $request->input('RecordingSid');
         $recordingUrl = $request->input('RecordingUrl');
         $recordingStatus = $request->input('RecordingStatus');
+
+        // The recording is downloaded later with stored credentials, so it must live on Twilio.
+        if ($recordingUrl !== null && ! $this->isTwilioUrl($recordingUrl)) {
+            Log::warning('Recording URL outside Twilio ignored', ['callSid' => $callSid]);
+
+            return;
+        }
 
         if ($callSid !== null && $recordingSid !== null && $recordingStatus === 'completed') {
             $call = $this->callRepository->findBySid($callSid);
@@ -336,6 +356,13 @@ class WebhookController extends Controller
 
     private function resolveTenant(Request $request): ?TenantModel
     {
+        // The flow's owner comes first: consent and usage must follow the flow that runs.
+        $owner = $this->requestOwner->forFlow($request);
+
+        if ($owner !== null) {
+            return $owner;
+        }
+
         foreach (['To', 'From'] as $field) {
             $number = $request->input($field);
 
@@ -345,16 +372,6 @@ class WebhookController extends Controller
                 if ($tenant !== null) {
                     return $tenant;
                 }
-            }
-        }
-
-        $flowId = $request->input('flow_id');
-
-        if (is_string($flowId) && $flowId !== '') {
-            $flow = $this->flowRepository->findById($flowId);
-
-            if ($flow !== null) {
-                return TenantModel::find($flow->tenantId());
             }
         }
 

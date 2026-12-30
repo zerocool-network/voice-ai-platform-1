@@ -52,7 +52,7 @@ Hecho cuando: 0 avisos críticos o altos, o cada excepción queda justificada aq
 ### 4. Sacar `.env` de la imagen del worker
 `media-stream-worker/Dockerfile` hace `COPY .env ./`. También ejecuta `npm ci` sin copiar el lockfile.
 - [x] Quitar la copia, pasar variables al arrancar, añadir `.dockerignore`.
-- [ ] Copiar el lockfile y construir la imagen para comprobarlo.
+- [x] Copiar el lockfile y construir la imagen para comprobarlo.
 - [ ] Si se publicó alguna imagen, rotar todas sus claves.
 
 ### 5. Limitar silencios seguidos
@@ -77,7 +77,7 @@ Hoy ningún cliente local tiene HubSpot conectado. Los tests usan respuestas sim
 - [x] `git rm -r --cached media-stream-worker/node_modules` e ignorarlo, en un commit separado (28.480 archivos).
 
 ### 9. Decidir sobre `ExecuteFlow`
-- [ ] Borrarlo con sus tests o unificarlo con `FlowExecutor`.
+- [x] Borrarlo con sus tests o unificarlo con `FlowExecutor`.
 
 ### 10. Validar la firma en los SMS entrantes
 Es la única ruta de Twilio sin `twilio.verify`: cualquiera puede simular un SMS y disparar respuestas automáticas de pago.
@@ -89,8 +89,8 @@ Es la única ruta de Twilio sin `twilio.verify`: cualquiera puede simular un SMS
 
 ### 12. Llamadas de clientes con cuenta propia de Twilio
 Las rutas de voz solo aceptan la firma del token global. Una llamada firmada por la cuenta de un cliente recibe 403.
-- [ ] Aceptar solo el token del dueño del flujo que se ejecuta. No basta con el número de origen: un cliente podría firmar llamadas hacia el flujo de otro.
-- [ ] Incluir ConversationRelay, que también usa el token global.
+- [x] Aceptar solo el token del dueño del flujo que se ejecuta. No basta con el número de origen: un cliente podría firmar llamadas hacia el flujo de otro.
+- [x] Incluir ConversationRelay, que también usa el token global.
 
 ## Fuera de este plan
 Renovar la clave de Zen y certificar 500 llamadas simultáneas.
@@ -108,3 +108,6 @@ Renovar la clave de Zen y certificar 500 llamadas simultáneas.
 - 2026-12-30 — Tarea 5: tres silencios seguidos en la misma pregunta terminan la llamada con despedida traducida (`FLOW_MAX_UNANSWERED_PROMPTS`). Se cuenta por pregunta para no cortar flujos que derivan a un operador tras varios silencios. El simulador hace lo mismo.
 - 2026-12-30 — Tarea 6: `JsonTemplate` inserta las variables escapadas en parámetros MCP y cuerpos de webhook. Un JSON inválido se registra y no se envía; antes se enviaba vacío. `n8nTriggerStep` no tenía el problema.
 - 2026-12-30 — Tarea 11: los eventos de sesión se registran una vez, por autodescubrimiento.
+- 2026-12-30 — Tarea 4: la imagen del worker se construye correctamente en CI.
+- 2026-12-30 — Tarea 9: `ExecuteFlow` borrado con su test; `FlowExecutor` es el único motor. `StepResult` queda sin uso salvo en su propio test.
+- 2026-12-30 — Tarea 12: las llamadas aceptan la firma de la cuenta de Twilio del dueño del flujo (`TwilioRequestOwner`) y, una vez creadas, la del dueño de la llamada. Un cliente no puede iniciar, avanzar ni cargar a otro una llamada. El consentimiento y el uso siguen al dueño del flujo. Solo se descargan grabaciones de `https://*.twilio.com`. Las llamadas programadas usan `TWILIO_WEBHOOK_BASE_URL`, la misma URL con la que se valida la firma. ConversationRelay sigue solo con el token global a propósito: ningún paso genera esas llamadas.

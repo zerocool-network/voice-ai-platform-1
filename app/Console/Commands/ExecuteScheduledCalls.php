@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Application\Flow\Services\TwilioPublicUrl;
 use App\Infrastructure\Persistence\Eloquent\Call\ScheduledCallModel;
 use App\Infrastructure\Persistence\Eloquent\Flow\FlowModel;
 use App\Infrastructure\Persistence\Eloquent\Tenant\TenantModel;
@@ -71,7 +72,7 @@ class ExecuteScheduledCalls extends Command
             ->post("https://api.twilio.com/2010-04-01/Accounts/{$accountSid}/Calls.json", [
                 'To' => $scheduled->phone_number,
                 'From' => $fromNumber,
-                'Url' => config('app.url').'/twilio/inbound?flow_id='.$scheduled->flow_id,
+                'Url' => TwilioPublicUrl::to('/twilio/inbound').'?flow_id='.$scheduled->flow_id,
             ]);
 
         return $response->json('sid');

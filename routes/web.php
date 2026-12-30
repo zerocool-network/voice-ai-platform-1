@@ -72,15 +72,15 @@ Route::get('/locale/{locale}', function (string $locale) {
     return redirect()->back();
 })->name('locale.switch');
 
-Route::post('twilio/inbound', [WebhookController::class, 'inbound'])->middleware('twilio.verify');
+Route::post('twilio/inbound', [WebhookController::class, 'inbound'])->middleware('twilio.verify:flow');
 Route::post('twilio/step', [WebhookController::class, 'step'])
-    ->middleware('twilio.verify')
+    ->middleware('twilio.verify:call')
     ->name('twilio.step');
-Route::post('twilio/status', [WebhookController::class, 'status'])->middleware('twilio.verify');
-Route::post('twilio/gather', [WebhookController::class, 'gather'])->middleware('twilio.verify');
-Route::post('twilio/recording', [WebhookController::class, 'recording'])->middleware('twilio.verify');
+Route::post('twilio/status', [WebhookController::class, 'status'])->middleware('twilio.verify:call');
+Route::post('twilio/gather', [WebhookController::class, 'gather'])->middleware('twilio.verify:call');
+Route::post('twilio/recording', [WebhookController::class, 'recording'])->middleware('twilio.verify:call');
 Route::post('twilio/consent-callback', [WebhookController::class, 'consentCallback'])
-    ->middleware('twilio.verify')
+    ->middleware('twilio.verify:flow')
     ->name('twilio.consent-callback');
 Route::post('twilio/sms/inbound', [TwilioSmsController::class, 'inbound'])->middleware(['throttle:twilio', 'twilio.verify:sms']);
 
